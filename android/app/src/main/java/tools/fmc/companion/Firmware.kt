@@ -132,7 +132,8 @@ object FirmwareModel {
         checking = true
         try {
             fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
-            val filter = enc("device = 'watch_pro_2' && (kind = 'patched' || kind = 'loader')")
+            // the watch's own records: a Watch 3 Pro build is never offered to a Watch Pro 2, and the other way round
+            val filter = enc("device = '$lastWatchDevice' && (kind = 'patched' || kind = 'loader')")
             // newest first by creation: a download bumps the live record's `updated`, which hid a moderator's draft
             val items = JSONObject(http("GET", "$FMC/api/collections/firmwares/records?filter=$filter&sort=-created" +
                 "&fields=id,collectionId,name,kind,version,image,stub,published,changelog", token = token)).getJSONArray("items")

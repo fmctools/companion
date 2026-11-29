@@ -31,13 +31,17 @@ let ov = OtaVectors.shared
     }
 }
 
-@Test func otaTargetIsWatchPro2Only() throws {
+@Test func otaTargetIsTheWatchsBoard() throws {
     let ok = try inspectOtaImage(hex(ov.images.first { $0.name == "ok" }!.hex))
     let pro3 = try inspectOtaImage(hex(ov.images.first { $0.name == "watch_3_pro" }!.hex))
     try checkOtaTarget(ok, watchName: "CMF Watch Pro 2-1A2B")
+    try checkOtaTarget(pro3, watchName: "CMF Watch 3 Pro-9A9D")
+    try checkOtaTarget(pro3, watchName: "CMF Watch Pro 3-9A9D")
     #expect(throws: OtaError.self) { try checkOtaTarget(ok, watchName: "CMF Watch 3 Pro-9A9D") }
     #expect(throws: OtaError.self) { try checkOtaTarget(ok, watchName: nil) }
+    #expect(throws: OtaError.self) { try checkOtaTarget(ok, watchName: "CMF Watch Pro-0001") }
     #expect(throws: OtaError.self) { try checkOtaTarget(pro3, watchName: "CMF Watch Pro 2-1A2B") }
+    #expect(watchDevice("CMF Watch Pro 3-9A9D") == "watch_3_pro" && watchDevice("CMF Watch Pro 2-1A2B") == "watch_pro_2")
 }
 
 /// The site's watch, replayed: A052 after 0x9052, everything else after 0x9040.

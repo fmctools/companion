@@ -10,8 +10,16 @@ public func appSlots(stub: UInt32) -> Int { stub >= 8 ? 16 : 8 }
 
 /// The stub's release from INFO on 0xFE; 1 when the reply doesn't say.
 public func stubVersion(_ s: Requester) async throws -> UInt32 {
-    parseStubReply(try await s.call(Cmd.info, Data([stubSlot])))?.version ?? 1
+    try await stubInfo(s).version
 }
+
+func stubInfo(_ s: Requester) async throws -> Stub {
+    parseStubReply(try await s.call(Cmd.info, Data([stubSlot]))) ?? Stub(version: 1, abiMinor: nil)
+}
+
+/// Package header byte 0x38: the model a loader is built for (0 Watch Pro 2, 2 Watch 3 Pro); 0 for every app.
+let loaderModelOffset = 0x38
+func loaderModel(_ stub: UInt8) -> UInt8 { stub == modelWp3 ? 2 : 0 }
 let headerSize = 64, dataMax = 128
 
 /// What install needs from a session: one request, the plain reply. KSession in the app, a fake in the tests.
@@ -42,6 +50,8 @@ public enum InstallError: Error, Equatable {
     /// Every one of the watch's `slots` app slots holds another app.
     case noFreeSlot(slots: Int)
     case refused(UInt8)
+    /// A loader built for the other watch model (header byte 0x38).
+    case wrongModel
 }
 
 /// The first stub that takes a package's widget icon trailer ("WP2W", cmf-watch-sdk docs/app-icons.md).
@@ -88,10 +98,12 @@ public func install(_ s: Requester, package: Data, progress: @Sendable (Double) 
     guard let pkg = parseHeader(package), pkg.kind == 0 || pkg.kind == 1 else { throw InstallError.notAPackage }
     let slot: Int
     var file = package
+    let info = try await stubInfo(s)
     if pkg.kind == 1 {
+        guard package[package.startIndex + loaderModelOffset] == loaderModel(info.model) else { throw InstallError.wrongModel }
         slot = loaderSlot
     } else {
-        let stub = try await stubVersion(s)
+        let stub = info.version
         if stub < trailerStub { file = stripTrailer(package) }
         let slots = appSlots(stub: stub)
         let used = try await installed(s, slots: slots)
@@ -108,7 +120,7 @@ public func install(_ s: Requester, package: Data, progress: @Sendable (Double) 
         d.le(UInt32(off))
         let end = min(off + dataMax, file.count)
         d += file[file.startIndex + off..<file.startIndex + end]
-        let r = try check(try await s.call(Cmd.data, d))
+        let r = try check(try await s.call(info.model == modelWp3 ? Cmd.dataWp3 : Cmd.data, d))
         guard r.count == 4, r.le(UInt32.self, at: 0) == UInt32(end) else { throw InstallError.refused(0xFE) }
         progress(Double(end) / Double(file.count))
     }

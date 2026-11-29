@@ -50,4 +50,10 @@ class LoaderTest {
         assertEquals(WireError.Refused(0), assertFailsWith<WireError.Refused> { readLoader(w) })
         Unit
     }
+
+    @Test fun watch3ProStubAddsItsModel() {
+        assertEquals(Stub(10, 3, MODEL_WP3), parseStubReply(bytes(0, 10, 0, 0, 0, 3, 2)))
+        assertEquals(Stub(10, 3, MODEL_WP2), parseStubReply(bytes(0, 10, 0, 0, 0, 3)))
+        assertNull(parseStubReply(bytes(0, 10, 0, 0, 0, 3, 9)))
+    }
 }

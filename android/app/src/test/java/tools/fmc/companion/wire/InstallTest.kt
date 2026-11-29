@@ -22,7 +22,7 @@ class FakeInstaller : Requester {
         return when (c2) {
             Cmd.INFO -> if (payload.u8(0) == STUB_SLOT) stub else bytes(0) + (used[payload.u8(0)] ?: ByteArray(0))
             Cmd.BEGIN -> bytes(beginStatus.code)
-            Cmd.DATA -> buf { u8(0); le32(payload.le32(0) + payload.size - 4) }
+            Cmd.DATA, Cmd.DATA_WP3 -> buf { u8(0); le32(payload.le32(0) + payload.size - 4) }
             else -> bytes(0)
         }
     }
@@ -171,5 +171,25 @@ class InstallTest {
     @Test fun bytesHelpers() {
         assertContentEquals(bytes(1, 0, 0, 0x80), buf { le32(0x8000_0001L) })
         assertEquals(0x8000_0001L, bytes(1, 0, 0, 0x80).le32(0))
+    }
+
+    /** The vector's package as a loader (kind 1) with [model] at header byte 0x38. */
+    private fun loaderPackage(model: Int) = pkgHex.also { it[6] = 1; it[0x38] = model.toByte() }
+
+    @Test fun watch3ProStubTakesDataOn90A9() = runBlocking {
+        val f = FakeInstaller().apply { stub = bytes(0, 10, 0, 0, 0, 3, MODEL_WP3) }
+        assertEquals(0, install(f, pkgHex) {})
+        assertTrue(f.calls.any { it.first == Cmd.DATA_WP3 })
+        assertFalse(f.calls.any { it.first == Cmd.DATA })
+    }
+
+    @Test fun loaderGoesOnlyToItsModel() = runBlocking {
+        val wp3 = bytes(0, 10, 0, 0, 0, 3, MODEL_WP3)
+        assertEquals(LOADER_SLOT, install(FakeInstaller(), loaderPackage(0)) {})
+        assertEquals(LOADER_SLOT, install(FakeInstaller().apply { stub = wp3 }, loaderPackage(2)) {})
+        for ((f, model) in listOf(FakeInstaller() to 2, FakeInstaller().apply { stub = wp3 } to 0)) {
+            assertFailsWith<InstallError.WrongModel> { install(f, loaderPackage(model)) {} }
+            assertFalse(f.calls.any { it.first == Cmd.BEGIN }, "nothing sent")
+        }
     }
 }

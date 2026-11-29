@@ -28,11 +28,16 @@ class OtaTest {
         }
     }
 
-    @Test fun targetIsWatchPro2Only() {
+    @Test fun targetIsTheWatchsBoard() {
         checkOtaTarget(image("ok"), "CMF Watch Pro 2-1A2B")
+        checkOtaTarget(image("watch_3_pro"), "CMF Watch 3 Pro-9A9D")
+        checkOtaTarget(image("watch_3_pro"), "CMF Watch Pro 3-9A9D")
         assertFailsWith<OtaError> { checkOtaTarget(image("ok"), "CMF Watch 3 Pro-9A9D") }
         assertFailsWith<OtaError> { checkOtaTarget(image("ok"), null) }
+        assertFailsWith<OtaError> { checkOtaTarget(image("ok"), "CMF Watch Pro-0001") }
         assertFailsWith<OtaError> { checkOtaTarget(image("watch_3_pro"), "CMF Watch Pro 2-1A2B") }
+        assertEquals("watch_3_pro", watchDevice("CMF Watch Pro 3-9A9D"))
+        assertEquals("watch_pro_2", watchDevice("CMF Watch Pro 2-1A2B"))
     }
 
     /** The site's watch, replayed: A052 after 0x9052, everything else after 0x9040. */

@@ -4,6 +4,12 @@ The Firmware page installs fmc.tools' `patched` firmware over the stock OTA: Wir
 `wire/Ota.kt`, ports of fmc_frontend `ota-image.ts` and `ble.ts` `flashFirmware`. `tools/ota-vectors.ts` records the
 site's verdicts and written bytes into `ota-vectors.json`, which both test suites replay.
 
+The page lists the records of the connected watch's own model (`device = 'watch_pro_2'` or `'watch_3_pro'`, from
+its advertised name, WireKit `watchDevice`), and `checkOtaTarget` holds the image's board to that watch's board. On a
+Watch 3 Pro the App Loader stub adds its model to the StubVersion reply and takes DATA on `0x90A9` (stock 1.0.1.77
+handles `0x90A2` as Do Not Disturb); a loader whose header byte `0x38` names the other model is refused before
+anything is sent (cmf-watch-sdk `install.py`).
+
 Release notes come from `firmwares.changelog` (fmc_pocketbase migration `1755300000_firmware_changelog.js`):
 `[{version, stub?, notes}]`, newest first. An (i) in front of a release's name opens them: for the patched firmware the
 entries newer than the watch's stub when an update is on offer, else the installed stub's entry (the newest one on a

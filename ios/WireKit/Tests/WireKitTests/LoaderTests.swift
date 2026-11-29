@@ -57,3 +57,9 @@ final class FakeWatch: Requester, @unchecked Sendable {
     w.stub = Data([0, 5])
     await #expect(throws: WireError.refused(0)) { try await readLoader(w) }
 }
+
+@Test func watch3ProStubAddsItsModel() {
+    #expect(parseStubReply(Data([0, 10, 0, 0, 0, 3, 2])) == Stub(version: 10, abiMinor: 3, model: modelWp3))
+    #expect(parseStubReply(Data([0, 10, 0, 0, 0, 3])) == Stub(version: 10, abiMinor: 3, model: modelWp2))
+    #expect(parseStubReply(Data([0, 10, 0, 0, 0, 3, 9])) == nil)
+}

@@ -18,7 +18,7 @@ final class FakeInstaller: Requester, @unchecked Sendable {
             if payload.first == stubSlot { return stub }
             return Data([0]) + (used[Int(payload[payload.startIndex])] ?? Data())
         case Cmd.begin: return Data([beginStatus.rawValue])
-        case Cmd.data:
+        case Cmd.data, Cmd.dataWp3:
             written = Int(payload.le(UInt32.self, at: 0)) + payload.count - 4
             var r = Data([0])
             r.le(UInt32(written))
@@ -206,4 +206,33 @@ private func sent(_ file: Data, stub: UInt32) async throws -> Data {
     var huge = [UInt8](packed)
     huge.replaceSubrange(44..<48, with: [0xFF, 0xFF, 0xFF, 0xFF])
     #expect(stripTrailer(Data(huge)) == Data(huge), "a size past the file is left for the stub to refuse")
+}
+
+/// A package from the vector with kind 1 (a loader) and `model` at header byte 0x38.
+func loaderPackage(model: UInt8) -> Data {
+    var p = hex(pkg.hex)
+    p[p.startIndex + 6] = 1
+    p[p.startIndex + 0x38] = model
+    return p
+}
+
+@Test func watch3ProStubTakesDataOn90A9() async throws {
+    let f = FakeInstaller()
+    f.stub = Data([0, 10, 0, 0, 0, 3, modelWp3])
+    #expect(try await install(f, package: hex(pkg.hex)) { _ in } == 0)
+    #expect(f.calls.contains { $0.0 == Cmd.dataWp3 })
+    #expect(!f.calls.contains { $0.0 == Cmd.data })
+}
+
+@Test func loaderGoesOnlyToItsModel() async throws {
+    let wp2 = FakeInstaller(), wp3 = FakeInstaller()
+    wp3.stub = Data([0, 10, 0, 0, 0, 3, modelWp3])
+    #expect(try await install(wp2, package: loaderPackage(model: 0)) { _ in } == loaderSlot)
+    #expect(try await install(wp3, package: loaderPackage(model: 2)) { _ in } == loaderSlot)
+    for (f, model) in [(FakeInstaller(), UInt8(2)), (wp3, UInt8(0))] {
+        f.stub = model == 2 ? Data([1]) : Data([0, 10, 0, 0, 0, 3, modelWp3])
+        f.calls = []
+        await #expect(throws: InstallError.wrongModel) { try await install(f, package: loaderPackage(model: model)) { _ in } }
+        #expect(!f.calls.contains { $0.0 == Cmd.begin }, "nothing sent")
+    }
 }

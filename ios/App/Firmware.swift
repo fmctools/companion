@@ -94,7 +94,8 @@ import WireKit
             struct Record: Decodable { var id, collectionId, name, kind, version, image: String; var stub: Int; var published: Bool; var changelog: [Note]? }
             var url = Account.base.appending(path: "api/collections/firmwares/records")
             url.append(queryItems: [
-                .init(name: "filter", value: "device = 'watch_pro_2' && (kind = 'patched' || kind = 'loader')"),
+                // the watch's own records: a Watch 3 Pro build is never offered to a Watch Pro 2, and the other way round
+                .init(name: "filter", value: "device = '\(WatchModel.shared.device)' && (kind = 'patched' || kind = 'loader')"),
                 // newest first by creation: a download bumps the live record's `updated`, which hid a moderator's draft
                 .init(name: "sort", value: "-created"),
                 .init(name: "fields", value: "id,collectionId,name,kind,version,image,stub,published,changelog"),

@@ -13,7 +13,7 @@ sealed class OtaError(message: String) : Exception(message) {
     data object Stalled : OtaError("The watch stopped asking for data.")
 }
 
-/** The board the Watch Pro 2's images are built for, the one watch this update has ever run against. */
+/** The board the Watch Pro 2's images are built for. */
 const val OTA_BOARD = "jx402_01_3089c"
 private val KNOWN_BOARDS = setOf(OTA_BOARD, "jx402_08")
 
@@ -87,15 +87,26 @@ fun inspectOtaImage(d: ByteArray): OtaImage {
 }
 
 /**
- * `checkOtaTarget` for the one record the app offers (the Watch Pro 2's patched firmware): an image [inspectOtaImage]
- * passed is built for the Watch Pro 2, and the watch on the line advertises itself as one.
+ * `checkOtaTarget` (ota-image.ts): an image [inspectOtaImage] passed is built for the board of the watch on the line,
+ * told by its advertised name (Watch Pro 2 or Watch 3 Pro).
  */
 fun checkOtaTarget(info: OtaImage, watchName: String?) {
-    if (info.board != OTA_BOARD) throw OtaError.NotFlashable("built for board \"${info.board}\", not the CMF Watch Pro 2's")
-    if (watchName?.contains("watch pro 2", ignoreCase = true) != true) {
-        throw OtaError.Refused("Firmware updates are for the CMF Watch Pro 2 only, this is “${watchName ?: "an unnamed watch"}”.")
+    val board = watchBoard(watchName)
+        ?: throw OtaError.Refused("“${watchName ?: "an unnamed watch"}” isn't a watch with a known board, no firmware updates.")
+    if (info.board != board) {
+        throw OtaError.NotFlashable("built for board \"${info.board}\", but “$watchName” has board \"$board\"")
     }
 }
+
+/** The OTA board of a watch by its advertised name (ota-image.ts BOARDS), null for a watch with no known board. */
+fun watchBoard(watchName: String?): String? = when {
+    isWatch3Pro(watchName) -> "jx402_08"
+    watchName?.contains("watch pro 2", ignoreCase = true) == true -> OTA_BOARD
+    else -> null
+}
+
+/** The store's `device` of a watch by its advertised name: "watch_3_pro", else "watch_pro_2". */
+fun watchDevice(watchName: String?) = if (isWatch3Pro(watchName)) "watch_3_pro" else "watch_pro_2"
 
 /** The bytes per 0x9042 frame every hardware flash so far used; not derived from the MTU. */
 private const val OTA_CHUNK = 224

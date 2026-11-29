@@ -34,6 +34,8 @@ object Cmd {
     const val MSG = 0x90A5
     const val PING = 0x90A7
     const val PUSH = 0x90A8
+    /** DATA on a Watch 3 Pro stub: its stock firmware handles 0x90A2 itself (Do Not Disturb sync). */
+    const val DATA_WP3 = 0x90A9
     const val EVENT = 0xB0A6
 }
 

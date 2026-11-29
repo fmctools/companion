@@ -10,7 +10,13 @@ const val LOADER_SLOT = 0xFF
 fun appSlots(stub: Long): Int = if (stub >= 8) 16 else 8
 
 /** The stub's release from INFO on 0xFE; 1 when the reply doesn't say. */
-suspend fun stubVersion(s: Requester): Long = parseStubReply(s.call(Cmd.INFO, bytes(STUB_SLOT)))?.version ?: 1
+suspend fun stubVersion(s: Requester): Long = stubInfo(s).version
+
+internal suspend fun stubInfo(s: Requester): Stub = parseStubReply(s.call(Cmd.INFO, bytes(STUB_SLOT))) ?: Stub(1, null)
+
+/** Package header byte 0x38: the model a loader is built for (0 Watch Pro 2, 2 Watch 3 Pro); 0 for every app. */
+private const val LOADER_MODEL_OFFSET = 0x38
+private fun loaderModel(stubModel: Int) = if (stubModel == MODEL_WP3) 2 else 0
 private const val HEADER_SIZE = 64
 private const val DATA_MAX = 128
 
@@ -23,6 +29,8 @@ sealed class InstallError(message: String) : Exception(message) {
     data class NoFreeSlot(val slots: Int) : InstallError("all $slots app slots on the watch are taken")
     data object NotAPackage : InstallError("not an app package")
     data class Refused(val status: Int) : InstallError("refused (%02X)".format(status))
+    /** A loader built for the other watch model (header byte 0x38). */
+    data object WrongModel : InstallError("this App Loader is for another watch model")
 }
 
 /** The first stub that takes a package's widget icon trailer ("WP2W", cmf-watch-sdk docs/app-icons.md). */
@@ -69,8 +77,12 @@ suspend fun installed(s: Requester, slots: Int): Map<Int, PackageHeader> {
 suspend fun install(s: Requester, pkg: ByteArray, progress: (Double) -> Unit): Int {
     val header = parseHeader(pkg)?.takeIf { it.kind == 0 || it.kind == 1 } ?: throw InstallError.NotAPackage
     var file = pkg
-    val slot = if (header.kind == 1) LOADER_SLOT else {
-        val stub = stubVersion(s)
+    val info = stubInfo(s)
+    val slot = if (header.kind == 1) {
+        if (pkg.u8(LOADER_MODEL_OFFSET) != loaderModel(info.model)) throw InstallError.WrongModel
+        LOADER_SLOT
+    } else {
+        val stub = info.version
         if (stub < TRAILER_STUB) file = stripTrailer(pkg)
         val slots = appSlots(stub)
         val used = installed(s, slots)
@@ -81,7 +93,7 @@ suspend fun install(s: Requester, pkg: ByteArray, progress: (Double) -> Unit): I
     check(s.call(Cmd.BEGIN, buf { u8(slot); le32(file.size.toLong()); le32(crc32(file)) }))
     for (off in file.indices step DATA_MAX) {
         val end = minOf(off + DATA_MAX, file.size)
-        val r = check(s.call(Cmd.DATA, buf { le32(off.toLong()); add(file.copyOfRange(off, end)) }))
+        val r = check(s.call(if (info.model == MODEL_WP3) Cmd.DATA_WP3 else Cmd.DATA, buf { le32(off.toLong()); add(file.copyOfRange(off, end)) }))
         if (r.size != 4 || r.le32(0) != end.toLong()) throw InstallError.Refused(0xFE)
         progress(end.toDouble() / file.size)
     }

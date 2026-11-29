@@ -30,7 +30,7 @@ public enum OtaError: LocalizedError, Equatable {
     }
 }
 
-/// The board the Watch Pro 2's images are built for, the one watch this update has ever run against.
+/// The board the Watch Pro 2's images are built for.
 public let otaBoard = "jx402_01_3089c"
 /// Boards of the known watches: an image for another board is refused as "no known watch has" (ota-image.ts BOARDS).
 let knownBoards: Set<String> = [otaBoard, "jx402_08"]
@@ -108,16 +108,25 @@ public func inspectOtaImage(_ d: Data) throws -> OtaImage {
     return OtaImage(board: board, version: ascii(0x40, 32), versionCode: code)
 }
 
-/// `checkOtaTarget` for the one record the app offers (the Watch Pro 2's patched firmware): an image `inspectOtaImage`
-/// passed is built for the Watch Pro 2, and the watch on the line advertises itself as one.
+/// `checkOtaTarget` (ota-image.ts): an image `inspectOtaImage` passed is built for the board of the watch on the line,
+/// told by its advertised name (Watch Pro 2 or Watch 3 Pro).
 public func checkOtaTarget(_ info: OtaImage, watchName: String?) throws {
-    guard info.board == otaBoard else {
-        throw OtaError.notFlashable("built for board \"\(info.board)\", not the CMF Watch Pro 2's")
+    guard let board = watchBoard(watchName) else {
+        throw OtaError.refused("“\(watchName ?? "an unnamed watch")” isn't a watch with a known board, no firmware updates.")
     }
-    guard watchName?.range(of: "watch pro 2", options: .caseInsensitive) != nil else {
-        throw OtaError.refused("Firmware updates are for the CMF Watch Pro 2 only, this is “\(watchName ?? "an unnamed watch")”.")
+    guard info.board == board else {
+        throw OtaError.notFlashable("built for board \"\(info.board)\", but “\(watchName ?? "")” has board \"\(board)\"")
     }
 }
+
+/// The OTA board of a watch by its advertised name (ota-image.ts BOARDS), nil for a watch with no known board.
+public func watchBoard(_ watchName: String?) -> String? {
+    if isWatch3Pro(watchName) { return "jx402_08" }
+    return watchName?.range(of: "watch pro 2", options: .caseInsensitive) != nil ? otaBoard : nil
+}
+
+/// The store's `device` of a watch by its advertised name: "watch_3_pro", else "watch_pro_2".
+public func watchDevice(_ watchName: String?) -> String { isWatch3Pro(watchName) ? "watch_3_pro" : "watch_pro_2" }
 
 extension StockSession {
     /// The bytes per 0x9042 frame every hardware flash so far used; not derived from the MTU.

@@ -30,6 +30,7 @@ import tools.fmc.companion.wire.hexOrNull
 import tools.fmc.companion.wire.installFace
 import tools.fmc.companion.wire.isWatch3Pro
 import tools.fmc.companion.wire.readLoader
+import tools.fmc.companion.wire.watchDevice
 
 // What the app does with the watch, as ios/App WatchModel.swift and FaceInstall.swift.
 
@@ -37,12 +38,16 @@ import tools.fmc.companion.wire.readLoader
  * Is the App Loader on the watch? Read only: K from the shell, then INFO (fmc_frontend ble.ts readWp2). null = stock
  * firmware (or a stub from before 2026-11-13, which has no K). On the watch: `AT GETSECRET` and INFO, nothing else.
  */
+/** The store's `device` of the last watch read, by its advertised name: it picks the records the Firmware tab offers. */
+@Volatile var lastWatchDevice = "watch_pro_2"
+
 suspend fun readWatch(context: Context, store: SecureStore): LoaderState? {
     val link = BleLink(context)
     try {
         return withTimeout(30_000) {
             link.connect()
             AppOrder.watch(context, link.watchId)
+            lastWatchDevice = watchDevice(link.watchName)
             kLock.withLock {
                 val account = "k-${link.watchId}"
                 val cached = store[account]

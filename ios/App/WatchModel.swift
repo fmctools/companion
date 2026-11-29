@@ -34,6 +34,9 @@ import WireKit
     private(set) var lastCheck: Date?
     /// A firmware was sent: the watch installs it and restarts, and is read every 20 s till it answers with it.
     private(set) var installing = false
+    /// The store's `device` of the last watch read ("watch_pro_2", "watch_3_pro"), by its advertised name: it picks
+    /// the firmware and App Loader records the Firmware tab offers.
+    private(set) var device = "watch_pro_2"
 
     func check() async {
         lastCheck = .now
@@ -83,6 +86,7 @@ import WireKit
         defer { watchdog.cancel() }
         try await link.connect()
         AppOrder.shared.watch = link.watchID?.uuidString
+        device = watchDevice(link.watchName)
         return try await KLock.shared.run { try await Self.open(link) }.1
     }
 
