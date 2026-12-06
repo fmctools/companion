@@ -19,6 +19,9 @@ xcodebuild -project FMCCompanion.xcodeproj -scheme FMCCompanion \
 
 `project.yml` generates the project (`xcodegen generate`); the generated `FMCCompanion.xcodeproj` is committed.
 
+[TestFlight releases](docs/ios-releases.md) run manually or from `ios-*` tags through GitHub Actions.
+The guide lists the signing secrets and external tester-group setup.
+
 The watch connection uses the link Nothing X already holds and the channel key K
 ([cmf-watch-sdk docs/abi-1.4.md](https://github.com/cmf-tech-community/cmf-watch-sdk/blob/main/docs/abi-1.4.md),
 "Writing a host"): no pairing popup, Nothing X keeps working. The app only reads the watch for now.

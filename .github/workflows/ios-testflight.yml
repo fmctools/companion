@@ -1,0 +1,110 @@
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["ios-*"]
+
+# Serialize uploads; do not cancel an upload or processing wait already in progress.
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: WireKit tests
+        run: swift test --package-path ios/WireKit
+
+      - name: iOS app tests
+        run: |
+          xcodebuild -project ios/FMCCompanion.xcodeproj -scheme FMCCompanion \
+            -configuration Debug -quiet \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
+            -derivedDataPath build/ios-ci-tests \
+            -resultBundlePath build/ios-ci-tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO test
+
+      - name: Set up signing
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          for name in IOS_TEAM_ID IOS_DISTRIBUTION_P12_BASE64 IOS_DISTRIBUTION_P12_PASSWORD ASC_KEY_ID ASC_ISSUER ASC_PRIVATE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing repository secret: $name"
+              exit 1
+            fi
+          done
+          umask 077
+          keychain="$RUNNER_TEMP/fmc-ios-signing.keychain-db"
+          certificate="$RUNNER_TEMP/fmc-ios-distribution.p12"
+          keychain_password="$(openssl rand -base64 32)"
+          echo "::add-mask::$keychain_password"
+          printf '%s' "$IOS_DISTRIBUTION_P12_BASE64" | base64 --decode > "$certificate"
+          printf '%s' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/fmc-asc-key.p8"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -P "$IOS_DISTRIBUTION_P12_PASSWORD" \
+            -t cert -f pkcs12 -k "$keychain" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -k "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          identities="$(security find-identity -v -p codesigning "$keychain")"
+          if [[ "$identities" != *'"Apple Distribution:'* ]]; then
+            echo '::error::The P12 must contain an Apple Distribution certificate and its private key.'
+            exit 1
+          fi
+
+      - name: Upload and distribute to TestFlight
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER }}
+          ASC_GROUP: ${{ vars.ASC_GROUP }}
+        run: |
+          make ios-testflight TEAM="$IOS_TEAM_ID" ASC_KEY_PATH="$RUNNER_TEMP/fmc-asc-key.p8"
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          keychain="$RUNNER_TEMP/fmc-ios-signing.keychain-db"
+          cleanup_status=0
+          if [[ -f "$keychain" ]]; then
+            security delete-keychain "$keychain" || cleanup_status=$?
+          fi
+          rm -f "$RUNNER_TEMP/fmc-ios-distribution.p12" "$RUNNER_TEMP/fmc-asc-key.p8" || cleanup_status=$?
+          exit "$cleanup_status"
+
+      - name: Test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/ios-ci-tests.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
