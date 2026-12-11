@@ -51,12 +51,13 @@ for (let i = 0; ; i++) {
   await Bun.sleep(30_000);
 }
 
-await asc(`betaGroups/${group.id}/relationships/builds`, { method: "POST", body: { data: [{ type: "builds", id: b.id }] } });
+// the group-side betaGroups/{id}/relationships/builds answered 404 for a VALID build (2026-12-11); the build side works
+await asc(`builds/${b.id}/relationships/betaGroups`, { method: "POST", body: { data: [{ type: "betaGroups", id: group.id }] } });
 console.log(`build ${build} added to "${group.attributes.name}"`);
 try {
   await asc("betaAppReviewSubmissions", { method: "POST", body: { data: { type: "betaAppReviewSubmissions", relationships: { build: { data: { type: "builds", id: b.id } } } } } });
   console.log("submitted for Beta App Review; testers get it once approved");
 } catch (e: any) {
-  if (e.status !== 409) throw e;
+  if (e.status !== 409 && e.status !== 422) throw e;
   console.log(`not submitted: ${e.message}`); // already submitted, or approval not needed for this build
 }
