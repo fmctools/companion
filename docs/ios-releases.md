@@ -27,7 +27,7 @@ Add these in **Settings → Secrets and variables → Actions → Secrets**:
 | Name | Value |
 | --- | --- |
 | `IOS_TEAM_ID` | Apple Developer team ID for the existing companion app. |
-| `IOS_DISTRIBUTION_P12_BASE64` | Base64-encoded `.p12` containing the team's Apple Distribution certificate **and its private key**. |
+| `IOS_DISTRIBUTION_P12_BASE64` | Base64-encoded `.p12` containing two identities, each **with its private key**: the team's Apple Distribution certificate and an Apple Development certificate for CI. |
 | `IOS_DISTRIBUTION_P12_PASSWORD` | Password used when exporting that `.p12`. Export it with a nonempty password. |
 | `ASC_KEY_ID` | App Store Connect API key ID. |
 | `ASC_ISSUER` | Issuer ID for the App Store Connect team API key. |
@@ -53,6 +53,12 @@ The workflow imports the distribution identity into a temporary keychain.
 provisioning profile, as in the existing local release target. No separate
 provisioning-profile secret or Apple ID password is used. An upload API key alone
 is insufficient: it does not replace the distribution signing identity.
+
+The archive step signs for development, so the `.p12` also carries an Apple
+Development identity. Without one, Xcode creates a new development certificate
+through the API on every run and soon hits the team's certificate limit. To
+combine both identities, import each `.p12` into a scratch keychain and run
+`security export -k <keychain> -t identities -f pkcs12 -P <password> -o ci.p12`.
 
 ## External tester group
 
