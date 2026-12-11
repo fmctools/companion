@@ -176,7 +176,7 @@ private let rv = RPCVectors.shared
     #expect(weatherRecord(two, limit: 30)?.count == 2 + 24 * 3, "never over 24")
     #expect(weatherRecord(two, limit: 0) == nil && weatherRecord(WeatherHours(hour: 0, hours: []), limit: 5) == nil)
     #expect(weatherRecord(WeatherHours(hour: 0, hours: [WeatherHour(temp: -200, code: 0, precip: 130, night: true)]), limit: 1)
-        == Data([2, 0, 0x80, 0, 0x80 | 100]), "temp and precip clamped")
+        == Data([2, 0, 0x80, 0, 0x80 | 100 as UInt8]), "temp and precip clamped")
 }
 
 @Test @MainActor func rpcWeatherHours() async throws {
