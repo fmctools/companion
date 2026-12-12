@@ -132,3 +132,22 @@ public func dialId(_ seed: String) -> UInt32 {
     let h = seed.utf16.reduce(UInt32(0x811C_9DC5)) { ($0 ^ UInt32($1)) &* 0x0100_0193 }
     return 10000 + h % (0x7FFF_FFFF - 10000)
 }
+
+/// A thumbnail as the file holds it: a JPEG as is, else decoded pixels.
+public enum Thumbnail: Equatable, Sendable {
+    case jpeg(Data)
+    /// RGBA, row by row.
+    case rgba([UInt8], w: Int, h: Int)
+}
+
+/// The always-on screen's own 0x28 thumbnail, what the face page shows for the AOD switch (the site draws that
+/// screen live, `LiveDial screen="aod"`). nil: no AOD screen, or a thumbnail format not decoded here (A8, ETC2).
+public func aodThumbnail(_ bin: Data) -> Thumbnail? {
+    guard let face = try? parseBin(bin), let aod = face.screens.first(where: { $0.tag == tagAod }) else { return nil }
+    func image(_ n: FaceNode) -> Int? { n.images?.first ?? n.subs?.lazy.compactMap(image).first }
+    guard let i = aod.subs?.first(where: { $0.tag == tagPreview }).flatMap(image), face.resources.indices.contains(i)
+    else { return nil }
+    let r = face.resources[i]
+    if r.cf == 1 { return .jpeg(Data(r.data)) }
+    return (try? decodePixels(r)).map { .rgba($0, w: r.w, h: r.h) }
+}

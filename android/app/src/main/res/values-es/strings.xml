@@ -302,4 +302,6 @@
     <string name="rescue_sent">Enviado. El reloj debería reiniciarse limpio. Si sigue reiniciándose en bucle, vuelve a empezar.</string>
     <string name="rescue_done">Listo. El reloj conservó solo sus esferas integradas.</string>
     <string name="rescue_refused">El reloj rechazó la clave que tiene la app: se volvió a vincular desde entonces. El rescate no puede seguir sin una confirmación en el reloj.</string>
+    <string name="show_main_screen">Ver la pantalla principal</string>
+    <string name="show_aod_screen">Ver la pantalla siempre activa</string>
 </resources>

@@ -1,5 +1,12 @@
 package tools.fmc.companion
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import android.graphics.Bitmap
+import tools.fmc.companion.wire.Thumbnail
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.background
@@ -132,11 +139,34 @@ private val images = object : LruCache<String, ImageBitmap>(32 shl 20) {
 
 /** The watch's 466×466 round panel. */
 @Composable
-fun FacePreview(url: String?, modifier: Modifier = Modifier) {
+fun FacePreview(url: String?, modifier: Modifier = Modifier, image: ImageBitmap? = null) {
     val bitmap = rememberImage(url)
     Box(modifier.aspectRatio(1f).clip(CircleShape).background(Color.Black)) {
-        bitmap?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Fit) }
+        (image ?: bitmap)?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Fit) }
     }
+}
+
+/** Main screen ⇄ always-on screen (fmc.tools' toggle-aod): a moon shows the AOD, a display brings the main back. */
+@Composable
+fun AodSwitch(showAod: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Box(modifier.size(40.dp).clip(CircleShape).background(if (showAod) ink.copy(alpha = 0.08f) else ink)
+        .clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
+        Crossfade(showAod, label = "aod") { on ->
+            Icon(painterResource(if (on) R.drawable.ic_monitor else R.drawable.ic_dark_mode),
+                stringResource(if (on) R.string.show_main_screen else R.string.show_aod_screen),
+                Modifier.size(22.dp), tint = if (on) ink else MaterialTheme.colorScheme.surface)
+        }
+    }
+}
+
+/** The thumbnail as a picture; null for a JPEG Android can't decode. */
+fun Thumbnail.bitmap(): ImageBitmap? = when (this) {
+    is Thumbnail.Jpeg -> BitmapFactory.decodeByteArray(data, 0, data.size)?.asImageBitmap()
+    is Thumbnail.Rgba -> Bitmap.createBitmap(IntArray(w * h) { i ->
+        val o = i * 4
+        (px[o + 3] shl 24) or (px[o] shl 16) or (px[o + 1] shl 8) or px[o + 2]
+    }, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
 /** A picture from the web, from disk after the first time; null while loading, on failure or for a format Android can't decode. */

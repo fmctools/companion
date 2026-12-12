@@ -310,4 +310,6 @@
     <string name="rescue_sent">Sent. The watch should restart clean. If it still restarts in a loop, start again.</string>
     <string name="rescue_done">Done. The watch kept only its built-in faces.</string>
     <string name="rescue_refused">The watch refused the key this app has: it was paired again since. Rescue can\'t go on without a confirmation on the watch.</string>
+    <string name="show_main_screen">Show the main screen</string>
+    <string name="show_aod_screen">Show the always-on screen</string>
 </resources>

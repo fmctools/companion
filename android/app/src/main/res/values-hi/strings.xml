@@ -298,4 +298,6 @@
     <string name="rescue_sent">भेज दिया। घड़ी साफ़ रीस्टार्ट होनी चाहिए। अगर वह अब भी बार-बार रीस्टार्ट हो, तो फिर से शुरू करें।</string>
     <string name="rescue_done">हो गया। घड़ी पर सिर्फ़ बिल्ट-इन फ़ेस रहे।</string>
     <string name="rescue_refused">घड़ी ने इस ऐप की कुंजी अस्वीकार कर दी: तब से उसे फिर से पेयर किया गया है। घड़ी पर पुष्टि के बिना बचाव आगे नहीं बढ़ सकता।</string>
+    <string name="show_main_screen">मुख्य स्क्रीन दिखाएं</string>
+    <string name="show_aod_screen">ऑलवेज़-ऑन स्क्रीन दिखाएं</string>
 </resources>

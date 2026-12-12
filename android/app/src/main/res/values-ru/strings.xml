@@ -308,4 +308,6 @@
     <string name="rescue_sent">Отправлено. Часы должны перезагрузиться начисто. Если они всё ещё перезагружаются по кругу, запустите снова.</string>
     <string name="rescue_done">Готово. На часах остались только встроенные циферблаты.</string>
     <string name="rescue_refused">Часы отклонили ключ, который есть у приложения: с тех пор их привязали заново. Без подтверждения на часах спасение невозможно.</string>
+    <string name="show_main_screen">Показать основной экран</string>
+    <string name="show_aod_screen">Показать экран Always-on</string>
 </resources>
