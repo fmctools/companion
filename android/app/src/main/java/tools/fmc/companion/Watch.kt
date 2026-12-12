@@ -31,6 +31,10 @@ import tools.fmc.companion.wire.installFace
 import tools.fmc.companion.wire.isWatch3Pro
 import tools.fmc.companion.wire.readLoader
 import tools.fmc.companion.wire.watchDevice
+import tools.fmc.companion.wire.watchCompat
+import tools.fmc.companion.wire.stubVersion
+import tools.fmc.companion.wire.PRO2_TESTED_BYTES
+import tools.fmc.companion.wire.PRO2_FACES_STUB
 
 // What the app does with the watch, as ios/App WatchModel.swift and FaceInstall.swift.
 
@@ -78,24 +82,42 @@ fun refusalText(why: FaceRefusal) = when (why) {
     is FaceRefusal.ScreenOverBudget ->
         str(if (why.aod) R.string.refusal_over_budget_aod else R.string.refusal_over_budget_main, mb(why.bytes), mb(SCREEN_BUDGET))
     FaceRefusal.Unmeasurable -> str(R.string.refusal_unmeasurable)
+    is FaceRefusal.UnknownWidget -> str(R.string.refusal_unknown_widget, why.type)
+    is FaceRefusal.Pro3Widget -> str(R.string.refusal_pro3_widget, why.type, PRO2_FACES_STUB.toInt())
+    is FaceRefusal.Pro2A8 -> why.heavyBytes?.let { str(R.string.refusal_pro2_a8_heavy, mb(it), mb(PRO2_TESTED_BYTES, 2)) }
+        ?: str(R.string.refusal_pro2_a8)
+    is FaceRefusal.Pro2Etc2 -> str(R.string.refusal_pro2_etc2, mb(why.bytes), mb(PRO2_TESTED_BYTES, 2))
     else -> str(R.string.refusal_not_face)
 }
 
 /** The site's `toFixed(1)` of megabytes, in the user's locale. */
-private fun mb(bytes: Int) = "%.1f".format(bytes / 1e6)
+private fun mb(bytes: Int, digits: Int = 1) = "%.${digits}f".format(bytes / 1e6)
 
 /**
  * [fitForWatch] for the watch on the line, then the gate again with its model (ble.model.ts flashFx): a Watch 3 Pro
  * gets its heaviest images as ETC2, or a refusal for a screen that still doesn't fit. Seconds on a heavy face: off
- * the main thread.
+ * the main thread. Then [watchCompat]: widgets and formats this watch's firmware can't take, asking a Watch Pro 2
+ * for its stub over K only when the answer depends on it.
  */
-suspend fun fitFace(bin: ByteArray, watchName: String?): Fitted = withContext(Dispatchers.Default) {
-    val w3 = isWatch3Pro(watchName)
+suspend fun fitFace(bin: ByteArray, link: BleLink, store: SecureStore): Fitted = withContext(Dispatchers.Default) {
+    val w3 = isWatch3Pro(link.watchName)
     val fitted = fitForWatch(bin, w3)
     val verdict = checkFace(fitted.bin, w3)
     if (verdict is FaceVerdict.Refuse) throw FaceInstallError(refusalText(verdict.why))
+    watchCompat(fitted.bin, watchDevice(link.watchName)) { stubOn(link, store) }
+        ?.let { throw FaceInstallError(refusalText(it)) }
     fitted
 }
+
+/** The stub's release over K on [link]; null when it doesn't answer, as on stock firmware. */
+private suspend fun stubOn(link: BleLink, store: SecureStore): Long? = runCatching {
+    kLock.withLock {
+        val account = "k-${link.watchId}"
+        val (session, secret) = KSession.open(link, store[account], register = false)
+        store[account] = secret
+        stubVersion(session)
+    }
+}.getOrNull()
 
 /** The file and the gate's verdict: nothing goes to the watch before the user has seen it. */
 suspend fun fetchFace(face: Watchface): Pair<ByteArray, FaceVerdict> {
@@ -284,7 +306,7 @@ suspend fun installFaceOnWatch(
     pick: suspend (List<DialSlot>) -> Long?, preset: Long? = null, progress: (Int) -> Unit,
 ): Int {
     var fitted = Fitted(file, 0)
-    withStockSession(context, store, before = { fitted = fitFace(file, it.watchName) }) { session, watch ->
+    withStockSession(context, store, before = { fitted = fitFace(file, it, store) }) { session, watch ->
         val bin = fitted.bin
         val prefs = context.getSharedPreferences("dials", Context.MODE_PRIVATE)
         val d = dials(context, session, watch)

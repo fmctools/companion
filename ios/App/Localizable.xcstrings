@@ -7107,6 +7107,146 @@
           }
         }
       }
+    },
+    "This face has a widget of type %lld, which no supported watch knows. It can make a watch restart in a loop. Nothing was sent to the watch." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом циферблате есть виджет типа %lld, которого не знают поддерживаемые часы. Он может зациклить перезагрузку часов. На часы ничего не отправлено."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цьому циферблаті є віджет типу %lld, якого не знає жоден підтримуваний годинник. Він може зациклити перезавантаження годинника. На годинник нічого не надіслано."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta esfera tiene un widget de tipo %lld que ningún reloj compatible conoce. Puede hacer que el reloj se reinicie en bucle. No se envió nada al reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस वॉच फ़ेस में टाइप %lld का विजेट है, जिसे कोई भी समर्थित घड़ी नहीं जानती। इससे घड़ी बार-बार रीस्टार्ट हो सकती है। घड़ी पर कुछ नहीं भेजा गया।"
+          }
+        }
+      }
+    },
+    "This face has a Watch 3 Pro widget (type %lld) that this watch's firmware can't draw: the watch would restart in a loop. On a Watch Pro 2, stub %lld or later from cmf-watch-sdk draws it. Nothing was sent to the watch." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом циферблате есть виджет Watch 3 Pro (тип %lld), который прошивка этих часов не умеет рисовать: часы уйдут в цикл перезагрузок. На Watch Pro 2 его рисует stub %lld или новее из cmf-watch-sdk. На часы ничего не отправлено."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цьому циферблаті є віджет Watch 3 Pro (тип %lld), який прошивка цього годинника не вміє малювати: годинник піде в цикл перезавантажень. На Watch Pro 2 його малює stub %lld або новіший із cmf-watch-sdk. На годинник нічого не надіслано."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta esfera tiene un widget del Watch 3 Pro (tipo %lld) que el firmware de este reloj no puede dibujar: el reloj se reiniciaría en bucle. En un Watch Pro 2 lo dibuja el stub %lld o posterior de cmf-watch-sdk. No se envió nada al reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस वॉच फ़ेस में Watch 3 Pro का विजेट (टाइप %lld) है, जिसे इस घड़ी का फ़र्मवेयर नहीं दिखा सकता: घड़ी बार-बार रीस्टार्ट होगी। Watch Pro 2 पर इसे cmf-watch-sdk का stub %lld या नया दिखाता है। घड़ी पर कुछ नहीं भेजा गया।"
+          }
+        }
+      }
+    },
+    "This face has A8 images, and converted for a Watch Pro 2 a screen needs %@ MB, over the %@ MB tested there: the watch could restart in a loop. Nothing was sent to the watch." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом циферблате есть изображения A8, и после конвертации для Watch Pro 2 экрану нужно %@ МБ, больше проверенных там %@ МБ: часы могут уйти в цикл перезагрузок. На часы ничего не отправлено."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цьому циферблаті є зображення A8, і після конвертації для Watch Pro 2 екрану потрібно %@ МБ, більше перевірених там %@ МБ: годинник може піти в цикл перезавантажень. На годинник нічого не надіслано."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta esfera tiene imágenes A8 y, convertida para un Watch Pro 2, una pantalla necesita %@ MB, más de los %@ MB probados allí: el reloj podría reiniciarse en bucle. No se envió nada al reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस वॉच फ़ेस में A8 इमेज हैं, और Watch Pro 2 के लिए बदलने पर एक स्क्रीन को %@ MB चाहिए, जो वहाँ जाँचे गए %@ MB से ज़्यादा है: घड़ी बार-बार रीस्टार्ट हो सकती है। घड़ी पर कुछ नहीं भेजा गया।"
+          }
+        }
+      }
+    },
+    "This face has A8 images, which haven't been tested on a Watch Pro 2. Open it in the editor on fmc.tools, use Export for Watch Pro 2 and install the exported file. Nothing was sent to the watch." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом циферблате есть изображения A8, их ещё не проверяли на Watch Pro 2. Откройте его в редакторе на fmc.tools, выберите Export for Watch Pro 2 и установите полученный файл. На часы ничего не отправлено."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цьому циферблаті є зображення A8, їх ще не перевіряли на Watch Pro 2. Відкрийте його в редакторі на fmc.tools, виберіть Export for Watch Pro 2 і встановіть отриманий файл. На годинник нічого не надіслано."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta esfera tiene imágenes A8, que aún no se han probado en un Watch Pro 2. Ábrela en el editor de fmc.tools, usa Export for Watch Pro 2 e instala el archivo exportado. No se envió nada al reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस वॉच फ़ेस में A8 इमेज हैं, जिन्हें Watch Pro 2 पर अभी जाँचा नहीं गया है। इसे fmc.tools के एडिटर में खोलें, Export for Watch Pro 2 चुनें और एक्सपोर्ट की गई फ़ाइल इंस्टॉल करें। घड़ी पर कुछ नहीं भेजा गया।"
+          }
+        }
+      }
+    },
+    "This face's ETC2 images need %@ MB unpacked on a Watch Pro 2, over the %@ MB tested there: the watch could restart in a loop. Nothing was sent to the watch." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изображениям ETC2 этого циферблата нужно %@ МБ в распакованном виде на Watch Pro 2, больше проверенных там %@ МБ: часы могут уйти в цикл перезагрузок. На часы ничего не отправлено."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зображенням ETC2 цього циферблата потрібно %@ МБ у розпакованому вигляді на Watch Pro 2, більше перевірених там %@ МБ: годинник може піти в цикл перезавантажень. На годинник нічого не надіслано."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las imágenes ETC2 de esta esfera necesitan %@ MB descomprimidas en un Watch Pro 2, más de los %@ MB probados allí: el reloj podría reiniciarse en bucle. No se envió nada al reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस वॉच फ़ेस की ETC2 इमेज को Watch Pro 2 पर अनपैक होकर %@ MB चाहिए, जो वहाँ जाँचे गए %@ MB से ज़्यादा है: घड़ी बार-बार रीस्टार्ट हो सकती है। घड़ी पर कुछ नहीं भेजा गया।"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

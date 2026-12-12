@@ -34,7 +34,8 @@ Channel/K key, Install, Loader, Face, Stock, Ota, RPC). Both test suites read th
 then make both ports pass. Some vectors are generated, not hand-written:
 - `vectors.json`: from the Python host of cmf-watch-sdk.
 - `watchface-vectors.json`, `ota-vectors.json`, `rescue-vectors.json`, `face-fit-vectors.json` (Watch 3 Pro memory
-  budget, `fitForWatch`, ETC2): from the fmc.tools frontend's own code via `tools/*.ts` (bun,
+  budget, `fitForWatch`, ETC2), `face-compat-vectors.json` (widgets and formats a watch's firmware takes, stub-gated
+  on a Watch Pro 2): from the fmc.tools frontend's own code via `tools/*.ts` (bun,
   `FMC_FRONTEND` defaults to `~/Developer/pet/fcm-group/fmc_frontend`); the header of each script has the command.
 - `rpc-vectors.json`: the miniapp RPC; new methods go into `docs/miniapp-rpc.md` first.
 

@@ -1,0 +1,2393 @@
+{
+ "minStub": 12,
+ "testedBytes": 1955000,
+ "faces": [
+  {
+   "name": "type0_images",
+   "hex": "4ef7cb8d0100000053796e746865746963000000000000002003000064020000b3805c4820950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a00011b0000000000d201d20100000000000000000000610100bc00000015005c190000000000000000000000000000000000000000000000000000280f00080c000000000000010100d1000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408044ef7cb8d0100000053796e746865746963000000000000002003000064020000b3805c48",
+   "widgets": [
+    {
+     "type": 0,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type1_images",
+   "hex": "b501d8ca0100000053796e746865746963000000000000002003000064020000b3805c4820950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a00011b0000000000d201d20100000000000000000000610100bc00000015005c190001000000000000000000000000000000000000000000000000280f00080c000000000000010100d1000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804b501d8ca0100000053796e746865746963000000000000002003000064020000b3805c48",
+   "widgets": [
+    {
+     "type": 1,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type2_images",
+   "hex": "b81aec030100000053796e746865746963000000000000002003000064020000b3805c4820950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a00011b0000000000d201d20100000000000000000000610100bc00000015005c190002000000000000000000000000000000000000000000000000280f00080c000000000000010100d1000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804b81aec030100000053796e746865746963000000000000002003000064020000b3805c48",
+   "widgets": [
+    {
+     "type": 2,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type3_images",
+   "hex": "43ecff440100000053796e746865746963000000000000002003000064020000b3805c4820950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a00011b0000000000d201d20100000000000000000000610100bc00000015005c190003000000000000000000000000000000000000000000000000280f00080c000000000000010100d1000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa950040804080443ecff440100000053796e746865746963000000000000002003000064020000b3805c48",
+   "widgets": [
+    {
+     "type": 3,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type4_images",
+   "hex": "e32af54a0100000053796e746865746963000000000000002003000064020000b3805c4820950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a00011b0000000000d201d20100000000000000000000610100bc00000015005c190004000000000000000000000000000000000000000000000000280f00080c000000000000010100d1000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804e32af54a0100000053796e746865746963000000000000002003000064020000b3805c48",
+   "widgets": [
+    {
+     "type": 4,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type5_images",
+   "hex": "18dce60d0100000053796e746865746963000000000000002003000064020000b3805c4820950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a00011b0000000000d201d20100000000000000000000610100bc00000015005c190005000000000000000000000000000000000000000000000000280f00080c000000000000010100d1000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa950040804080418dce60d0100000053796e746865746963000000000000002003000064020000b3805c48",
+   "widgets": [
+    {
+     "type": 5,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 5
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 5
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 5
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 5
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type6_images",
+   "hex": "15c7d2c40100000053796e746865746963000000000000002003000064020000b3805c4820950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a00011b0000000000d201d20100000000000000000000610100bc00000015005c190006000000000000000000000000000000000000000000000000280f00080c000000000000010100d1000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa950040804080415c7d2c40100000053796e746865746963000000000000002003000064020000b3805c48",
+   "widgets": [
+    {
+     "type": 6,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type7_images",
+   "hex": "ee31c1830100000053796e746865746963000000000000002003000064020000b3805c4820950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a00011b0000000000d201d20100000000000000000000610100bc00000015005c190007000000000000000000000000000000000000000000000000280f00080c000000000000010100d1000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804ee31c1830100000053796e746865746963000000000000002003000064020000b3805c48",
+   "widgets": [
+    {
+     "type": 7,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 7
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 7
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 7
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 7
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type4",
+   "hex": "7afe4f090100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c190004000000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408047afe4f090100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 4,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type5",
+   "hex": "81085c4e0100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c190005000000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa950040804080481085c4e0100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 5,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 5
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 5
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 5
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 5
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type6",
+   "hex": "8c1368870100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c190006000000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408048c1368870100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 6,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type7",
+   "hex": "77e57bc00100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c190007000000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa950040804080477e57bc00100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 7,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 7
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 7
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 7
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 7
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type4_short_struct",
+   "hex": "be1027210100000053796e746865746963000000000000000b0300004f02000015fa7ade20950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a0001120000000000d201d20100000000000000000000020600010b026300005c190004000000000000000000000000000000000000000000000000280f00080c000000000000010100bc0000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804be1027210100000053796e746865746963000000000000000b0300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 4,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 4
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type8",
+   "hex": "cc9e7d9b0100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c190008000000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804cc9e7d9b0100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 8,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type12",
+   "hex": "6143435c0100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c19000c000000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408046143435c0100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 12,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 12
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 12
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 12
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 12
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 12
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 12
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 12
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type255",
+   "hex": "1bf047250100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c1900ff000000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408041bf047250100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 255,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 255
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 255
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 255
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 255
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 255
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 255
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 255
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type256",
+   "hex": "39a7486f0100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c190000010000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa950040804080439a7486f0100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 256,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 256
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 256
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 256
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 256
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 256
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 256
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 256
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type65535",
+   "hex": "de03a21d0100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c1900ffff0000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804de03a21d0100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 65535,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 65535
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 65535
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 65535
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 65535
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 65535
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 65535
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 65535
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type8_payload2",
+   "hex": "b579dec70100000053796e74686574696300000000000000ed0200004f02000015fa7ade20770021740086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000821c0001140000000000d201d2010000000000000000000000005c02000800280f00080c0000000000000101009e0000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804b579dec70100000053796e74686574696300000000000000ed0200004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 8,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type8_payload3",
+   "hex": "7f2d32250100000053796e74686574696300000000000000ee0200004f02000015fa7ade20780021750086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000821d0001140000000000d201d2010000000000000000000000005c0300080000280f00080c0000000000000101009f0000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408047f2d32250100000053796e74686574696300000000000000ee0200004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 8,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type8_payload6",
+   "hex": "164bc35f0100000053796e74686574696300000000000000f10200004f02000015fa7ade207b0021780086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082200001140000000000d201d2010000000000000000000000005c0600080000000000280f00080c000000000000010100a20000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804164bc35f0100000053796e74686574696300000000000000f10200004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 8,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type8_payload9",
+   "hex": "305eab3a0100000053796e74686574696300000000000000f40200004f02000015fa7ade207e00217b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082230001140000000000d201d2010000000000000000000000005c0900080000000000000000280f00080c000000000000010100a50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804305eab3a0100000053796e74686574696300000000000000f40200004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 8,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type8_payload24",
+   "hex": "7ea2dfab0100000053796e74686574696300000000000000030300004f02000015fa7ade208d00218a0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082320001140000000000d201d2010000000000000000000000005c1800080000000000000000000000000000000000000000000000280f00080c000000000000010100b40000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408047ea2dfab0100000053796e74686574696300000000000000030300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 8,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type8_payload25",
+   "hex": "cc9e7d9b0100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c190008000000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804cc9e7d9b0100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 8,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "type8_payload27",
+   "hex": "91ca61010100000053796e74686574696300000000000000060300004f02000015fa7ade209000218d0086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082350001140000000000d201d2010000000000000000000000005c1b00080000000000000000000000000000000000000000000000000000280f00080c000000000000010100b70000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa950040804080491ca61010100000053796e74686574696300000000000000060300004f02000015fa7ade",
+   "widgets": [
+    {
+     "type": 8,
+     "hasImages": false
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unknownWidget",
+      "type": 8
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "nested_groups",
+   "hex": "a5bc18fc0100000053796e746865746963000000000000003e03000064020000b3805c4820b30021b00086400053796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000068580048090000000000d201d2010068490048090000000000d201d20100823a00011b0000000000d201d20100000000000000000000610100da00000015005c190006000000000000000000000000000000000000000000000000280f00080c000000000000010100ef000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804a5bc18fc0100000053796e746865746963000000000000003e03000064020000b3805c48",
+   "widgets": [
+    {
+     "type": 6,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "no_widget",
+   "hex": "b2c58a700100000053796e746865746963000000000000000403000064020000b3805c4820790021760086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000301e00011b00000000000400040000000000000000000000610100a00000001500280f00080c000000000000010100b5000000051080000d0000003f0804ff0300155004ff0804ff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804b2c58a700100000053796e746865746963000000000000000403000064020000b3805c48",
+   "widgets": [],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "unreadable",
+   "hex": "8c1368870100000053796e74686574696300000000000000040300004f02000015fa7ade208e00218b0086ffff53796e7468657469630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082330001140000000000d201d2010000000000000000000000005c190006000000000000000000000000000000000000000000000000280f00080c000000000000010100b50000000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408048c1368870100000053796e74686574696300000000000000040300004f02000015fa7ade",
+   "widgets": null,
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "unreadable"
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "unreadable"
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "unreadable"
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "unreadable"
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": {
+      "kind": "unreadable"
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "unreadable"
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "unreadable"
+     },
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "etc2_3",
+   "hex": "4693440a0100000053796e746865746963000000000000007f0300009d020000a00552fc20bb0021b80086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000301e00011b00000000000400040000000000000000000000610100e20000001a00301e00011b00000000000400040000000000000000000000610100fc0000001a00301e00011b00000000000400040000000000000000000000610100160100001a00280f00080c000000000000010100300100001c40073a12000000f001ff1d92492492492400804002ffff00001c40073a12000000f001ff1d92492492492400804002ffff00001c40073a12000000f001ff1d92492492492408804002ffff00000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408044693440a0100000053796e746865746963000000000000007f0300009d020000a00552fc",
+   "widgets": [],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "etc2_4",
+   "hex": "1f12eb7c0100000053796e74686574696300000000000000ba030000b70200008103802420dc0021d90086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000301e00011b00000000000400040000000000000000000000610100030100001a00301e00011b000000000004000400000000000000000000006101001d0100001a00301e00011b00000000000400040000000000000000000000610100370100001a00301e00011b00000000000400040000000000000000000000610100510100001a00280f00080c0000000000000101006b0100001c40073a12000000f001ff1d92492492492400804002ffff00001c40073a12000000f001ff1d92492492492400804002ffff00001c40073a12000000f001ff1d92492492492408804002ffff00001c40073a12000000f001ff1d92492492492408804002ffff00000438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408041f12eb7c0100000053796e74686574696300000000000000ba030000b702000081038024",
+   "widgets": [],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "etc2Heavy",
+      "bytes": 2583552
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "etc2Heavy",
+      "bytes": 2583552
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "etc2Heavy",
+      "bytes": 2583552
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "etc2Heavy",
+      "bytes": 2583552
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "etc2_run",
+   "hex": "690e75d60100000053796e74686574696300000000000000160400000b0300001072edbb20e40021e10086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000302000011d000000000004000400000000000000000000006102000b0100001a001500302000011d000000000004000400000000000000000000006102003a0100001a001500302000011d00000000000400040000000000000000000000610200690100001a001500302000011d00000000000400040000000000000000000000610200980100001a001500280f00080c000000000000010100c70100001c40073a12000000f001ff1d92492492492400804002ffff0000056004230d0000003f0804ff0300155004ff0804ff1c40073a12000000f001ff1d92492492492400804002ffff0000056004230d0000003f0804ff0300155004ff0804ff1c40073a12000000f001ff1d92492492492408804002ffff0000056004230d0000003f0804ff0300155004ff0804ff1c40073a12000000f001ff1d92492492492408804002ffff0000056004230d0000003f080cff030015500cff080cff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804690e75d60100000053796e74686574696300000000000000160400000b0300001072edbb",
+   "widgets": [],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "etc2Heavy",
+      "bytes": 2583552
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "etc2Heavy",
+      "bytes": 2583552
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "etc2Heavy",
+      "bytes": 2583552
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "etc2Heavy",
+      "bytes": 2583552
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "a8",
+   "hex": "f9acadfa0100000053796e746865746963000000000000000103000061020000f36c31ee20790021760086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000301e00011b00000000000400040000000000000000000000610100a00000001200280f00080c000000000000010100b20000000e1080000a00000016ff010050ffffffffff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804f9acadfa0100000053796e746865746963000000000000000103000061020000f36c31ee",
+   "widgets": [],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "a8_heavy",
+   "hex": "429948510100000053796e746865746963000000000000009a03000097020000ef16880b20dc0021d90086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000301e00011b00000000000400040000000000000000000000610100030100001200301e00011b00000000000400040000000000000000000000610100150100001200301e00011b00000000000400040000000000000000000000610100270100001200301e00011b00000000000400040000000000000000000000610100390100001200280f00080c0000000000000101004b0100000e40073a0a00000016ff010050ffffffffff0e40073a0a00000016ff010050ffffffffff0e40073a0a00000016ff010050ffffffffff0e40073a0a00000016ff010050ffffffffff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804429948510100000053796e746865746963000000000000009a03000097020000ef16880b",
+   "widgets": [],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 2583552,
+      "heavy": true
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 2583552,
+      "heavy": true
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 2583552,
+      "heavy": true
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 2583552,
+      "heavy": true
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "a8_frame",
+   "hex": "3e62502a0100000053796e746865746963000000000000001803000076020000e4ac40fd207b0021780086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000302000011d00000000000400040000000000000000000000610200a200000015001200280f00080c000000000000010100c9000000052000010d0000003f0804ff0300a55004ff0804ff0e1080000a00000016ff010050ffffffffff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa95004080408043e62502a0100000053796e746865746963000000000000001803000076020000e4ac40fd",
+   "widgets": [],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 192,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 192,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 192,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 192,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "a8_thumbnail",
+   "hex": "3233ea030100000053796e74686574696300000000000000c80000002800000032759cd620790021760086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000301e00011b00000000000400040000000000000000000000610100a00000001500280f00080c000000000000010100b5000000051080000d0000003f0804ff0300155004ff0804ff0e2000010b0000001fff01002750ffffffffff3233ea030100000053796e74686574696300000000000000c80000002800000032759cd6",
+   "widgets": [],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": false
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": null,
+     "asked": false
+    }
+   ]
+  },
+  {
+   "name": "a8_and_type6",
+   "hex": "b75fe4e80100000053796e746865746963000000000000001d03000061020000f36c31ee20950021920086400053796e74686574696300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000823a00011b0000000000d201d20100000000000000000000610100bc00000012005c190006000000000000000000000000000000000000000000000000280f00080c000000000000010100ce0000000e1080000a00000016ff010050ffffffffff0438c421470200002f08040200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa9500408040804b75fe4e80100000053796e746865746963000000000000001d03000061020000f36c31ee",
+   "widgets": [
+    {
+     "type": 6,
+     "hasImages": true
+    }
+   ],
+   "checks": [
+    {
+     "device": "watch_pro_2",
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 11,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 12,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_pro_2",
+     "stub": 13,
+     "refuse": {
+      "kind": "a8",
+      "bytes": 48,
+      "heavy": false
+     },
+     "asked": true
+    },
+    {
+     "device": "watch_3_pro",
+     "stub": null,
+     "refuse": null,
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": null,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": false
+    },
+    {
+     "device": null,
+     "stub": 12,
+     "refuse": {
+      "kind": "pro3Widget",
+      "type": 6
+     },
+     "asked": false
+    }
+   ]
+  }
+ ]
+}

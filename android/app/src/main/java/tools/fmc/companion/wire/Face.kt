@@ -9,8 +9,8 @@ const val MAX_IMAGE_SIDE = 580
 
 /** No factory face goes past this but one; beyond it the user confirms (`SAFE_IMAGE_SIDE`). */
 const val SAFE_IMAGE_SIDE = 470
-private const val FACE_HEADER = 36
-private const val TAG_ROOT = 0x20
+internal const val FACE_HEADER = 36
+internal const val TAG_ROOT = 0x20
 internal const val TAG_AOD = 0x22
 internal const val TAG_PREVIEW = 0x28
 
@@ -38,6 +38,18 @@ sealed interface FaceRefusal {
 
     /** A Watch 3 Pro face whose memory can't be counted ([measurable]). */
     data object Unmeasurable : FaceRefusal
+
+    /** A widget type no watch's table holds ([watchCompat]). */
+    data class UnknownWidget(val type: Int) : FaceRefusal
+
+    /** A Watch 3 Pro widget on a watch, or a Watch Pro 2 stub, that can't draw it. */
+    data class Pro3Widget(val type: Int) : FaceRefusal
+
+    /** A8 images on a Watch Pro 2; [heavyBytes]: what a screen would need converted, when over [PRO2_TESTED_BYTES]. */
+    data class Pro2A8(val heavyBytes: Int?) : FaceRefusal
+
+    /** ETC2 images a Watch Pro 2 screen would need more than [PRO2_TESTED_BYTES] for, unpacked. */
+    data class Pro2Etc2(val bytes: Int) : FaceRefusal
 }
 
 private class Node(val tag: Int, val children: List<Int>?)

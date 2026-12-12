@@ -19,6 +19,16 @@ enum FaceInstallError: LocalizedError {
         case .refused(.screenOverBudget(let aod, let bytes)):
             aod ? String(localized: "The always-on screen of this face needs \(mb(bytes)) MB of the watch's memory, more than the \(mb(screenBudget)) MB a Watch 3 Pro holds: the watch would restart in a loop. Use fewer or smaller full-screen images in the editor on fmc.tools.")
                 : String(localized: "The main screen of this face needs \(mb(bytes)) MB of the watch's memory, more than the \(mb(screenBudget)) MB a Watch 3 Pro holds: the watch would restart in a loop. Use fewer or smaller full-screen images in the editor on fmc.tools.")
+        case .refused(.unknownWidget(let type)):
+            String(localized: "This face has a widget of type \(type), which no supported watch knows. It can make a watch restart in a loop. Nothing was sent to the watch.")
+        case .refused(.pro3Widget(let type)):
+            String(localized: "This face has a Watch 3 Pro widget (type \(type)) that this watch's firmware can't draw: the watch would restart in a loop. On a Watch Pro 2, stub \(Int(pro2FacesStub)) or later from cmf-watch-sdk draws it. Nothing was sent to the watch.")
+        case .refused(.pro2A8(let heavy?)):
+            String(localized: "This face has A8 images, and converted for a Watch Pro 2 a screen needs \(mb(heavy)) MB, over the \(mb(pro2TestedBytes, digits: 2)) MB tested there: the watch could restart in a loop. Nothing was sent to the watch.")
+        case .refused(.pro2A8(nil)):
+            String(localized: "This face has A8 images, which haven't been tested on a Watch Pro 2. Open it in the editor on fmc.tools, use Export for Watch Pro 2 and install the exported file. Nothing was sent to the watch.")
+        case .refused(.pro2Etc2(let bytes)):
+            String(localized: "This face's ETC2 images need \(mb(bytes)) MB unpacked on a Watch Pro 2, over the \(mb(pro2TestedBytes, digits: 2)) MB tested there: the watch could restart in a loop. Nothing was sent to the watch.")
         case .refused(.unmeasurable):
             String(localized: "The app can't measure how much memory this face needs, and too much makes a Watch 3 Pro restart in a loop. Nothing was sent to the watch.")
         case .refused: String(localized: "This file is not a watch face.")
@@ -28,7 +38,9 @@ enum FaceInstallError: LocalizedError {
     }
 
     /// The site's `toFixed(1)` of megabytes, in the user's locale.
-    private func mb(_ bytes: Int) -> String { (Double(bytes) / 1e6).formatted(.number.precision(.fractionLength(1))) }
+    private func mb(_ bytes: Int, digits: Int = 1) -> String {
+        (Double(bytes) / 1e6).formatted(.number.precision(.fractionLength(digits)))
+    }
 }
 
 /// A dial on the watch. `index`: its place in the watch's own carousel, the only handle on a dial nobody named.
@@ -72,14 +84,25 @@ enum FaceInstall {
 
     /// `fitForWatch` for the watch on the line, then the gate again with its model (ble.model.ts flashFx): a Watch 3
     /// Pro gets its heaviest images as ETC2, or a refusal for a screen that still doesn't fit. Seconds on a heavy
-    /// face: off the main thread. Returns the file to send and how many images went ETC2.
-    static func fit(_ bin: Data, watchName: String?) async throws -> (Data, Int) {
-        let w3 = isWatch3Pro(watchName)
-        return try await Task.detached(priority: .userInitiated) {
+    /// face: off the main thread. Then `watchCompat`: widgets and formats this watch's firmware can't take, asking a
+    /// Watch Pro 2 for its stub only when the answer depends on it. Returns the file to send and how many images went
+    /// ETC2.
+    @MainActor static func fit(_ bin: Data, link: BLELink) async throws -> (Data, Int) {
+        let w3 = isWatch3Pro(link.watchName)
+        let (out, compressed) = try await Task.detached(priority: .userInitiated) {
             let (out, compressed) = try fitForWatch(bin, watch3Pro: w3)
             if case .refuse(let why) = checkFace(out, watch3Pro: w3) { throw FaceInstallError.refused(why) }
             return (out, compressed)
         }.value
+        if let why = await watchCompat(out, device: watchDevice(link.watchName), stub: { await stub(link) }) {
+            throw FaceInstallError.refused(why)
+        }
+        return (out, compressed)
+    }
+
+    /// The stub's release over K on `link`; nil when it doesn't answer, as on stock firmware.
+    @MainActor private static func stub(_ link: BLELink) async -> UInt32? {
+        try? await KLock.shared.run { try await WatchModel.open(link).1?.stub.version }
     }
 
     /// Connects and opens a stock session (a new bind only when the saved key is refused, and `bind` allows one:
@@ -210,7 +233,7 @@ enum FaceInstall {
                                    pick: @MainActor ([DialSlot]) async -> UInt32?,
                                    progress: @escaping @Sendable (Int) -> Void) async throws -> Int {
         var bin = file, compressed = 0
-        try await session(before: { link in (bin, compressed) = try await fit(file, watchName: link.watchName) }) { session, watch in
+        try await session(before: { link in (bin, compressed) = try await fit(file, link: link) }) { session, watch in
             let (mine, installed, counted, header) = await dials(session, watch)
             let cap = capacity
             let full = (counted?.count ?? installed.count) >= capacity
