@@ -38,6 +38,14 @@ public enum FaceRefusal: Equatable, Sendable {
     case screenOverBudget(aod: Bool, bytes: Int)
     /// A Watch 3 Pro face whose memory can't be counted (`measurable`).
     case unmeasurable
+    /// A widget type no watch's table holds (`watchCompat`).
+    case unknownWidget(type: Int)
+    /// A Watch 3 Pro widget on a watch, or a Watch Pro 2 stub, that can't draw it.
+    case pro3Widget(type: Int)
+    /// A8 images on a Watch Pro 2; `heavyBytes`: what a screen would need converted, when over `pro2TestedBytes`.
+    case pro2A8(heavyBytes: Int?)
+    /// ETC2 images a Watch Pro 2 screen would need more than `pro2TestedBytes` for, unpacked.
+    case pro2Etc2(bytes: Int)
 }
 
 /// `parseTLV`: nil when a node runs past the end; children only for values of 3+ bytes that parse.

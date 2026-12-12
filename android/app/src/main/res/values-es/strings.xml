@@ -53,6 +53,11 @@
     <string name="refusal_image_too_big">Una imagen de esta esfera mide %1$d×%2$d px. Más de %3$d px puede hacer que el reloj se reinicie en bucle.</string>
     <string name="refusal_not_face">Este archivo no es una esfera.</string>
     <string name="refusal_unmeasurable">La app no puede calcular cuánta memoria necesita esta esfera y, si le falta memoria, el Watch 3 Pro se reinicia en bucle. No se envió nada al reloj.</string>
+    <string name="refusal_unknown_widget">Esta esfera tiene un widget de tipo %1$d que ningún reloj compatible conoce. Puede hacer que el reloj se reinicie en bucle. No se envió nada al reloj.</string>
+    <string name="refusal_pro3_widget">Esta esfera tiene un widget del Watch 3 Pro (tipo %1$d) que el firmware de este reloj no puede dibujar: el reloj se reiniciaría en bucle. En un Watch Pro 2 lo dibuja el stub %2$d o posterior de cmf-watch-sdk. No se envió nada al reloj.</string>
+    <string name="refusal_pro2_a8_heavy">Esta esfera tiene imágenes A8 y, convertida para un Watch Pro 2, una pantalla necesita %1$s MB, más de los %2$s MB probados allí: el reloj podría reiniciarse en bucle. No se envió nada al reloj.</string>
+    <string name="refusal_pro2_a8">Esta esfera tiene imágenes A8, que aún no se han probado en un Watch Pro 2. Ábrela en el editor de fmc.tools, usa Export for Watch Pro 2 e instala el archivo exportado. No se envió nada al reloj.</string>
+    <string name="refusal_pro2_etc2">Las imágenes ETC2 de esta esfera necesitan %1$s MB descomprimidas en un Watch Pro 2, más de los %2$s MB probados allí: el reloj podría reiniciarse en bucle. No se envió nada al reloj.</string>
     <string name="face_no_file">Esta esfera no tiene archivo.</string>
     <string name="face_slot">Esfera %1$d</string>
     <string name="watch_full_error">El reloj está lleno. Elimina una esfera en el reloj (mantén pulsada la esfera y desliza una hacia arriba) y vuelve a intentarlo.</string>

@@ -19,6 +19,8 @@ object Vectors {
     val push: JSONObject by lazy { load("push-vectors.json") }
     /** Made by tools/face-gate-vectors.ts from the site's assertFlashable. */
     val gate: JSONObject by lazy { load("face-gate-vectors.json") }
+    /** Made by tools/face-compat-vectors.ts from the site's assertWatchCompat and its test faces. */
+    val compat: JSONObject by lazy { load("face-compat-vectors.json") }
     /** Made by tools/rescue-vectors.ts from the site's Watch.authenticate, Watch.pair and Watch.factoryReset. */
     val rescue: JSONObject by lazy { load("rescue-vectors.json") }
 
