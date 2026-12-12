@@ -210,17 +210,24 @@ func compact(_ n: Int) -> String {
     n.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
 }
 
-/// The watch's 466×466 round panel.
+/// The watch's 466×466 round panel: the picture at `url`, or `image` when there is one.
 struct FacePreview: View {
     let url: URL?
+    var image: UIImage?
 
     var body: some View {
-        // URLCache.shared, sized at launch (FMCCompanionApp): the files say max-age 30 days, so a picture seen once
-        // comes from disk after that
-        AsyncImage(url: url) { image in
-            image.resizable().scaledToFit()
-        } placeholder: {
-            Color(.tertiarySystemGroupedBackground)
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFit()
+            } else {
+                // URLCache.shared, sized at launch (FMCCompanionApp): the files say max-age 30 days, so a picture
+                // seen once comes from disk after that
+                AsyncImage(url: url) { image in
+                    image.resizable().scaledToFit()
+                } placeholder: {
+                    Color(.tertiarySystemGroupedBackground)
+                }
+            }
         }
         .clipShape(.circle)
         .background(Circle().fill(.black))
@@ -251,13 +258,22 @@ struct FaceDetail: View {
     @State private var picking: CheckedContinuation<UInt32?, Never>?
     /// Picked on the Install tap, before connecting.
     @State private var preset: UInt32?
+    /// The always-on screen's thumbnail from the face's file; nil: no AOD screen (or not loaded yet), no switch.
+    @State private var aod: UIImage?
+    // DEBUG screenshots: `-aod` starts on the always-on screen
+    @State private var showAod = CommandLine.arguments.contains("-aod")
 
     var body: some View {
         List {
             if let face {
                 Section {
                     VStack(spacing: 14) {
-                        FacePreview(url: face.previewURL).frame(maxWidth: 240)
+                        // the switch sits in the square's free bottom corner, off the dial, as on fmc.tools
+                        ZStack(alignment: .bottomTrailing) {
+                            FacePreview(url: face.previewURL, image: showAod ? aod : nil)
+                            if aod != nil { aodSwitch }
+                        }
+                        .frame(maxWidth: 240)
                         VStack(spacing: 4) {
                             Text(face.name).font(.title2.bold()).multilineTextAlignment(.center)
                         }
@@ -359,7 +375,26 @@ struct FaceDetail: View {
         }
         .task(id: id) {
             do { face = try await catalog.face(id, account: account) } catch { self.error = error.localizedDescription }
+            // the same file an install fetches; the site loads it for its live dial too
+            guard let url = face?.binURL, let (bin, _) = try? await URLSession.shared.data(from: url) else { return }
+            aod = await Task.detached { aodThumbnail(bin)?.image }.value
         }
+    }
+
+    /// Main screen ⇄ always-on screen (fmc.tools' toggle-aod): a moon shows the AOD, a display brings the main back.
+    private var aodSwitch: some View {
+        Button {
+            withAnimation(.snappy) { showAod.toggle() }
+        } label: {
+            Image(systemName: showAod ? "display" : "moon.fill")
+                .contentTransition(.symbolEffect(.replace))
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 40, height: 40)
+                .foregroundStyle(showAod ? Color.primary : Color(.systemBackground))
+                .background(showAod ? AnyShapeStyle(.primary.opacity(0.08)) : AnyShapeStyle(.primary), in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(showAod ? Text("Show the main screen") : Text("Show the always-on screen"))
     }
 
     @ViewBuilder private func install(_ face: Watchface) -> some View {
@@ -442,5 +477,21 @@ struct FaceDetail: View {
     private func answer(_ id: UInt32?) {
         picking?.resume(returning: id)
         picking = nil
+    }
+}
+
+extension Thumbnail {
+    var image: UIImage? {
+        switch self {
+        case .jpeg(let data): return UIImage(data: data)
+        case .rgba(let px, let w, let h):
+            guard let provider = CGDataProvider(data: Data(px) as CFData),
+                  let cg = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                                   space: CGColorSpaceCreateDeviceRGB(),
+                                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: provider,
+                                   decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+            else { return nil }
+            return UIImage(cgImage: cg)
+        }
     }
 }

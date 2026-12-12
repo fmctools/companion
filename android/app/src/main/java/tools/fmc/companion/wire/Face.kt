@@ -139,3 +139,26 @@ fun dialId(seed: String): Long {
     for (c in seed) h = (h xor c.code) * 0x01000193
     return 10000 + (h.toUInt() % (0x7FFF_FFFFu - 10000u)).toLong()
 }
+
+/** A thumbnail as the file holds it: a JPEG as is, else decoded pixels. */
+sealed interface Thumbnail {
+    class Jpeg(val data: ByteArray) : Thumbnail
+
+    /** RGBA, one Int per channel, row by row. */
+    class Rgba(val px: IntArray, val w: Int, val h: Int) : Thumbnail
+}
+
+/**
+ * The always-on screen's own 0x28 thumbnail, what the face page shows for the AOD switch (the site draws that screen
+ * live, `LiveDial screen="aod"`). null: no AOD screen, or a thumbnail format not decoded here (A8, ETC2).
+ */
+fun aodThumbnail(bin: ByteArray): Thumbnail? {
+    val face = runCatching { parseBin(bin) }.getOrNull() ?: return null
+    val aod = face.screens.firstOrNull { it.tag == TAG_AOD } ?: return null
+    fun image(n: FaceNode): Int? = n.images?.firstOrNull() ?: n.subs?.firstNotNullOfOrNull(::image)
+    val i = aod.subs?.firstOrNull { it.tag == TAG_PREVIEW }?.let(::image)?.takeIf { it in face.resources.indices }
+        ?: return null
+    val r = face.resources[i]
+    if (r.cf == 1) return Thumbnail.Jpeg(r.data)
+    return runCatching { Thumbnail.Rgba(decodePixels(r), r.w, r.h) }.getOrNull()
+}

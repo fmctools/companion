@@ -308,4 +308,6 @@
     <string name="rescue_sent">Надіслано. Годинник має перезавантажитися начисто. Якщо він досі перезавантажується по колу, запустіть знову.</string>
     <string name="rescue_done">Готово. На годиннику залишилися лише вбудовані циферблати.</string>
     <string name="rescue_refused">Годинник відхилив ключ, який має застосунок: відтоді його прив’язали знову. Без підтвердження на годиннику порятунок неможливий.</string>
+    <string name="show_main_screen">Показати основний екран</string>
+    <string name="show_aod_screen">Показати екран Always-on</string>
 </resources>

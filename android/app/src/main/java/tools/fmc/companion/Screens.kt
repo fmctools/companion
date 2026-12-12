@@ -1,5 +1,9 @@
 package tools.fmc.companion
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.ImageBitmap
+import tools.fmc.companion.wire.aodThumbnail
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.mikepenz.markdown.m3.Markdown
@@ -487,8 +491,15 @@ fun FaceScreen(model: AppModel, id: String, author: (String) -> Unit = {}, back:
     var preset by remember { mutableStateOf<Long?>(null) }
     suspend fun ask(slots: List<DialSlot>) = CompletableDeferred<Long?>().also { picking = slots to it }.await()
 
+    /** The always-on screen's thumbnail from the face's file; null: no AOD screen (or not loaded yet), no switch. */
+    var aod by remember { mutableStateOf<ImageBitmap?>(null) }
+    var showAod by remember { mutableStateOf(false) }
+
     LaunchedEffect(id) {
         try { face = model.face(id) } catch (e: Exception) { error = e.message ?: str(R.string.face_load_failed) }
+        // the same file an install fetches; the site loads it for its live dial too
+        val url = face?.binURL ?: return@LaunchedEffect
+        aod = runCatching { download(url).let { withContext(Dispatchers.Default) { aodThumbnail(it)?.bitmap() } } }.getOrNull()
     }
 
     fun upload(bin: ByteArray) = scope.launch {
@@ -550,7 +561,11 @@ fun FaceScreen(model: AppModel, id: String, author: (String) -> Unit = {}, back:
                     item {
                         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            FacePreview(f.previewURL, Modifier.widthIn(max = 240.dp).fillMaxWidth())
+                            // the switch sits in the square's free bottom corner, off the dial, as on fmc.tools
+                            Box(Modifier.widthIn(max = 240.dp).fillMaxWidth()) {
+                                FacePreview(f.previewURL, Modifier.fillMaxWidth(), image = if (showAod) aod else null)
+                                if (aod != null) AodSwitch(showAod, Modifier.align(Alignment.BottomEnd)) { showAod = !showAod }
+                            }
                             Text(f.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center)
                             f.otherDevice?.let { other ->
