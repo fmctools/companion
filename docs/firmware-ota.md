@@ -1,6 +1,6 @@
 # Firmware update (stock OTA)
 
-The Firmware page installs fmc.tools' `patched` firmware over the stock OTA: WireKit `Ota.swift`, Android
+The Firmware page installs a firmware the user picks over the stock OTA: WireKit `Ota.swift`, Android
 `wire/Ota.kt`, ports of fmc_frontend `ota-image.ts` and `ble.ts` `flashFirmware`. `tools/ota-vectors.ts` records the
 site's verdicts and written bytes into `ota-vectors.json`, which both test suites replay.
 
@@ -9,6 +9,21 @@ its advertised name, WireKit `watchDevice`), and `checkOtaTarget` holds the imag
 Watch 3 Pro the App Loader stub adds its model to the StubVersion reply and takes DATA on `0x90A9` (stock 1.0.1.77
 handles `0x90A2` as Do Not Disturb); a loader whose header byte `0x38` names the other model is refused before
 anything is sent (cmf-watch-sdk `install.py`).
+
+## Which firmware
+
+The page lists one release per line of the watch's model: `patched` (FMC), `custom` (Cinder, from cmf-watch-sdk) and
+each `stock` version, newest version first. A line is `firmwareLine` (WireKit `Ota.swift`, Android `wire/Ota.kt`): the
+kind and the name up to " (draft", so a moderator's "Cinder (draft 1c1951c)" is the newest record of "Cinder", and a
+second custom firmware with its own name is a line of its own. A draft that names itself otherwise starts a new line.
+Each stock record is its own line: they are versions to go back to. Records without an image offer nothing.
+
+Over BLE the watch tells only its stub number: FMC and Cinder are both stock 1.0.0.73 with a stub, so the page can't
+see which one runs. The line last installed from here is stored on the phone (`firmware-line`, one for all watches);
+without one it is the patched line. Update and the Watch tab's badge come only from that line, so Cinder is never
+an update for an FMC watch; every other line has Install. A move to custom firmware warns that it hides most stock apps;
+a move to stock or a lower stub carries fmc.tools' rollbackRisk text. After a flash the app waits for exactly the sent
+stub (none for stock), since a move from Cinder to FMC goes down.
 
 Release notes come from `firmwares.changelog` (fmc_pocketbase migration `1755300000_firmware_changelog.js`):
 `[{version, stub?, notes}]`, newest first. An (i) in front of a release's name opens them: for the patched firmware the
