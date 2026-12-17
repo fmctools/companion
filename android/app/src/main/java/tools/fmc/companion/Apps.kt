@@ -16,6 +16,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.width
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.CircularProgressIndicator
 import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
@@ -324,8 +328,19 @@ fun AppsScreen(model: AppModel, open: (String) -> Unit) {
     // first load: placeholder rows; a refresh keeps the rows it has
     val loading = apps.isEmpty() && if (showAll) !StoreApps.loaded else model.isChecking
     val on = AppOrder.sorted(apps.filter { it.slot != null }, order)
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { scope.launch { AppUpdates.installFile(context, model, it) } }
+    }
+    InstallErrorDialog()
     Column {
         Bar(stringResource(R.string.apps)) {
+            // a .wp2app from the phone's files, for app developers: no store, no computer link to the watch
+            val file = AppUpdates.fromFile
+            if (file != null) CircularProgressIndicator({ (AppUpdates.progress[file] ?: 0.0).toFloat() },
+                Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
+            else if (!showAll && !editing && model.loader != null) IconButton({ pick.launch(arrayOf("*/*")) }) {
+                Icon(Icons.Default.Add, stringResource(R.string.install_from_file))
+            }
             if (!showAll && on.isNotEmpty()) TextButton({
                 if (editing) scope.launch { AppOrder.send(context, model) }
                 editing = !editing
@@ -434,6 +449,7 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
     fun openSettings() = context.startActivity(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
 
+    InstallErrorDialog()
     val app = WatchApp.all(model.listedLoader, grants).firstOrNull { it.name == name } ?: WatchApp(name)
     val listing = StoreApps.listing(name)
     val caps = grants.caps(name)
@@ -644,24 +660,40 @@ object AppUpdates {
     val progress = androidx.compose.runtime.mutableStateMapOf<String, Double>()
     var error by mutableStateOf<String?>(null)
 
+    /** The package name of the .wp2app being installed from a file, for the Apps bar's progress. */
+    var fromFile by mutableStateOf<String?>(null)
+
     suspend fun update(context: Context, model: AppModel, name: String) {
         val listing = StoreApps.listing(name)?.takeIf { it.pkg != null } ?: return
+        install(context, model, name, listing.name, listing.slug) { download(listing.download) }
+    }
+
+    /** A .wp2app picked on the phone (a cmf-watch-sdk build, say): installs as a store package does, into its own
+     *  slot else the first free one; a loader package goes to slot 0xFF. */
+    suspend fun installFile(context: Context, model: AppModel, uri: Uri) {
+        // ponytail: reads the whole file before the header check; a huge non-package file costs memory, not harm
+        val pkg = runCatching { withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } }.getOrNull()
+        val name = pkg?.let { parseHeader(it) }?.name ?: run { error = str(R.string.not_a_package); return }
+        fromFile = name
+        try { install(context, model, name, name, null) { pkg } } finally { fromFile = null }
+    }
+
+    private suspend fun install(context: Context, model: AppModel, name: String, title: String, slug: String?, fetch: suspend () -> ByteArray) {
         if (name in progress) return
         progress[name] = 0.0
         try {
-            val pkg = download(listing.download)
-            kInstall(context, model, pkg) { progress[name] = it }
+            kInstall(context, model, fetch()) { progress[name] = it }
             DevLog.log(context, "$name installed")
-            Analytics.track("app_installed", mapOf("app" to listing.slug))
+            slug?.let { Analytics.track("app_installed", mapOf("app" to it)) }
             model.check()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: tools.fmc.companion.wire.InstallError.Busy) {
-            error = str(R.string.app_busy, listing.name)
+            error = str(R.string.app_busy, title)
         } catch (e: tools.fmc.companion.wire.InstallError.NoFreeSlot) {
             error = appContext.resources.getQuantityString(R.plurals.no_free_slot, e.slots, e.slots)
         } catch (e: Exception) {
-            error = str(R.string.app_install_failed, listing.name, e.message.toString())
+            error = str(R.string.app_install_failed, title, e.message.toString())
         } finally {
             progress.remove(name)
         }
@@ -716,6 +748,11 @@ fun GetButton(model: AppModel, app: WatchApp, large: Boolean = false) {
             Text(if (app.slot == null) stringResource(R.string.get) else stringResource(R.string.update), fontWeight = FontWeight.Bold)
         }
     }
+}
+
+/** A failed install or delete, once per screen. */
+@Composable
+fun InstallErrorDialog() {
     AppUpdates.error?.let {
         AlertDialog(onDismissRequest = { AppUpdates.error = null }, title = { Text(stringResource(R.string.install_failed)) },
             text = { Text(it) }, confirmButton = { TextButton({ AppUpdates.error = null }) { Text(stringResource(R.string.ok)) } })
