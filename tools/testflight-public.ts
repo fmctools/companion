@@ -1,4 +1,4 @@
-// Puts an uploaded build into TestFlight's external (public) group and submits it for Beta App Review.
+// Submits an uploaded build for Beta App Review and puts it into TestFlight's external (public) group.
 // bun tools/testflight-public.ts <build number>   (`make ios-testflight` runs it after the upload)
 // env: ASC_KEY_ID, ASC_ISSUER, ASC_KEY_PATH; ASC_GROUP picks the group by name when there are several external ones.
 import { readFileSync } from "fs";
@@ -51,9 +51,8 @@ for (let i = 0; ; i++) {
   await Bun.sleep(30_000);
 }
 
-// the group-side betaGroups/{id}/relationships/builds answered 404 for a VALID build (2026-12-11); the build side works
-await asc(`builds/${b.id}/relationships/betaGroups`, { method: "POST", body: { data: [{ type: "betaGroups", id: group.id }] } });
-console.log(`build ${build} added to "${group.attributes.name}"`);
+// submit before adding to the group: on 2026-12-17 adding a VALID, READY_FOR_BETA_SUBMISSION build answered 404 from
+// both sides until the build was submitted, then the build side took it at once
 try {
   await asc("betaAppReviewSubmissions", { method: "POST", body: { data: { type: "betaAppReviewSubmissions", relationships: { build: { data: { type: "builds", id: b.id } } } } } });
   console.log("submitted for Beta App Review; testers get it once approved");
@@ -61,3 +60,6 @@ try {
   if (e.status !== 409 && e.status !== 422) throw e;
   console.log(`not submitted: ${e.message}`); // already submitted, or approval not needed for this build
 }
+// the group-side betaGroups/{id}/relationships/builds answered 404 for a VALID build (2026-12-11); the build side works
+await asc(`builds/${b.id}/relationships/betaGroups`, { method: "POST", body: { data: [{ type: "betaGroups", id: group.id }] } });
+console.log(`build ${build} added to "${group.attributes.name}"`);
