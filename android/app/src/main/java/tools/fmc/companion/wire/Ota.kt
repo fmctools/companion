@@ -15,7 +15,13 @@ sealed class OtaError(message: String) : Exception(message) {
 
 /** The board the Watch Pro 2's images are built for. */
 const val OTA_BOARD = "jx402_01_3089c"
-private val KNOWN_BOARDS = setOf(OTA_BOARD, "jx402_08")
+
+/**
+ * Boards of the known watches (ota-image.ts BOARDS): an image for another board is refused as "no known watch has".
+ * The value is `agps`: that watch's stock image ends in an AGPS trailer, which its receiver asks for. The Watch 3 Pro
+ * 1.0.1.77 stock image has none (its data end is the file's end), and a real Watch 3 Pro took images without it.
+ */
+private val BOARD_AGPS = mapOf(OTA_BOARD to true, "jx402_08" to false)
 
 data class OtaImage(val board: String, val version: String, val versionCode: Long?)
 
@@ -44,7 +50,7 @@ fun inspectOtaImage(d: ByteArray): OtaImage {
     need(start >= hdr && start <= end && end <= d.size) { "data bounds" }
     need(crc(start, end.toInt()) == d.le32(0x18)) { "data checksum" }
     val board = ascii(0x60, 28)
-    need(board in KNOWN_BOARDS) { "built for board \"$board\", which no known watch has" }
+    val agps = BOARD_AGPS[board] ?: throw OtaError.NotFlashable("built for board \"$board\", which no known watch has")
 
     class Entry(val name: String, val off: Long, val size: Long, val flags: Long, val crc: Long)
     val entries = (0 until count.toInt()).map { i ->
@@ -77,11 +83,16 @@ fun inspectOtaImage(d: ByteArray): OtaImage {
         "ota.xml doesn't match the file table"
     }
     need("TEMP.bin" in seen) { "no TEMP.bin — nothing for the watch to install" }
-    // the stock receiver asks for the AGPS record too: an image without it stalls a real watch mid-transfer
+    // a Watch Pro 2 receiver asks for the AGPS record too: an image without it (the emulator-only "temp-only" form)
+    // stalls it mid-transfer. Boards without one end at the data.
     val e = end.toInt()
     val trailer = d.size - e
-    need(trailer > 24 && ascii(e, 4) == "AGPS" && d.le32(e + 8) + (d.le32(e + 12) shl 32) == (trailer - 24).toLong()) {
-        "no AGPS trailer (an emulator-only image?)"
+    if (agps) {
+        need(trailer > 24 && ascii(e, 4) == "AGPS" && d.le32(e + 8) + (d.le32(e + 12) shl 32) == (trailer - 24).toLong()) {
+            "no AGPS trailer (an emulator-only image?)"
+        }
+    } else {
+        need(trailer == 0) { "data after the partitions, which this watch's images don't have" }
     }
     return OtaImage(board, ascii(0x40, 32), tag("version_code")?.let(::number))
 }

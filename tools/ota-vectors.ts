@@ -10,10 +10,10 @@ console.log = console.debug = () => {};
 const root = process.env.FMC_FRONTEND ?? `${process.env.HOME}/Developer/pet/fcm-group/fmc_frontend`;
 const p = await import(`${root}/src/lib/modules/device/lib/ble-protocol.ts`);
 const { CMD, Codec, UUID, crc32, fromHex, toHex, utf8 } = p;
-const { inspectOtaImage } = await import(`${root}/src/lib/modules/device/lib/ota-image.ts`);
+const { BOARDS, boardDevice, inspectOtaImage } = await import(`${root}/src/lib/modules/device/lib/ota-image.ts`);
 const { Watch } = await import(`${root}/src/lib/modules/device/lib/ble.ts`);
 
-// ---- a tiny AOTA image (layout in ota-image.ts) ----
+// ---- a tiny AOTA image (layout in ota-image.ts); an AGPS trailer where the board's stock image has one ----
 type Opts = {
   board?: string; xmlBoard?: string; parts?: [string, number][]; trailer?: boolean; xmlSize?: number;
   magic?: string; breakHeaderCrc?: boolean; breakDataCrc?: boolean; breakEntryCrc?: boolean;
@@ -30,7 +30,8 @@ function image(o: Opts = {}): Uint8Array {
   );
   const blobs: [string, Uint8Array][] = [["ota.xml", xml], ...parts.map(([n, s], i) => [n, fill(s, i + 1)] as [string, Uint8Array])];
   const end = 0x400 + blobs.reduce((a, [, b]) => a + b.length, 0);
-  const agps = o.trailer === false ? new Uint8Array(0) : new Uint8Array(24 + 40);
+  const trailer = o.trailer ?? BOARDS[boardDevice(board) ?? ""]?.agps ?? true;
+  const agps = trailer ? new Uint8Array(24 + 40) : new Uint8Array(0);
   const d = new Uint8Array(end + agps.length);
   const dv = new DataView(d.buffer);
   d.set(utf8(o.magic ?? "AOTA"), 0);
@@ -61,6 +62,7 @@ function image(o: Opts = {}): Uint8Array {
 const cases: [string, Uint8Array][] = [
   ["ok", image()],
   ["watch_3_pro", image({ board: "jx402_08" })],
+  ["watch_3_pro_trailer", image({ board: "jx402_08", trailer: true })],
   ["unknown_board", image({ board: "jx999" })],
   ["no_magic", image({ magic: "ZOTA" })],
   ["header_crc", image({ breakHeaderCrc: true })],
