@@ -25,6 +25,12 @@
   {
    "hex": "5231510a",
    "bad": true
+  },
+  {
+   "hex": "52315105111487500cfd",
+   "id": 5,
+   "method": 17,
+   "args": "1487500cfd"
   }
  ],
  "utf8_cut": [
@@ -717,6 +723,10 @@
    {
     "id": "x-apple-reminderkit://REMCDReminder/1A2B",
     "short": 2858611287
+   },
+   {
+    "id": "E3F1A2B4-0C5D-4E6F-8A9B-1C2D3E4F5A6B",
+    "short": 3296368028
    }
   ],
   "records": [
@@ -809,7 +819,49 @@
     "d",
     "c"
    ]
-  }
+  },
+  "lists": [
+   {
+    "in": {
+     "id": "E3F1A2B4-0C5D-4E6F-8A9B-1C2D3E4F5A6B",
+     "name": "Покупки",
+     "color": 63488,
+     "count": 3,
+     "show": true
+    },
+    "hex": "9c957ac4030000f8d09fd0bed0bad183d0bfd0bad0b8"
+   },
+   {
+    "in": {
+     "id": "E3F1A2B4-0C5D-4E6F-8A9B-1C2D3E4F5A6B",
+     "name": "Покупки",
+     "color": 63488,
+     "count": 3,
+     "show": false
+    },
+    "hex": "9c957ac4030400f8"
+   },
+   {
+    "in": {
+     "id": "x",
+     "name": "Work",
+     "color": 31,
+     "count": 0,
+     "show": true
+    },
+    "hex": "87500cfd00001f00576f726b"
+   },
+   {
+    "in": {
+     "id": "y",
+     "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "color": 2016,
+     "count": 300,
+     "show": true
+    },
+    "hex": "f44e0cfcff00e00741414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141"
+   }
+  ]
  },
  "media": [
   {

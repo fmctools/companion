@@ -9,7 +9,7 @@ public enum RPCStatus: UInt8, Error, Sendable {
 }
 
 public enum RPCMethod {
-    public static let reminders: UInt8 = 0x11, reminderDone: UInt8 = 0x12
+    public static let reminders: UInt8 = 0x11, reminderDone: UInt8 = 0x12, reminderLists: UInt8 = 0x13
     public static let caps: UInt8 = 0x01, calendar: UInt8 = 0x10, location: UInt8 = 0x20, weather: UInt8 = 0x30
     public static let http: UInt8 = 0x40, httpRequest: UInt8 = 0x41, notifications: UInt8 = 0x50
     public static let storageGet: UInt8 = 0x60, storagePut: UInt8 = 0x61, storageDelete: UInt8 = 0x62
@@ -127,11 +127,29 @@ public func calendarRecord(_ e: CalendarEvent, show: Bool) -> Data {
 
 /// An incomplete reminder. `dueDay` days from today (nil: no due date), `dueMinute` its minute of the day (nil: no
 /// time); `color` its list's, RGB565.
+/// `list` is its list's name, `listID` its list's id.
 public struct PhoneReminder: Equatable, Sendable {
-    public var id: String, dueDay: Int?, dueMinute: Int?, list: String, color: UInt16, title: String
-    public init(id: String, dueDay: Int?, dueMinute: Int?, list: String, color: UInt16, title: String) {
-        (self.id, self.dueDay, self.dueMinute, self.list, self.color, self.title) = (id, dueDay, dueMinute, list, color, title)
+    public var id: String, dueDay: Int?, dueMinute: Int?, list: String, color: UInt16, title: String, listID: String
+    public init(id: String, dueDay: Int?, dueMinute: Int?, list: String, color: UInt16, title: String, listID: String = "") {
+        (self.id, self.dueDay, self.dueMinute, self.list, self.color, self.title, self.listID) =
+            (id, dueDay, dueMinute, list, color, title, listID)
     }
+}
+
+/// A reminders list: EventKit's `calendarIdentifier`, its name and colour (RGB565).
+public struct PhoneReminderList: Equatable, Sendable {
+    public var id: String, name: String, color: UInt16
+    public init(id: String, name: String, color: UInt16) { (self.id, self.name, self.color) = (id, name, color) }
+}
+
+/// `list:u32 ‖ count:u8 ‖ flags:u8 ‖ color:u16 ‖ name`; flags bit 2 text hidden.
+public func reminderListRecord(_ l: PhoneReminderList, count: Int, show: Bool) -> Data {
+    var d = Data()
+    d.le(shortID(l.id))
+    d.append(UInt8(min(max(count, 0), 255)))
+    d.append(show ? 0 : 4)
+    d.le(l.color)
+    return show ? d + utf8Cut(l.name, 64) : d
 }
 
 /// FNV-1a 32 of the id's UTF-8: the watch's handle for a reminder, stable while the reminder lives.
@@ -411,6 +429,8 @@ public func notificationRecord(_ n: PhoneNotification, show: Bool) -> Data {
     func reminders() async throws -> [PhoneReminder]
     /// Marks the reminder with this (full) id complete.
     func completeReminder(_ id: String) async throws
+    /// Every reminders list.
+    func reminderLists() async throws -> [PhoneReminderList]
     /// job.set: keeps it (replacing the package's job with that id) for the scheduler.
     func saveJob(_ package: String, _ job: RefreshJob)
     func deleteJob(_ package: String, _ id: Int)
@@ -458,7 +478,7 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
         let on = { (cap: String) in g[cap] == true && host.osAllowed(cap) }
         var ids: [UInt8] = []
         if on("calendar") { ids.append(RPCMethod.calendar) }
-        if on("reminders") { ids += [RPCMethod.reminders, RPCMethod.reminderDone] }
+        if on("reminders") { ids += [RPCMethod.reminders, RPCMethod.reminderDone, RPCMethod.reminderLists] }
         if on("location") { ids.append(RPCMethod.location) }
         if on("weather") { ids.append(RPCMethod.weather) }
         if g.contains(where: { $0.key.hasPrefix("http:") && $0.value }) { ids += [RPCMethod.http, RPCMethod.httpRequest] }
@@ -478,7 +498,10 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
         guard let limit = a.first else { throw RPCStatus.badRequest }
         try permit("reminders")
         let show = host.showText(package)
-        return sortReminders(try await host.reminders()).prefix(min(max(Int(limit), 1), 20)).map { reminderRecord($0, show: show) }
+        // `limit ‖ list:u32`: that list's only
+        let list = a.count >= 5 ? args.le(UInt32.self, at: 1) : nil
+        return sortReminders(try await host.reminders().filter { list == nil || shortID($0.listID) == list })
+            .prefix(min(max(Int(limit), 1), 20)).map { reminderRecord($0, show: show) }
     case RPCMethod.reminderDone:
         guard a.count == 4 else { throw RPCStatus.badRequest }
         try permit("reminders")
@@ -486,6 +509,12 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
         guard let r = try await host.reminders().first(where: { shortID($0.id) == id }) else { throw RPCStatus.badRequest }
         try await host.completeReminder(r.id)
         return []
+    case RPCMethod.reminderLists:
+        try permit("reminders")
+        let show = host.showText(package), open = try await host.reminders()
+        return try await host.reminderLists().sorted { ($0.name, $0.id) < ($1.name, $1.id) }.prefix(20).map { l in
+            reminderListRecord(l, count: open.filter { $0.listID == l.id }.count, show: show)
+        }
     case RPCMethod.location:
         try permit("location")
         return [locationRecord(try await host.location())]
