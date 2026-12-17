@@ -90,3 +90,11 @@ final class OtaWatch: Link, @unchecked Sendable {
     try checkOtaTarget(info, watchName: "CMF Watch Pro 2-0000")
     print("OTA_IMAGE:", info)
 }
+
+@Test func firmwareLines() {
+    let cinder = firmwareLine(kind: "custom", name: "Cinder", version: "1.0.0.73-cinder.0")
+    #expect(firmwareLine(kind: "custom", name: "Cinder (draft 1c1951c)", version: "1.0.0.73-cinder.1") == cinder)
+    #expect(firmwareLine(kind: "patched", name: "Patched firmware (Draft)", version: "1.0.0.73-wp2.17") == "patched:Patched firmware")
+    #expect(firmwareLine(kind: "patched", name: "Cinder", version: "x") != cinder, "a kind is a line apart")
+    #expect(firmwareLine(kind: "stock", name: "Stock firmware", version: "1.0.0.57") != firmwareLine(kind: "stock", name: "Stock firmware", version: "1.0.0.73"))
+}

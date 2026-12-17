@@ -3,13 +3,18 @@ import UIKit
 import WireKit
 
 // Firmware: what the watch runs (the patched stub and the App Loader) against what fmc.tools publishes (`firmwares`,
-// kinds `patched` and `loader`), checked right after each connect. The App Loader updates from here over K; the
+// kinds `patched`, `custom`, `stock` and `loader`), checked right after each connect. The user picks the firmware;
+// updates are offered within the line last installed from here (`firmwareLine`). The App Loader updates from here over K; the
 // patched firmware goes over the stock OTA (WireKit Ota.swift, as fmc.tools' flashFirmware).
 
 @MainActor @Observable final class FirmwareModel {
     static let shared = FirmwareModel()
 
     struct Release {
+        /// `patched` (FMC), `custom` (Cinder and the like) or `stock`
+        let kind: String
+        /// `firmwareLine`: a draft and its live record share one
+        let line: String
         let name: String
         let version: String
         /// STUB_VERSION for the patched firmware
@@ -27,7 +32,8 @@ import WireKit
     }
 
     struct Check {
-        var firmware: Release?
+        /// one per line, newest record first (a moderator's draft over the live one): patched, custom, then stock
+        var firmwares: [Release] = []
         var loader: Release?
         /// the store's loader package: its CRC tells whether the watch has it, and it is what Update installs
         var loaderPackage: Data?
@@ -42,7 +48,17 @@ import WireKit
     private(set) var flash: Flash?
     private(set) var flashed = false
 
+    /// The line last installed from here. The watch can't tell FMC from Cinder: both are stock 1.0.0.73 with a stub,
+    /// and only the stub number goes over BLE. None yet: the patched line, FMC, as before the choice.
+    /// ponytail: one for every watch; per watch id if someone keeps two watches on different lines
+    private(set) var installedLine = UserDefaults.standard.string(forKey: "firmware-line")
+    var line: String? { installedLine ?? check?.firmwares.first { $0.kind == "patched" }?.line }
+    /// The newest release of that line: the only one Update offers.
+    var firmware: Release? { check?.firmwares.first { $0.line == line } }
+
     struct Flash {
+        /// the line being sent
+        let line: String
         var step: LocalizedStringKey
         var percent: Int?
         var started = Date()
@@ -62,17 +78,17 @@ import WireKit
         return state.loader?.crc != want.crc
     }
 
-    /// The store's patched firmware has a newer stub than the watch.
+    /// The installed line has a newer stub than the watch.
     func firmwareUpdate(_ state: LoaderState?) -> Bool {
-        guard let state, let fw = check?.firmware else { return false }
+        guard let state, let fw = firmware, fw.kind != "stock" else { return false }
         return fw.stub > Int(state.stub.version)
     }
 
-    /// What the firmware update brings (the entries newer than the watch's stub), or with none on offer what the
-    /// installed stub brought; the newest entry for a stock watch.
-    func firmwareNotes(_ state: LoaderState?) -> [Note] {
-        guard let notes = check?.firmware?.changelog else { return [] }
-        guard let state else { return Array(notes.prefix(1)) }
+    /// For the installed line, what the firmware update brings (the entries newer than the watch's stub), or with none
+    /// on offer what the installed stub brought; the newest entry for another line or a stock watch.
+    func firmwareNotes(_ fw: Release, _ state: LoaderState?) -> [Note] {
+        let notes = fw.changelog
+        guard let state, fw.line == line else { return Array(notes.prefix(1)) }
         let stub = Int(state.stub.version)
         return firmwareUpdate(state) ? notes.filter { ($0.stub ?? 0) > stub } : notes.filter { $0.stub == stub }
     }
@@ -95,7 +111,7 @@ import WireKit
             var url = Account.base.appending(path: "api/collections/firmwares/records")
             url.append(queryItems: [
                 // the watch's own records: a Watch 3 Pro build is never offered to a Watch Pro 2, and the other way round
-                .init(name: "filter", value: "device = '\(WatchModel.shared.device)' && (kind = 'patched' || kind = 'loader')"),
+                .init(name: "filter", value: "device = '\(WatchModel.shared.device)' && (kind = 'patched' || kind = 'custom' || kind = 'stock' || kind = 'loader')"),
                 // newest first by creation: a download bumps the live record's `updated`, which hid a moderator's draft
                 .init(name: "sort", value: "-created"),
                 .init(name: "fields", value: "id,collectionId,name,kind,version,image,stub,published,changelog"),
@@ -104,14 +120,21 @@ import WireKit
             account?.authorize(&r)
             let (data, _) = try await URLSession.shared.data(for: r)
             let records = try JSONDecoder().decode(Page.self, from: data).items
-            func release(_ kind: String) -> Release? {
-                records.first { $0.kind == kind }.map {
-                    Release(name: $0.published || $0.name.localizedCaseInsensitiveContains("draft") ? $0.name : "\($0.name) (draft)", version: $0.version, stub: $0.stub,
-                            file: Account.base.appending(path: "api/files/\($0.collectionId)/\($0.id)/\($0.image)"),
-                            changelog: $0.changelog ?? [])
+            func release(_ r: Record) -> Release {
+                Release(kind: r.kind, line: firmwareLine(kind: r.kind, name: r.name, version: r.version),
+                        name: r.published || r.name.localizedCaseInsensitiveContains("draft") ? r.name : "\(r.name) (draft)", version: r.version, stub: r.stub,
+                        file: Account.base.appending(path: "api/files/\(r.collectionId)/\(r.id)/\(r.image)"),
+                        changelog: r.changelog ?? [])
+            }
+            // a record without an image (Cinder's live record before its first release) offers nothing
+            var firmwares: [Release] = []
+            for kind in ["patched", "custom", "stock"] {
+                for r in records where r.kind == kind && !r.image.isEmpty {
+                    let fw = release(r)
+                    if !firmwares.contains(where: { $0.line == fw.line }) { firmwares.append(fw) }
                 }
             }
-            var c = Check(firmware: release("patched"), loader: release("loader"))
+            var c = Check(firmwares: firmwares, loader: records.first { $0.kind == "loader" }.map(release))
             if let loader = c.loader {
                 let (pkg, _) = try await URLSession.shared.data(from: loader.file)
                 c.loaderPackage = pkg
@@ -124,11 +147,12 @@ import WireKit
         }
     }
 
-    /// The store's patched firmware over the stock OTA. The image is checked before connecting and the watch's
-    /// model before the stock session opens (ota-image.ts checkOtaTarget): nothing goes out for a refused one.
-    func flashFirmware() async {
-        guard let file = check?.firmware?.file, flash == nil else { return }
-        flash = Flash(step: "Downloading the firmware…")
+    /// A release over the stock OTA. The image is checked before connecting and the watch's model before the stock
+    /// session opens (ota-image.ts checkOtaTarget): nothing goes out for a refused one. Once sent, its line is the
+    /// one updates come from.
+    func flashFirmware(_ fw: Release) async {
+        guard flash == nil else { return }
+        flash = Flash(line: fw.line, step: "Downloading the firmware…")
         flashed = false
         error = nil
         UIApplication.shared.isIdleTimerDisabled = true
@@ -137,13 +161,13 @@ import WireKit
             UIApplication.shared.isIdleTimerDisabled = false
         }
         do {
-            let (image, _) = try await URLSession.shared.data(from: file)
+            let (image, _) = try await URLSession.shared.data(from: fw.file)
             // 57 MB of CRCs: off the main actor
             let info = try await Task.detached { try inspectOtaImage(image) }.value
             flash?.step = "Connecting to the watch…"
             try await FaceInstall.session(before: { link in try checkOtaTarget(info, watchName: link.watchName) }) {
                 session, _ in
-                await MainActor.run { self.flash = Flash(step: "Sending the firmware…") }
+                await MainActor.run { self.flash?.step = "Sending the firmware…" }
                 try await session.flashFirmware(image) { p in
                     Task { @MainActor in
                         if self.flash?.percent == nil { self.flash?.started = Date() }
@@ -151,8 +175,10 @@ import WireKit
                     }
                 }
             }
-            DevLog.shared.log("Firmware sent: \(check?.firmware?.version ?? "?")")
-            Analytics.track("firmware_installed")
+            DevLog.shared.log("Firmware sent: \(fw.line) \(fw.version)")
+            Analytics.track("firmware_installed", ["kind": fw.kind])
+            installedLine = fw.line
+            UserDefaults.standard.set(fw.line, forKey: "firmware-line")
             flashed = true
         } catch {
             self.error = String(localized: "Couldn't update the firmware: \(error.localizedDescription)")
@@ -215,7 +241,8 @@ struct FirmwareView: View {
     @Environment(WatchModel.self) private var watch
     @Environment(Account.self) private var account
     private var model = FirmwareModel.shared
-    @State private var confirmFlash = false
+    /// the release the Install dialog is for
+    @State private var confirmFlash: FirmwareModel.Release?
     @State private var notes: [FirmwareModel.Note]?
 
     var body: some View {
@@ -240,20 +267,26 @@ struct FirmwareView: View {
             }
 
             Section {
-                if let fw = model.check?.firmware {
+                // the firmware to pick: Update for the installed line, Install for the others
+                ForEach(model.check?.firmwares ?? [], id: \.line) { fw in
+                    let installed = state != nil && fw.line == model.line && fw.kind != "stock"
                     LabeledContent {
-                        if let f = model.flash {
+                        if let f = model.flash, f.line == fw.line {
                             // in the button's place, as the App Loader's; the percent and time left are in the footer
                             if let p = f.percent { ProgressView(value: Double(p), total: 100).frame(width: 80) } else { ProgressView() }
-                        } else if model.firmwareUpdate(state) || (state == nil && connected) {
-                            Button(state == nil ? "Install" : "Update") { confirmFlash = true }
-                                .buttonStyle(.borderedProminent)
-                                .disabled(model.progress != nil)
-                        } else {
-                            Text(state == nil ? "" : "Up to date").foregroundStyle(.secondary).fixedSize()
+                        } else if installed, !model.firmwareUpdate(state) {
+                            Text("Up to date").foregroundStyle(.secondary).fixedSize()
+                        } else if connected {
+                            if installed {
+                                Button("Update") { confirmFlash = fw }.buttonStyle(.borderedProminent)
+                                    .disabled(model.progress != nil || model.flash != nil)
+                            } else {
+                                Button("Install") { confirmFlash = fw }.buttonStyle(.bordered)
+                                    .disabled(model.progress != nil || model.flash != nil)
+                            }
                         }
                     } label: {
-                        named(fw.name, "\(fw.version) · stub \(fw.stub)", model.firmwareNotes(state))
+                        named(fw.name, fw.stub > 0 ? "\(fw.version) · stub \(fw.stub)" : fw.version, model.firmwareNotes(fw, state))
                     }
                 }
                 if let loader = model.check?.loader {
@@ -304,20 +337,34 @@ struct FirmwareView: View {
         .sheet(isPresented: Binding { notes != nil } set: { if !$0 { notes = nil } }) {
             if let notes { notesSheet(notes) }
         }
-        .alert("Close Nothing X first", isPresented: $confirmFlash) {
+        .alert("Close Nothing X first", isPresented: Binding { confirmFlash != nil } set: { if !$0 { confirmFlash = nil } },
+               presenting: confirmFlash) { fw in
             // not tied to this screen: the wait goes on if the user leaves it
             Button("Install") {
                 Task {
-                    let target = UInt32(model.check?.firmware?.stub ?? 0)
-                    await model.flashFirmware()
-                    if model.flashed, await watch.awaitRestart(stub: target) { model.landed() }
+                    await model.flashFirmware(fw)
+                    if model.flashed, await watch.awaitRestart(stub: UInt32(fw.stub)) { model.landed() }
                 }
             }
             Button("Cancel", role: .cancel) {}
-        } message: {
+        } message: { fw in
             Text("The watch talks to one app at a time. Close Nothing X (swipe it away in the app switcher), then install.\n\nThe watch should be charged and the phone next to it. Keep this screen open until the update is sent; the watch then installs it and restarts.\n\nAfterwards Nothing X may not see the watch. Then forget the watch in Bluetooth settings and add it again in Nothing X.")
+                + switchWarning(fw, state)
         }
         .task { if model.check == nil { await model.refresh(account) } }
+    }
+
+    /// What a move to another line costs: the stock apps under custom firmware, a restart loop on Watch 3 Pro faces
+    /// under older firmware (fmc.tools' rollbackRisk). Empty for an update within the installed line.
+    private func switchWarning(_ fw: FirmwareModel.Release, _ state: LoaderState?) -> Text {
+        var t = Text(verbatim: "")
+        if fw.kind == "custom", fw.line != model.line || state == nil {
+            t = t + Text(verbatim: "\n\n") + Text("\(fw.name) is custom firmware: it hides most of the watch's stock apps, and the apps you install show in its app list. To get the stock apps back, install the patched firmware here.")
+        }
+        if fw.kind == "stock" || fw.stub < Int(state?.stub.version ?? 0) {
+            t = t + Text(verbatim: "\n\n") + Text("Before installing stock or older firmware, switch to a built-in face and delete Watch 3 Pro faces with animated or data widgets from the watch: older firmware can restart in a loop on them.")
+        }
+        return t
     }
 
     /// A release's name and version, with an (i) in front that opens its release notes.

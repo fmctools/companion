@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import org.json.JSONArray
 
@@ -75,5 +76,14 @@ class OtaTest {
         val e = assertFailsWith<OtaError.Refused> { s.flashFirmware(hex(flash.getString("image"))) {} }
         assertEquals("The watch refused the update (00).", e.message)
         assertEquals(1, w.writes.size, "nothing after the refusal, 0x9040 least of all")
+    }
+
+    /** ios OtaTests firmwareLines. */
+    @Test fun firmwareLines() {
+        val cinder = firmwareLine("custom", "Cinder", "1.0.0.73-cinder.0")
+        assertEquals(cinder, firmwareLine("custom", "Cinder (draft 1c1951c)", "1.0.0.73-cinder.1"))
+        assertEquals("patched:Patched firmware", firmwareLine("patched", "Patched firmware (Draft)", "1.0.0.73-wp2.17"))
+        assertNotEquals(cinder, firmwareLine("patched", "Cinder", "x"), "a kind is a line apart")
+        assertNotEquals(firmwareLine("stock", "Stock firmware", "1.0.0.57"), firmwareLine("stock", "Stock firmware", "1.0.0.73"))
     }
 }

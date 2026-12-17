@@ -7303,6 +7303,62 @@
           }
         }
       }
+    },
+    "%@ is custom firmware: it hides most of the watch's stock apps, and the apps you install show in its app list. To get the stock apps back, install the patched firmware here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — кастомная прошивка: она прячет почти все стоковые приложения часов, а установленные вами приложения показываются в её списке приложений. Чтобы вернуть стоковые приложения, установите здесь пропатченную прошивку."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — кастомна прошивка: вона ховає майже всі стокові застосунки годинника, а встановлені вами застосунки показуються в її списку застосунків. Щоб повернути стокові застосунки, установіть тут пропатчену прошивку."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es un firmware personalizado: oculta casi todas las apps originales del reloj, y las apps que instales aparecen en su lista de apps. Para recuperar las apps originales, instala aquí el firmware parcheado."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ कस्टम फ़र्मवेयर है: यह घड़ी के ज़्यादातर स्टॉक ऐप छिपा देता है, और आपके इंस्टॉल किए ऐप उसकी ऐप सूची में दिखते हैं। स्टॉक ऐप वापस पाने के लिए यहाँ पैच किया हुआ फ़र्मवेयर इंस्टॉल करें।"
+          }
+        }
+      }
+    },
+    "Before installing stock or older firmware, switch to a built-in face and delete Watch 3 Pro faces with animated or data widgets from the watch: older firmware can restart in a loop on them." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед установкой стоковой или более старой прошивки включите встроенный циферблат и удалите с часов циферблаты Watch 3 Pro с анимацией и виджетами данных: на старой прошивке часы могут зациклиться на перезагрузке."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед встановленням стокової або старішої прошивки увімкніть вбудований циферблат і видаліть з годинника циферблати Watch 3 Pro з анімацією та віджетами даних: на старій прошивці годинник може циклічно перезавантажуватися."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de instalar firmware original o anterior, cambia a una esfera integrada y borra del reloj las esferas del Watch 3 Pro con animaciones o widgets de datos: con un firmware anterior el reloj puede reiniciarse en bucle."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्टॉक या पुराना फ़र्मवेयर इंस्टॉल करने से पहले कोई बिल्ट-इन फ़ेस चुनें और Watch 3 Pro के एनिमेशन या डेटा विजेट वाले फ़ेस घड़ी से हटा दें: पुराने फ़र्मवेयर पर घड़ी बार-बार रीस्टार्ट हो सकती है।"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -128,6 +128,15 @@ public func watchBoard(_ watchName: String?) -> String? {
 /// The store's `device` of a watch by its advertised name: "watch_3_pro", else "watch_pro_2".
 public func watchDevice(_ watchName: String?) -> String { isWatch3Pro(watchName) ? "watch_3_pro" : "watch_pro_2" }
 
+/// The line a `firmwares` record belongs to, for the Firmware page's choice and its update check: the kind and the
+/// name without a draft's " (draft …)", so "Cinder (draft 1c1951c)" updates "Cinder" and never "Patched firmware".
+/// Every stock record is a line of its own: stock versions are there to go back to, not updates of each other.
+public func firmwareLine(kind: String, name: String, version: String) -> String {
+    if kind == "stock" { return "stock:\(version)" }
+    let base = name.range(of: " (draft", options: .caseInsensitive).map { String(name[..<$0.lowerBound]) } ?? name
+    return "\(kind):\(base)"
+}
+
 extension StockSession {
     /// The bytes per 0x9042 frame every hardware flash so far used; not derived from the MTU.
     static let otaChunk = 224

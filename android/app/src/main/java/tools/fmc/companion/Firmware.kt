@@ -20,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -53,24 +54,32 @@ import tools.fmc.companion.wire.KSession
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.PackageHeader
 import tools.fmc.companion.wire.checkOtaTarget
+import tools.fmc.companion.wire.firmwareLine
 import tools.fmc.companion.wire.flashFirmware
 import tools.fmc.companion.wire.inspectOtaImage
 import tools.fmc.companion.wire.install
 import tools.fmc.companion.wire.parseHeader
 
 // Firmware: what the watch runs (the patched stub and the App Loader) against what fmc.tools publishes (`firmwares`,
-// kinds `patched` and `loader`), checked right after each connect. The App Loader updates from here over K; the
+// kinds `patched`, `custom`, `stock` and `loader`), checked right after each connect. The user picks the firmware;
+// updates are offered within the line last installed from here (wire/Ota.kt `firmwareLine`). The App Loader updates from here over K; the
 // patched firmware goes over the stock OTA (wire/Ota.kt, as fmc.tools' flashFirmware). As ios/App/Firmware.swift.
 
 object FirmwareModel {
-    /** `stub`: STUB_VERSION for the patched firmware. */
-    class Release(val name: String, val version: String, val stub: Long, val file: String, val changelog: List<Note> = emptyList())
+    /**
+     * [kind]: `patched` (FMC), `custom` (Cinder and the like), `stock` or `loader`; [line]: `firmwareLine`, which a draft
+     * and its live record share; [stub]: STUB_VERSION for the patched firmware.
+     */
+    class Release(val kind: String, val line: String, val name: String, val version: String, val stub: Long, val file: String, val changelog: List<Note> = emptyList())
 
     /** One release's notes (`firmwares.changelog`, newest first); [stub] for the patched firmware, none for the App Loader. */
     class Note(val version: String, val stub: Long?, val notes: String)
 
-    /** `loaderPackage`: the store's loader; its header's CRC tells whether the watch has it, and Update installs it. */
-    class Check(val firmware: Release?, val loader: Release?, val loaderPackage: ByteArray?, val loaderHeader: PackageHeader?)
+    /**
+     * [firmwares]: one per line, newest record first (a moderator's draft over the live one): patched, custom, then
+     * stock. [loaderPackage]: the store's loader; its header's CRC tells whether the watch has it, and Update installs it.
+     */
+    class Check(val firmwares: List<Release>, val loader: Release?, val loaderPackage: ByteArray?, val loaderHeader: PackageHeader?)
 
     var check by mutableStateOf<Check?>(null)
         private set
@@ -81,8 +90,21 @@ object FirmwareModel {
     var progress by mutableStateOf<Double?>(null)
         private set
 
-    /** The firmware update under way: what it is doing and, once the watch reports a percent, how far. */
-    class Flash(val step: String, val percent: Int? = null, val started: Long = System.currentTimeMillis()) {
+    private val prefs get() = appContext.getSharedPreferences("app", 0)
+
+    /**
+     * The line last installed from here. The watch can't tell FMC from Cinder: both are stock 1.0.0.73 with a stub, and
+     * only the stub number goes over BLE. None yet: the patched line, FMC, as before the choice.
+     * ponytail: one for every watch; per watch id if someone keeps two watches on different lines
+     */
+    var installedLine by mutableStateOf(prefs.getString("firmware-line", null))
+        private set
+    val line: String? get() = installedLine ?: check?.firmwares?.firstOrNull { it.kind == "patched" }?.line
+    /** The newest release of that line: the only one Update offers. */
+    val firmware: Release? get() = check?.firmwares?.firstOrNull { it.line == line }
+
+    /** The firmware update under way ([line] is being sent): what it is doing and, once the watch reports a percent, how far. */
+    class Flash(val line: String, val step: String, val percent: Int? = null, val started: Long = System.currentTimeMillis()) {
         /** Seconds left, from the watch's own percent: it skips what it has, so the rate is what counts. */
         val left: Long? get() = percent?.takeIf { it in 2..99 }?.let { p ->
             (System.currentTimeMillis() - started) / 1000 * (100 - p) / p
@@ -100,19 +122,19 @@ object FirmwareModel {
         return state != null && state.loader?.crc != want.crc
     }
 
-    /** The store's patched firmware has a newer stub than the watch. */
+    /** The installed line has a newer stub than the watch. */
     fun firmwareUpdate(state: LoaderState?): Boolean {
-        val fw = check?.firmware ?: return false
+        val fw = firmware?.takeIf { it.kind != "stock" } ?: return false
         return state != null && fw.stub > state.stub.version
     }
 
     /**
-     * What the firmware update brings (the entries newer than the watch's stub), or with none on offer what the
-     * installed stub brought; the newest entry for a stock watch.
+     * For the installed line, what the firmware update brings (the entries newer than the watch's stub), or with none on
+     * offer what the installed stub brought; the newest entry for another line or a stock watch.
      */
-    fun firmwareNotes(state: LoaderState?): List<Note> {
-        val notes = check?.firmware?.changelog ?: return emptyList()
-        if (state == null) return notes.take(1)
+    fun firmwareNotes(fw: Release, state: LoaderState?): List<Note> {
+        val notes = fw.changelog
+        if (state == null || fw.line != line) return notes.take(1)
         val stub = state.stub.version
         return if (firmwareUpdate(state)) notes.filter { (it.stub ?: 0) > stub } else notes.filter { it.stub == stub }
     }
@@ -133,21 +155,26 @@ object FirmwareModel {
         try {
             fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
             // the watch's own records: a Watch 3 Pro build is never offered to a Watch Pro 2, and the other way round
-            val filter = enc("device = '$lastWatchDevice' && (kind = 'patched' || kind = 'loader')")
+            val filter = enc("device = '$lastWatchDevice' && (kind = 'patched' || kind = 'custom' || kind = 'stock' || kind = 'loader')")
             // newest first by creation: a download bumps the live record's `updated`, which hid a moderator's draft
             val items = JSONObject(http("GET", "$FMC/api/collections/firmwares/records?filter=$filter&sort=-created" +
                 "&fields=id,collectionId,name,kind,version,image,stub,published,changelog", token = token)).getJSONArray("items")
             val records = (0 until items.length()).map(items::getJSONObject)
-            fun release(kind: String) = records.firstOrNull { it.optString("kind") == kind }?.let {
-                Release(it.optString("name").let { n -> if (it.optBoolean("published") || n.contains("draft", true)) n else str(R.string.fw_draft, n) }, it.optString("version"), it.optLong("stub"),
+            fun release(it: JSONObject) = it.optString("kind").let { kind ->
+                Release(kind, firmwareLine(kind, it.optString("name"), it.optString("version")),
+                    it.optString("name").let { n -> if (it.optBoolean("published") || n.contains("draft", true)) n else str(R.string.fw_draft, n) }, it.optString("version"), it.optLong("stub"),
                     "$FMC/api/files/${it.getString("collectionId")}/${it.getString("id")}/${it.getString("image")}",
                     it.optJSONArray("changelog")?.let { a -> (0 until a.length()).map(a::getJSONObject).map { n ->
                         Note(n.optString("version"), if (n.isNull("stub")) null else n.optLong("stub"), n.optString("notes"))
                     } }.orEmpty())
             }
-            val loader = release("loader")
+            // a record without an image (Cinder's live record before its first release) offers nothing
+            val firmwares = listOf("patched", "custom", "stock").flatMap { kind ->
+                records.filter { it.optString("kind") == kind && it.optString("image").isNotEmpty() }.map(::release)
+            }.distinctBy { it.line }
+            val loader = records.firstOrNull { it.optString("kind") == "loader" }?.let(::release)
             val pkg = loader?.let { download(it.file) }
-            check = Check(release("patched"), loader, pkg, pkg?.let(::parseHeader))
+            check = Check(firmwares, loader, pkg, pkg?.let(::parseHeader))
             error = null
         } catch (e: CancellationException) {
             throw e
@@ -159,34 +186,35 @@ object FirmwareModel {
     }
 
     /**
-     * The store's patched firmware over the stock OTA. The image is checked before connecting and the watch's model
-     * before the stock session opens (ota-image.ts checkOtaTarget): nothing goes out for a refused one. The services'
-     * listener holds K on the same link: off meanwhile.
+     * A release over the stock OTA. The image is checked before connecting and the watch's model before the stock
+     * session opens (ota-image.ts checkOtaTarget): nothing goes out for a refused one. Once sent, its line is the one
+     * updates come from. The services' listener holds K on the same link: off meanwhile.
      */
-    suspend fun flashFirmware(context: Context, model: AppModel) {
-        val file = check?.firmware?.file ?: return
+    suspend fun flashFirmware(context: Context, model: AppModel, fw: Release) {
         if (flash != null) return
-        flash = Flash(str(R.string.fw_downloading))
+        flash = Flash(fw.line, str(R.string.fw_downloading))
         flashed = false
         error = null
         val services = model.services
         try {
-            val image = download(file)
+            val image = download(fw.file)
             // 57 MB of CRCs: off the main thread
             val info = withContext(Dispatchers.Default) { inspectOtaImage(image) }
-            flash = Flash(str(R.string.fw_connecting))
+            flash = Flash(fw.line, str(R.string.fw_connecting))
             if (services) RpcService.stop(context)
             withStockSession(context, model.store, before = { checkOtaTarget(info, it.watchName) }) { session, _ ->
-                flash = Flash(str(R.string.fw_sending))
+                flash = Flash(fw.line, str(R.string.fw_sending))
                 session.flashFirmware(image) { p ->
                     val f = flash
-                    flash = Flash(str(R.string.fw_sending), p, if (f?.percent == null) System.currentTimeMillis() else f.started)
+                    flash = Flash(fw.line, str(R.string.fw_sending), p, if (f?.percent == null) System.currentTimeMillis() else f.started)
                 }
             }
-            DevLog.log(context, "Firmware sent: ${check?.firmware?.version}")
-            Analytics.track("firmware_installed")
+            DevLog.log(context, "Firmware sent: ${fw.line} ${fw.version}")
+            Analytics.track("firmware_installed", mapOf("kind" to fw.kind))
+            installedLine = fw.line
+            prefs.edit().putString("firmware-line", fw.line).apply()
             flashed = true
-            model.afterFlash(check?.firmware?.stub ?: 0)
+            model.afterFlash(fw.stub)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -238,7 +266,8 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
     val state = model.loader
     val connected = model.phase is Phase.Checked
     LaunchedEffect(Unit) { if (fm.check == null) fm.refresh(model.account.token) }
-    var confirmFlash by remember { mutableStateOf(false) }
+    // the release the Install dialog is for
+    var confirmFlash by remember { mutableStateOf<FirmwareModel.Release?>(null) }
     var notes by remember { mutableStateOf<List<FirmwareModel.Note>?>(null) }
     notes?.let { NotesDialog(it) { notes = null } }
     // a 57 MB update: the screen stays on while it runs, and the time left ticks
@@ -251,16 +280,22 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(flashing) { while (flashing) { delay(1000); tick++ } }
     if (tick < 0) return // reading tick recomposes the time left each second
-    if (confirmFlash) AlertDialog(
-        onDismissRequest = { confirmFlash = false },
+    confirmFlash?.let { fw -> AlertDialog(
+        onDismissRequest = { confirmFlash = null },
         title = { Text(stringResource(R.string.close_nothing_x_title)) },
         text = {
-            Text(stringResource(R.string.close_nothing_x_firmware))
+            // what a move to another line costs: the stock apps under custom firmware, a restart loop on Watch 3 Pro
+            // faces under older firmware (fmc.tools' rollbackRisk); nothing for an update within the installed line
+            val custom = fw.kind == "custom" && (fw.line != fm.line || state == null)
+            val older = fw.kind == "stock" || fw.stub < (state?.stub?.version ?: 0)
+            Text(listOfNotNull(stringResource(R.string.close_nothing_x_firmware),
+                if (custom) stringResource(R.string.fw_custom_warning, fw.name) else null,
+                if (older) stringResource(R.string.fw_rollback_warning) else null).joinToString("\n\n"))
         },
         // the model's scope: leaving the page doesn't cut the update short
-        confirmButton = { TextButton({ confirmFlash = false; model.viewModelScope.launch { fm.flashFirmware(context, model) } }) { Text(stringResource(R.string.install)) } },
-        dismissButton = { TextButton({ confirmFlash = false }) { Text(stringResource(R.string.cancel)) } },
-    )
+        confirmButton = { TextButton({ confirmFlash = null; model.viewModelScope.launch { fm.flashFirmware(context, model, fw) } }) { Text(stringResource(R.string.install)) } },
+        dismissButton = { TextButton({ confirmFlash = null }) { Text(stringResource(R.string.cancel)) } },
+    ) }
 
     @Composable
     fun row(label: String, detail: String? = null, info: List<FirmwareModel.Note>? = null, value: @Composable () -> Unit) =
@@ -308,16 +343,19 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
                     else -> null
                 }
                 Section("fmc.tools", footer = footer) {
-                    fm.check?.firmware?.let { fw ->
-                        row(fw.name, stringResource(R.string.fw_version_stub, fw.version, fw.stub), fm.firmwareNotes(state)) {
+                    // the firmware to pick: Update for the installed line, Install for the others
+                    fm.check?.firmwares?.forEach { fw ->
+                        val installed = state != null && fw.line == fm.line && fw.kind != "stock"
+                        val busy = fm.progress != null || f != null
+                        row(fw.name, if (fw.stub > 0) stringResource(R.string.fw_version_stub, fw.version, fw.stub) else fw.version, fm.firmwareNotes(fw, state)) {
                             when {
                                 // in the button's place, as the App Loader's; the percent and time left are in the footer
-                                f != null -> f.percent?.let { p -> LinearProgressIndicator({ p / 100f }, Modifier.width(80.dp)) }
+                                f?.line == fw.line -> f.percent?.let { p -> LinearProgressIndicator({ p / 100f }, Modifier.width(80.dp)) }
                                     ?: CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                                offer -> Button({ confirmFlash = true }, enabled = fm.progress == null) {
-                                    Text(if (state == null) stringResource(R.string.install) else stringResource(R.string.update))
-                                }
-                                else -> Text(if (state == null) "" else stringResource(R.string.up_to_date), color = Fmc.secondary, maxLines = 1, softWrap = false)
+                                installed && !fwUpdate -> Text(stringResource(R.string.up_to_date), color = Fmc.secondary, maxLines = 1, softWrap = false)
+                                !connected -> {}
+                                installed -> Button({ confirmFlash = fw }, enabled = !busy) { Text(stringResource(R.string.update)) }
+                                else -> OutlinedButton({ confirmFlash = fw }, enabled = !busy) { Text(stringResource(R.string.install)) }
                             }
                         }
                         HorizontalDivider()

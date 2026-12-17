@@ -213,6 +213,8 @@
     <string name="fw_no_answer">Firmware sent, but the watch hasn\'t answered with it in 10 minutes. Check the watch, then connect again on the Watch tab.</string>
     <string name="fw_offer">The firmware is about 57 MB. Before installing: charge the watch, keep the phone next to it, and close Nothing X.</string>
     <string name="fw_version_stub">%1$s · stub %2$d</string>
+    <string name="fw_custom_warning">%1$s is custom firmware: it hides most of the watch\'s stock apps, and the apps you install show in its app list. To get the stock apps back, install the patched firmware here.</string>
+    <string name="fw_rollback_warning">Before installing stock or older firmware, switch to a built-in face and delete Watch 3 Pro faces with animated or data widgets from the watch: older firmware can restart in a loop on them.</string>
     <string name="up_to_date">Up to date</string>
     <string name="whats_new">What\'s new</string>
     <string name="no_release_notes">No release notes for this version.</string>

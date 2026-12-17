@@ -108,6 +108,15 @@ fun watchBoard(watchName: String?): String? = when {
 /** The store's `device` of a watch by its advertised name: "watch_3_pro", else "watch_pro_2". */
 fun watchDevice(watchName: String?) = if (isWatch3Pro(watchName)) "watch_3_pro" else "watch_pro_2"
 
+/**
+ * The line a `firmwares` record belongs to, for the Firmware page's choice and its update check: the kind and the name
+ * without a draft's " (draft …)", so "Cinder (draft 1c1951c)" updates "Cinder" and never "Patched firmware". Every
+ * stock record is a line of its own: stock versions are there to go back to, not updates of each other.
+ */
+fun firmwareLine(kind: String, name: String, version: String): String =
+    if (kind == "stock") "stock:$version"
+    else "$kind:${name.indexOf(" (draft", ignoreCase = true).let { if (it < 0) name else name.substring(0, it) }}"
+
 /** The bytes per 0x9042 frame every hardware flash so far used; not derived from the MTU. */
 private const val OTA_CHUNK = 224
 

@@ -243,13 +243,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         check()
     }
 
-    /** After a firmware is sent: every 20 s for up to 10 min, until the watch answers with [stub] or later; not tied
-     *  to a screen. */
+    /** After a firmware is sent: every 20 s for up to 10 min, until the watch answers with [stub] (0: stock, no loader);
+     *  not tied to a screen. Exactly that stub: a move from Cinder (stub 14) to FMC (13) goes down. */
     fun afterFlash(stub: Long) = viewModelScope.launch {
         installing = true
         WatchLink.using.incrementAndGet()
         val ok = try {
-            retry(20_000, 600_000) { check().join(); (loader?.stub?.version ?: 0) >= stub }
+            retry(20_000, 600_000) { check().join(); phase is Phase.Checked && (loader?.stub?.version ?: 0) == stub }
         } finally {
             installing = false
             WatchLink.using.decrementAndGet()

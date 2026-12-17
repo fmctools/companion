@@ -65,14 +65,15 @@ import WireKit
         Task { await check() }
     }
 
-    /// After a firmware is sent: every 20 s for up to 10 min, until the watch answers with `stub` or later.
-    /// true when it did.
+    /// After a firmware is sent: every 20 s for up to 10 min, until the watch answers with `stub` (0: stock, no
+    /// loader). true when it did. Exactly that stub: a move from Cinder (stub 14) to FMC (13) goes down.
     func awaitRestart(stub target: UInt32) async -> Bool {
         installing = true
         defer { installing = false }
         return await retry(every: .seconds(20), for: .seconds(600)) {
             await check()
-            return (loader?.stub.version ?? 0) >= target
+            guard case .checked(let state) = phase else { return false }
+            return (state?.stub.version ?? 0) == target
         }
     }
 
