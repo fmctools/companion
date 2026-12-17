@@ -10,6 +10,11 @@ Watch 3 Pro the App Loader stub adds its model to the StubVersion reply and take
 handles `0x90A2` as Do Not Disturb); a loader whose header byte `0x38` names the other model is refused before
 anything is sent (cmf-watch-sdk `install.py`).
 
+Only a Watch Pro 2 image must end in an AGPS trailer: its receiver asks for that record, and an image without it (the
+emulator-only form) stalls it mid-transfer. The Watch 3 Pro stock 1.0.1.77 image ends at its data end (header u32 at
+`0x14`), and a real Watch 3 Pro took such images (cmf-watch-sdk #28), so a Watch 3 Pro image with anything after its
+data is refused (`agps` per board in ota-image.ts `BOARDS`, `boardAgps` / `BOARD_AGPS` in the ports).
+
 Release notes come from `firmwares.changelog` (fmc_pocketbase migration `1755300000_firmware_changelog.js`):
 `[{version, stub?, notes}]`, newest first. An (i) in front of a release's name opens them: for the patched firmware the
 entries newer than the watch's stub when an update is on offer, else the installed stub's entry (the newest one on a

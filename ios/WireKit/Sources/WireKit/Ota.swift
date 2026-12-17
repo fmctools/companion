@@ -32,8 +32,10 @@ public enum OtaError: LocalizedError, Equatable {
 
 /// The board the Watch Pro 2's images are built for.
 public let otaBoard = "jx402_01_3089c"
-/// Boards of the known watches: an image for another board is refused as "no known watch has" (ota-image.ts BOARDS).
-let knownBoards: Set<String> = [otaBoard, "jx402_08"]
+/// Boards of the known watches (ota-image.ts BOARDS): an image for another board is refused as "no known watch has".
+/// The value is `agps`: that watch's stock image ends in an AGPS trailer, which its receiver asks for. The Watch 3 Pro
+/// 1.0.1.77 stock image has none (its data end is the file's end), and a real Watch 3 Pro took images without it.
+let boardAgps: [String: Bool] = [otaBoard: true, "jx402_08": false]
 
 public struct OtaImage: Equatable, Sendable {
     public let board: String
@@ -62,7 +64,9 @@ public func inspectOtaImage(_ d: Data) throws -> OtaImage {
     try need(start >= hdr && start <= end && end <= d.count, "data bounds")
     try need(crc32(sub(start, end)) == d.le(UInt32.self, at: 0x18), "data checksum")
     let board = ascii(0x60, 28)
-    try need(knownBoards.contains(board), "built for board \"\(board)\", which no known watch has")
+    guard let agps = boardAgps[board] else {
+        throw OtaError.notFlashable("built for board \"\(board)\", which no known watch has")
+    }
 
     let entries = (0..<count).map { i in
         let o = table + i * 32
@@ -100,10 +104,15 @@ public func inspectOtaImage(_ d: Data) throws -> OtaImage {
              && parts.allSatisfy { p in declared.contains { $0.name == p.name && $0.size == p.size } },
              "ota.xml doesn't match the file table")
     try need(seen.contains("TEMP.bin"), "no TEMP.bin — nothing for the watch to install")
-    // the stock receiver asks for the AGPS record too: an image without it stalls a real watch mid-transfer
+    // a Watch Pro 2 receiver asks for the AGPS record too: an image without it (the emulator-only "temp-only" form)
+    // stalls it mid-transfer. Boards without one end at the data.
     let trailer = d.count - end
-    try need(trailer > 24 && ascii(end, 4) == "AGPS" && d.le(UInt64.self, at: end + 8) == UInt64(trailer - 24),
-             "no AGPS trailer (an emulator-only image?)")
+    if agps {
+        try need(trailer > 24 && ascii(end, 4) == "AGPS" && d.le(UInt64.self, at: end + 8) == UInt64(trailer - 24),
+                 "no AGPS trailer (an emulator-only image?)")
+    } else {
+        try need(trailer == 0, "data after the partitions, which this watch's images don't have")
+    }
     let code = tag("version_code").flatMap(number)
     return OtaImage(board: board, version: ascii(0x40, 32), versionCode: code)
 }
