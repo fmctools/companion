@@ -28,6 +28,19 @@ class OtaTest {
         }
     }
 
+    @Test fun trailerMayBeEmptyOnlyOnWatch3Pro() {
+        val wp3 = hex(images.first { it.getString("name") == "watch_3_pro" }.getString("hex"))
+        val wp2 = hex(images.first { it.getString("name") == "ok" }.getString("hex"))
+        assertEquals("jx402_08", inspectOtaImage(wp3.copyOf(wp3.le32(0x14).toInt())).board)
+        assertFailsWith<OtaError.NotFlashable> { inspectOtaImage(wp2.copyOf(wp2.le32(0x14).toInt())) }
+        for (image in listOf(wp2, wp3)) {
+            val end = image.le32(0x14).toInt()
+            assertFailsWith<OtaError.NotFlashable> { inspectOtaImage(image.copyOf(end + 1)) }
+            image[end + 12] = 1
+            assertFailsWith<OtaError.NotFlashable> { inspectOtaImage(image) }
+        }
+    }
+
     @Test fun targetIsTheWatchsBoard() {
         checkOtaTarget(image("ok"), "CMF Watch Pro 2-1A2B")
         checkOtaTarget(image("watch_3_pro"), "CMF Watch 3 Pro-9A9D")

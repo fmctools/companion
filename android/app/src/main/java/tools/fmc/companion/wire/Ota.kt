@@ -77,10 +77,12 @@ fun inspectOtaImage(d: ByteArray): OtaImage {
         "ota.xml doesn't match the file table"
     }
     need("TEMP.bin" in seen) { "no TEMP.bin — nothing for the watch to install" }
-    // the stock receiver asks for the AGPS record too: an image without it stalls a real watch mid-transfer
-    val e = end.toInt()
-    val trailer = d.size - e
-    need(trailer > 24 && ascii(e, 4) == "AGPS" && d.le32(e + 8) + (d.le32(e + 12) shl 32) == (trailer - 24).toLong()) {
+    // Stock WP3 ends at the AOTA data boundary. WP2 still requires its AGPS trailer.
+    val trailer = d.size - end.toInt()
+    val wp3WithoutTrailer = board == "jx402_08" && end == d.size.toLong()
+    val validAgps = trailer > 24 && ascii(end.toInt(), 4) == "AGPS" &&
+        d.le32(end.toInt() + 8) == (trailer - 24).toLong() && d.le32(end.toInt() + 12) == 0L
+    need(wp3WithoutTrailer || validAgps) {
         "no AGPS trailer (an emulator-only image?)"
     }
     return OtaImage(board, ascii(0x40, 32), tag("version_code")?.let(::number))

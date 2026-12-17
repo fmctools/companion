@@ -15,6 +15,15 @@ Release notes come from `firmwares.changelog` (fmc_pocketbase migration `1755300
 entries newer than the watch's stub when an update is on offer, else the installed stub's entry (the newest one on a
 stock watch); for the App Loader the newest entry, since the watch reports only its CRC.
 
+## AOTA data boundary
+
+The little-endian value at `0x14` is the end of the data covered by the CRC at
+`0x18`. On Watch Pro 2 (1.0.0.73), the AGPS trailer starts there. On Watch 3 Pro
+(1.0.1.77, board `jx402_08`), this offset equals the file size. Only that board
+may omit the trailer. If any bytes follow the data, both models require the
+AGPS magic and a matching 64-bit payload length. The data CRC does not cover
+the trailer payload.
+
 ## Emulator run (2026-11-18)
 
 The Android app, unmodified apart from two lines that show the Firmware page and its Install button without a

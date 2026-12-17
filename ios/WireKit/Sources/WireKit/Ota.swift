@@ -100,9 +100,12 @@ public func inspectOtaImage(_ d: Data) throws -> OtaImage {
              && parts.allSatisfy { p in declared.contains { $0.name == p.name && $0.size == p.size } },
              "ota.xml doesn't match the file table")
     try need(seen.contains("TEMP.bin"), "no TEMP.bin — nothing for the watch to install")
-    // the stock receiver asks for the AGPS record too: an image without it stalls a real watch mid-transfer
+    // Stock WP3 ends at the AOTA data boundary. WP2 still requires its AGPS trailer.
     let trailer = d.count - end
-    try need(trailer > 24 && ascii(end, 4) == "AGPS" && d.le(UInt64.self, at: end + 8) == UInt64(trailer - 24),
+    let wp3WithoutTrailer = board == "jx402_08" && end == d.count
+    let validAgps = trailer > 24 && ascii(end, 4) == "AGPS" &&
+        d.le(UInt64.self, at: end + 8) == UInt64(trailer - 24)
+    try need(wp3WithoutTrailer || validAgps,
              "no AGPS trailer (an emulator-only image?)")
     let code = tag("version_code").flatMap(number)
     return OtaImage(board: board, version: ascii(0x40, 32), versionCode: code)

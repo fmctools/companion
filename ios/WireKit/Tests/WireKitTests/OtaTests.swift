@@ -31,6 +31,22 @@ let ov = OtaVectors.shared
     }
 }
 
+@Test func otaTrailerMayBeEmptyOnlyOnWatch3Pro() throws {
+    let wp3 = hex(ov.images.first { $0.name == "watch_3_pro" }!.hex)
+    let wp2 = hex(ov.images.first { $0.name == "ok" }!.hex)
+    let wp3End = Int(wp3.le(UInt32.self, at: 0x14))
+    let wp2End = Int(wp2.le(UInt32.self, at: 0x14))
+    let info = try inspectOtaImage(Data(wp3.prefix(wp3End)))
+    #expect(info.board == "jx402_08")
+    #expect(throws: OtaError.self) { try inspectOtaImage(Data(wp2.prefix(wp2End))) }
+    for (image, end) in [(wp2, wp2End), (wp3, wp3End)] {
+        #expect(throws: OtaError.self) { try inspectOtaImage(Data(image.prefix(end + 1))) }
+        var malformed = image
+        malformed[end + 12] = 1
+        #expect(throws: OtaError.self) { try inspectOtaImage(malformed) }
+    }
+}
+
 @Test func otaTargetIsTheWatchsBoard() throws {
     let ok = try inspectOtaImage(hex(ov.images.first { $0.name == "ok" }!.hex))
     let pro3 = try inspectOtaImage(hex(ov.images.first { $0.name == "watch_3_pro" }!.hex))
