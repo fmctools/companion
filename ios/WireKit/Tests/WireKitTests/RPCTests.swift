@@ -72,7 +72,9 @@ struct RPCVectors: Decodable {
         struct Rec: Decodable { let `in`: In; let hex: String }
         struct OrderIn: Decodable { let title: String; let day: Int?; let minute: Int?; let list: String }
         struct Order: Decodable { let `in`: [OrderIn]; let titles: [String] }
-        let ids: [ID]; let records: [Rec]; let order: Order
+        struct ListIn: Decodable { let id: String; let name: String; let color: UInt16; let count: Int; let show: Bool }
+        struct List: Decodable { let `in`: ListIn; let hex: String }
+        let ids: [ID]; let records: [Rec]; let order: Order; let lists: [List]
     }
     let reminders: Reminders
     struct Media: Decodable {
@@ -291,6 +293,8 @@ private let rv = RPCVectors.shared
     var todo: [PhoneReminder] = []
     func reminders() async throws -> [PhoneReminder] { todo }
     func completeReminder(_ id: String) async throws { todo.removeAll { $0.id == id } }
+    var lists: [PhoneReminderList] = []
+    func reminderLists() async throws -> [PhoneReminderList] { lists }
     var jobs: [String: [RefreshJob]] = [:]
     func saveJob(_ package: String, _ job: RefreshJob) { jobs[package, default: []].removeAll { $0.id == job.id }; jobs[package]!.append(job) }
     func deleteJob(_ package: String, _ id: Int) { jobs[package]?.removeAll { $0.id == id } }
@@ -481,7 +485,35 @@ let storageIDs = Data(RPCMethod.free)
     #expect(await ask(h, call(RPCMethod.reminderDone, Array(id)))?.0 == .ok)
     #expect(!h.todo.contains { $0.title == "e" })
     #expect(await ask(h, call(RPCMethod.reminderDone, Array(id)))?.0 == .badRequest, "no such reminder now")
-    #expect(await ask(h, call(RPCMethod.caps))?.1 == [Data([RPCMethod.reminders, RPCMethod.reminderDone]) + storageIDs])
+    #expect(await ask(h, call(RPCMethod.caps))?.1
+        == [Data([RPCMethod.reminders, RPCMethod.reminderDone, RPCMethod.reminderLists]) + storageIDs])
+}
+
+@Test @MainActor func rpcReminderLists() async throws {
+    for c in rv.reminders.lists {
+        let i = c.in
+        #expect(reminderListRecord(PhoneReminderList(id: i.id, name: i.name, color: i.color), count: i.count, show: i.show)
+            == hex(c.hex), "\(i.name)")
+    }
+    let h = FakeHost()
+    h.given["weather.app"] = ["reminders": true]
+    h.lists = [PhoneReminderList(id: "w", name: "Work", color: 31), PhoneReminderList(id: "h", name: "Home", color: 2016),
+               PhoneReminderList(id: "e", name: "Empty", color: 0)]
+    h.todo = ["a", "b", "c"].map { PhoneReminder(id: $0, dueDay: nil, dueMinute: nil, list: "", color: 0, title: $0,
+                                                 listID: $0 == "a" ? "w" : "h") }
+    let got = try #require(await ask(h, call(RPCMethod.reminderLists)))
+    #expect(got.0 == .ok)
+    #expect(got.1.map { Array($0) }.map { "\($0[4])/\($0[5])/\($0.count)" } == ["0/4/8", "2/4/8", "1/4/8"],
+            "by name: Empty, Home, Work; counts; names hidden")
+    var arg = Data([20])
+    arg.le(shortID("h"))
+    let home = try #require(await ask(h, call(RPCMethod.reminders, Array(arg))))
+    #expect(home.0 == .ok && home.1.count == 2, "one list's")
+    arg = Data([20])
+    arg.le(shortID("nope"))
+    #expect(try #require(await ask(h, call(RPCMethod.reminders, Array(arg)))).1.isEmpty)
+    h.given["weather.app"] = [:]
+    #expect(await ask(h, call(RPCMethod.reminderLists))?.0 == .ask)
 }
 
 @Test @MainActor func rpcMedia() async {
