@@ -272,7 +272,11 @@ struct FirmwareView: View {
                 // the firmware to pick: Update for the installed line, Install for the others
                 ForEach(model.check?.firmwares ?? [], id: \.line) { fw in
                     let installed = state != nil && fw.line == model.line && fw.kind != "stock"
-                    LabeledContent {
+                    // not LabeledContent: with a long name ("Cinder (draft …)") and a long "Install" (ru) it moved the
+                    // button under the name; here the name wraps and the button keeps its place
+                    HStack {
+                        named(fw.name, fw.stub > 0 ? "\(fw.version) · stub \(fw.stub)" : fw.version, model.firmwareNotes(fw, state))
+                        Spacer(minLength: 8)
                         if let f = model.flash, f.line == fw.line {
                             // in the button's place, as the App Loader's; the percent and time left are in the footer
                             if let p = f.percent { ProgressView(value: Double(p), total: 100).frame(width: 80) } else { ProgressView() }
@@ -282,13 +286,13 @@ struct FirmwareView: View {
                             if installed {
                                 Button("Update") { confirmFlash = fw }.buttonStyle(.borderedProminent)
                                     .disabled(model.progress != nil || model.flash != nil)
+                                    .fixedSize()
                             } else {
                                 Button("Install") { confirmFlash = fw }.buttonStyle(.bordered)
                                     .disabled(model.progress != nil || model.flash != nil)
+                                    .fixedSize()
                             }
                         }
-                    } label: {
-                        named(fw.name, fw.stub > 0 ? "\(fw.version) · stub \(fw.stub)" : fw.version, model.firmwareNotes(fw, state))
                     }
                 }
                 if let loader = model.check?.loader {
