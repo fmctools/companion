@@ -129,7 +129,9 @@ import WireKit
             // a record without an image (Cinder's live record before its first release) offers nothing
             var firmwares: [Release] = []
             for kind in ["patched", "custom", "stock"] {
-                for r in records where r.kind == kind && !r.image.isEmpty {
+                // stock newest version first; the others newest record first
+                let ofKind = records.filter { $0.kind == kind && !$0.image.isEmpty }
+                for r in kind == "stock" ? ofKind.sorted { $0.version.compare($1.version, options: .numeric) == .orderedDescending } : ofKind {
                     let fw = release(r)
                     if !firmwares.contains(where: { $0.line == fw.line }) { firmwares.append(fw) }
                 }
@@ -348,21 +350,22 @@ struct FirmwareView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { fw in
-            Text("The watch talks to one app at a time. Close Nothing X (swipe it away in the app switcher), then install.\n\nThe watch should be charged and the phone next to it. Keep this screen open until the update is sent; the watch then installs it and restarts.\n\nAfterwards Nothing X may not see the watch. Then forget the watch in Bluetooth settings and add it again in Nothing X.")
-                + switchWarning(fw, state)
+            switchWarning(fw, state)
+                + Text("The watch talks to one app at a time. Close Nothing X (swipe it away in the app switcher), then install.\n\nThe watch should be charged and the phone next to it. Keep this screen open until the update is sent; the watch then installs it and restarts.\n\nAfterwards Nothing X may not see the watch. Then forget the watch in Bluetooth settings and add it again in Nothing X.")
         }
         .task { if model.check == nil { await model.refresh(account) } }
     }
 
     /// What a move to another line costs: the stock apps under custom firmware, a restart loop on Watch 3 Pro faces
-    /// under older firmware (fmc.tools' rollbackRisk). Empty for an update within the installed line.
+    /// under older firmware (fmc.tools' rollbackRisk), ahead of the dialog's own text. Empty for an update within the
+    /// installed line.
     private func switchWarning(_ fw: FirmwareModel.Release, _ state: LoaderState?) -> Text {
         var t = Text(verbatim: "")
         if fw.kind == "custom", fw.line != model.line || state == nil {
-            t = t + Text(verbatim: "\n\n") + Text("\(fw.name) is custom firmware: it hides most of the watch's stock apps, and the apps you install show in its app list. To get the stock apps back, install the patched firmware here.")
+            t = t + Text("\(fw.name) is custom firmware: it hides most of the watch's stock apps, and the apps you install show in its app list. To get the stock apps back, install the patched firmware here.") + Text(verbatim: "\n\n")
         }
         if fw.kind == "stock" || fw.stub < Int(state?.stub.version ?? 0) {
-            t = t + Text(verbatim: "\n\n") + Text("Before installing stock or older firmware, switch to a built-in face and delete Watch 3 Pro faces with animated or data widgets from the watch: older firmware can restart in a loop on them.")
+            t = t + Text("Before installing stock or older firmware, switch to a built-in face and delete Watch 3 Pro faces with animated or data widgets from the watch: older firmware can restart in a loop on them.") + Text(verbatim: "\n\n")
         }
         return t
     }

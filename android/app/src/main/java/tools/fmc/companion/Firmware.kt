@@ -171,6 +171,8 @@ object FirmwareModel {
             // a record without an image (Cinder's live record before its first release) offers nothing
             val firmwares = listOf("patched", "custom", "stock").flatMap { kind ->
                 records.filter { it.optString("kind") == kind && it.optString("image").isNotEmpty() }.map(::release)
+                    // stock newest version first; the others newest record first
+                    .let { r -> if (kind == "stock") r.sortedByDescending { it.version.split('.').map { n -> n.toIntOrNull() ?: 0 }.fold(0L) { a, n -> a * 1000 + n } } else r }
             }.distinctBy { it.line }
             val loader = records.firstOrNull { it.optString("kind") == "loader" }?.let(::release)
             val pkg = loader?.let { download(it.file) }
@@ -284,13 +286,13 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
         onDismissRequest = { confirmFlash = null },
         title = { Text(stringResource(R.string.close_nothing_x_title)) },
         text = {
-            // what a move to another line costs: the stock apps under custom firmware, a restart loop on Watch 3 Pro
-            // faces under older firmware (fmc.tools' rollbackRisk); nothing for an update within the installed line
+            // what a move to another line costs, ahead of the rest: the stock apps under custom firmware, a restart loop
+            // on Watch 3 Pro faces under older firmware (fmc.tools' rollbackRisk); nothing for an update within the line
             val custom = fw.kind == "custom" && (fw.line != fm.line || state == null)
             val older = fw.kind == "stock" || fw.stub < (state?.stub?.version ?: 0)
-            Text(listOfNotNull(stringResource(R.string.close_nothing_x_firmware),
-                if (custom) stringResource(R.string.fw_custom_warning, fw.name) else null,
-                if (older) stringResource(R.string.fw_rollback_warning) else null).joinToString("\n\n"))
+            Text(listOfNotNull(if (custom) stringResource(R.string.fw_custom_warning, fw.name) else null,
+                if (older) stringResource(R.string.fw_rollback_warning) else null,
+                stringResource(R.string.close_nothing_x_firmware)).joinToString("\n\n"))
         },
         // the model's scope: leaving the page doesn't cut the update short
         confirmButton = { TextButton({ confirmFlash = null; model.viewModelScope.launch { fm.flashFirmware(context, model, fw) } }) { Text(stringResource(R.string.install)) } },
