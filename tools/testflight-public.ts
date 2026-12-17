@@ -51,8 +51,6 @@ for (let i = 0; ; i++) {
   await Bun.sleep(30_000);
 }
 
-// submit before adding to the group: on 2026-12-17 adding a VALID, READY_FOR_BETA_SUBMISSION build answered 404 from
-// both sides until the build was submitted, then the build side took it at once
 try {
   await asc("betaAppReviewSubmissions", { method: "POST", body: { data: { type: "betaAppReviewSubmissions", relationships: { build: { data: { type: "builds", id: b.id } } } } } });
   console.log("submitted for Beta App Review; testers get it once approved");
@@ -60,6 +58,27 @@ try {
   if (e.status !== 409 && e.status !== 422) throw e;
   console.log(`not submitted: ${e.message}`); // already submitted, or approval not needed for this build
 }
-// the group-side betaGroups/{id}/relationships/builds answered 404 for a VALID build (2026-12-11); the build side works
-await asc(`builds/${b.id}/relationships/betaGroups`, { method: "POST", body: { data: [{ type: "betaGroups", id: group.id }] } });
+// Adding to the external group answers 404 ("no resource of type 'builds'") until Beta App Review approves the build
+// (2026-12-17: 404 for 20 min from the build side and the group side alike, then accepted once the review state was
+// APPROVED). So wait for the approval, then add. A first build of a new version can wait days for review: then this
+// gives up after 45 min, and the build goes into the group by hand (TestFlight > the group > Builds > +).
+for (let i = 0; ; i++) {
+  const review = await asc(`builds/${b.id}/betaAppReviewSubmission`).then((r: any) => r.data?.attributes?.betaReviewState);
+  if (review === "APPROVED") break;
+  if (review === "REJECTED") throw new Error(`build ${build}: Beta App Review rejected it`);
+  if (i >= 90) throw new Error(`build ${build}: Beta App Review still ${review} after 45 min; add it to "${group.attributes.name}" once approved`);
+  console.log(`build ${build}: Beta App Review ${review}, waiting`);
+  await Bun.sleep(30_000);
+}
+// the group-side betaGroups/{id}/relationships/builds answered 404 for a VALID build (2026-12-11); the build side works.
+// A few more 404s right after the approval are retried.
+for (let i = 0; ; i++) {
+  try {
+    await asc(`builds/${b.id}/relationships/betaGroups`, { method: "POST", body: { data: [{ type: "betaGroups", id: group.id }] } });
+    break;
+  } catch (e: any) {
+    if (e.status !== 404 || i >= 10) throw e;
+    await Bun.sleep(30_000);
+  }
+}
 console.log(`build ${build} added to "${group.attributes.name}"`);
