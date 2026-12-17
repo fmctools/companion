@@ -43,12 +43,27 @@ suspend fun http(method: String, url: String, json: JSONObject? = null, token: S
     }
 
 /** `first`: only that many bytes from the start (a Range request; a server that ignores it sends the whole file). */
-suspend fun download(url: String, first: Int? = null): ByteArray = withContext(Dispatchers.IO) {
+/** [progress]: 0…1 and the size in bytes, at most once a percent, once the server sent the size. */
+suspend fun download(url: String, first: Int? = null, progress: ((Double, Long) -> Unit)? = null): ByteArray = withContext(Dispatchers.IO) {
     val c = URL(url).openConnection() as HttpURLConnection
     try {
         first?.let { c.setRequestProperty("Range", "bytes=0-${it - 1}") }
         if (c.responseCode !in 200..299) throw ServerError(c.responseCode, str(R.string.download_failed, c.responseCode))
-        c.inputStream.use { it.readBytes() }
+        val total = c.contentLengthLong
+        if (progress == null || total <= 0) return@withContext c.inputStream.use { it.readBytes() }
+        val out = java.io.ByteArrayOutputStream(total.toInt())
+        val buf = ByteArray(64 shl 10)
+        var last = -1
+        c.inputStream.use { input ->
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
+                val fraction = out.size().toDouble() / total
+                if ((fraction * 100).toInt() != last) { last = (fraction * 100).toInt(); progress(fraction, total) }
+            }
+        }
+        out.toByteArray()
     } finally {
         c.disconnect()
     }

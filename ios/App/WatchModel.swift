@@ -105,3 +105,14 @@ import WireKit
         return (fresh, try await readLoader(fresh))
     }
 }
+
+#if DEBUG
+extension WatchModel {
+    /// Screenshots (`-firmware <state>`): the watch as if read, without Bluetooth.
+    func demo(_ phase: Phase, installing: Bool = false) {
+        self.phase = phase
+        self.installing = installing
+        lastCheck = .now
+    }
+}
+#endif

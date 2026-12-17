@@ -94,3 +94,28 @@ extension ButtonStyle where Self == PrimaryButtonStyle {
 extension ButtonStyle where Self == SecondaryButtonStyle {
     static var secondary: SecondaryButtonStyle { .init() }
 }
+
+/// The App Store's download ring: a faint track and the accent arc; a spinner until there is a value.
+struct ProgressRing: View {
+    var value: Double?
+    var lineWidth: CGFloat = 3
+    var track: Color = Color.secondary.opacity(0.25)
+
+    var body: some View {
+        if let value {
+            ZStack {
+                Circle().stroke(track, lineWidth: lineWidth)
+                Circle().trim(from: 0, to: min(max(value, 0.02), 1))
+                    .stroke(Color.fmcAccent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeOut(duration: 0.3), value: value)
+            }
+            .padding(lineWidth / 2)
+            .accessibilityElement()
+            .accessibilityLabel("Progress")
+            .accessibilityValue(Text(value, format: .percent.precision(.fractionLength(0))))
+        } else {
+            ProgressView()
+        }
+    }
+}

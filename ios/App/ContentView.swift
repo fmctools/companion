@@ -8,7 +8,7 @@ struct FMCCompanionApp: App {
     @State private var watch = WatchModel.shared
     @State private var catalog = Catalog()
     // DEBUG screenshots: `-watch` opens the Watch tab, `-apps` Apps, `-app <name>` that app's page
-    @State private var tab = CommandLine.arguments.contains("-watch") ? 1
+    @State private var tab = CommandLine.arguments.contains(where: { $0 == "-watch" || $0 == "-firmware" }) ? 1
         : CommandLine.arguments.contains(where: { $0 == "-apps" || $0 == "-app" }) ? 2 : 0
     /// The catalog's navigation: face ids. A link to a face replaces it.
     @State private var path: [String] = []
@@ -17,6 +17,9 @@ struct FMCCompanionApp: App {
         Analytics.start()
         // the catalog's pictures: fmc.tools sends them with max-age 30 days, so one seen is read from disk after
         URLCache.shared = URLCache(memoryCapacity: 50 << 20, diskCapacity: 300 << 20)
+        #if DEBUG
+        FirmwareModel.shared.startDemo(WatchModel.shared)
+        #endif
     }
 
     var body: some Scene {
@@ -69,8 +72,10 @@ struct ContentView: View {
 
     enum Route: Hashable { case firmware, rescue, developer, wakeProbe, signIn }
 
-    // DEBUG screenshots: `-signin` opens Sign in
-    private static var launchPath: [Route] { CommandLine.arguments.contains("-signin") ? [.signIn] : [] }
+    // DEBUG screenshots: `-signin` opens Sign in, `-firmware <state>` Firmware
+    private static var launchPath: [Route] {
+        CommandLine.arguments.contains("-signin") ? [.signIn] : CommandLine.arguments.contains("-firmware") ? [.firmware] : []
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -93,7 +98,13 @@ struct ContentView: View {
                         NavigationLink(value: Route.firmware) {
                             HStack(spacing: 12) {
                                 SettingsIcon(symbol: "cpu.fill", color: .gray)
-                                Text("Firmware")
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Firmware")
+                                    // an update under way goes on off the page: the row says where it is
+                                    if let status = FirmwareModel.shared.status(watch.loader) {
+                                        Text(status).font(.footnote).foregroundStyle(.secondary)
+                                    }
+                                }
                                 Spacer()
                                 CountBadge(count: FirmwareModel.shared.updates(watch.loader))
                             }

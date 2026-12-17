@@ -26,9 +26,25 @@ a move to stock or a lower stub carries fmc.tools' rollbackRisk text. After a fl
 stub (none for stock), since a move from Cinder to FMC goes down.
 
 Release notes come from `firmwares.changelog` (fmc_pocketbase migration `1755300000_firmware_changelog.js`):
-`[{version, stub?, notes}]`, newest first. An (i) in front of a release's name opens them: for the patched firmware the
+`[{version, stub?, notes}]`, newest first. The update's card shows their first lines and More; an Other Firmware row
+opens them on a tap. For the installed line the
 entries newer than the watch's stub when an update is on offer, else the installed stub's entry (the newest one on a
 stock watch); for the App Loader the newest entry, since the watch reports only its CRC.
+
+## The page
+
+`FirmwareModel.update` (iOS `Update`, Android `FirmwareModel.Update`) is the update from Install to the watch
+answering with it: downloading (with the bytes, once the server sends the size), connecting, sending (the watch's own
+percent and the time left), restarting (the model reads the watch every 20 s for 10 min), then done, no answer or
+failed at one of those steps. The model runs the wait itself, so the update goes on off the page; the Watch tab's
+Firmware row shows where it is. Install opens a checklist (close Nothing X, charge, phone next to the watch) in place
+of an alert, with the line-switch warnings above it; a failed connect opens it again on Try Again. The installed
+line's update is a card of its own; the other lines are rows under Other Firmware, each with Install. The back button
+and the tab bar are gone while the phone does the work.
+
+iOS DEBUG builds open the page in any state without a watch: `-firmware <state>`, one of
+`FirmwareModel.demoStates` (`stock`, `update`, `switch`, `progress`, `done`, `failed`, …). Screenshots of each:
+`xcrun simctl launch <sim> tools.fmc.companion -firmware progress`, then `xcrun simctl io <sim> screenshot`.
 
 ## Emulator run (2026-11-18)
 
