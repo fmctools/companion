@@ -51,6 +51,8 @@ import tools.fmc.companion.wire.rgb565
 import tools.fmc.companion.wire.u8
 import tools.fmc.companion.wire.weatherArgs
 import tools.fmc.companion.wire.weatherCard
+import tools.fmc.companion.wire.WEATHER_PACKAGE
+import tools.fmc.companion.wire.WEATHER_UNIT_KEY
 
 // The miniapp services on Android (docs/miniapp-rpc.md, "Methods"). The dispatcher (wire/Rpc.kt answer) has
 // checked the grant and the OS permission before any of these runs.
