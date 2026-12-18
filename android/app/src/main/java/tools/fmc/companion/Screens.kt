@@ -798,7 +798,8 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                 LaunchedEffect(model.phase) { if (model.phase is Phase.Checked) FirmwareModel.refresh(model.account.token) }
                 Section {
                     if (model.phase is Phase.Checked) {
-                        NavRow(stringResource(R.string.firmware), count = FirmwareModel.updates(model.loader), onClick = { nav.firmware = true }) {
+                        // an update under way goes on off the page: the row says where it is
+                        NavRow(stringResource(R.string.firmware), FirmwareModel.status(model.loader), FirmwareModel.updates(model.loader), onClick = { nav.firmware = true }) {
                             IconTile(painterResource(R.drawable.ic_memory), Color(0xFF757575))
                         }
                         HorizontalDivider()

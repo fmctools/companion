@@ -1,5 +1,6 @@
 import MarkdownUI
 import SwiftUI
+import UniformTypeIdentifiers
 import WireKit
 
 // The apps on the watch and what each may use on the phone, laid out like iOS Settings: a list of apps, and per app
@@ -295,22 +296,49 @@ struct AppsTab: View {
     private(set) var progress: [String: Double] = [:]
     var error: String?
 
+    /// The package name of the .wp2app being installed from a file, for the Apps toolbar's progress.
+    private(set) var fromFile: String?
+
     func update(_ name: String, _ watch: WatchModel) async {
-        guard progress[name] == nil, let listing = StoreApps.shared.listing(name), listing.package != nil else { return }
+        guard let listing = StoreApps.shared.listing(name), listing.package != nil else { return }
+        await install(name, title: listing.name, slug: listing.slug, watch) {
+            try await URLSession.shared.data(from: listing.download).0
+        }
+    }
+
+    /// A .wp2app picked in Files (a cmf-watch-sdk build, say): installs as a store package does, into its own slot
+    /// else the first free one; a loader package goes to slot 0xFF.
+    func installFile(_ url: URL, _ watch: WatchModel) async {
+        // ponytail: reads the whole file before the header check; a huge non-package file costs memory, not harm
+        let scoped = url.startAccessingSecurityScopedResource()
+        let pkg = try? Data(contentsOf: url)
+        if scoped { url.stopAccessingSecurityScopedResource() }
+        guard let pkg, let name = parseHeader(pkg)?.name else {
+            error = String(localized: "That file isn't a watch app package (.wp2app).")
+            return
+        }
+        fromFile = name
+        defer { fromFile = nil }
+        await install(name, title: name, slug: nil, watch) { pkg }
+    }
+
+    private func install(_ name: String, title: String, slug: String?, _ watch: WatchModel,
+                         fetch: () async throws -> Data) async {
+        guard progress[name] == nil else { return }
         progress[name] = 0
         defer { progress[name] = nil }
         do {
-            let (pkg, _) = try await URLSession.shared.data(from: listing.download)
+            let pkg = try await fetch()
             try await FirmwareModel.install(pkg) { p in Task { @MainActor in self.progress[name] = p } }
             DevLog.shared.log("\(name) installed")
-            Analytics.track("app_installed", ["app": listing.slug])
+            if let slug { Analytics.track("app_installed", ["app": slug]) }
             await watch.check()
         } catch InstallError.busy {
-            error = String(localized: "\(listing.name) or the Apps menu is open on the watch. Go back to the watch face, then try again.")
+            error = String(localized: "\(title) or the Apps menu is open on the watch. Go back to the watch face, then try again.")
         } catch InstallError.noFreeSlot(let slots) {
             error = String(localized: "All \(slots) app slots on the watch are taken.")
         } catch {
-            self.error = String(localized: "Couldn't install \(listing.name): \(error.localizedDescription)")
+            self.error = String(localized: "Couldn't install \(title): \(error.localizedDescription)")
         }
     }
 }
@@ -347,7 +375,7 @@ struct GetButton: View {
     var body: some View {
         let width: CGFloat = large ? 84 : 72
         if let p = AppUpdates.shared.progress[app.name] {
-            ProgressView(value: p).frame(width: width)
+            ProgressRing(value: p).frame(width: 28, height: 28).frame(width: width)
         } else if app.slot != nil, app.update == nil {
             Text("Installed").font(large ? .subheadline.weight(.semibold) : .footnote.weight(.semibold))
                 .foregroundStyle(.secondary).frame(minWidth: width)
@@ -366,6 +394,7 @@ struct AppsView: View {
     private var perms = Permissions.shared
     @State private var showAll = false
     @State private var editMode = EditMode.inactive
+    @State private var picking = false
 
     var body: some View {
         // Installed is the watch's list: nothing until it is read, not the apps that only asked for something
@@ -416,7 +445,22 @@ struct AppsView: View {
             }
         }
         .navigationTitle("Apps")
-        .toolbar { if !showAll, !apps.isEmpty { EditButton() } }
+        .toolbar {
+            // a .wp2app from Files, for app developers: no store, no computer link to the watch
+            if let file = AppUpdates.shared.fromFile {
+                ToolbarItem(placement: .topBarLeading) {
+                    ProgressRing(value: AppUpdates.shared.progress[file]).frame(width: 24, height: 24)
+                }
+            } else if !showAll, !editMode.isEditing, watch.loader != nil {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Install from File", systemImage: "plus") { picking = true }
+                }
+            }
+            if !showAll, !apps.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
+        }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
+            if case .success(let url) = result { Task { await AppUpdates.shared.installFile(url, watch) } }
+        }
         .environment(\.editMode, $editMode)
         .onChange(of: showAll) { editMode = .inactive }
         .onChange(of: editMode.isEditing) { _, editing in

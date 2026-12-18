@@ -144,6 +144,34 @@
         }
       }
     },
+    "%@ of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ में से %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ из %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ з %@"
+          }
+        }
+      }
+    },
     "%@ on your watch is looking for this phone." : {
       "localizations" : {
         "ru" : {
@@ -258,6 +286,34 @@
     },
     "%@ · stub %lld" : {
       "shouldTranslate" : false
+    },
+    "%@ · stub %u" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · stub %u"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · stub %u"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · stub %u"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · stub %u"
+          }
+        }
+      }
     },
     "%lld" : {
       "shouldTranslate" : false
@@ -556,6 +612,62 @@
     },
     "%lld%%" : {
       "shouldTranslate" : false
+    },
+    "%lld%% · about %@ left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% · quedan unos %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% · लगभग %@ बाकी"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% · осталось около %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% · лишилося близько %@"
+          }
+        }
+      }
+    },
+    "2 updates available" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 actualizaciones disponibles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 अपडेट उपलब्ध हैं"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступно 2 обновления"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступно 2 оновлення"
+          }
+        }
+      }
     },
     "About" : {
       "localizations" : {
@@ -871,6 +983,34 @@
         }
       }
     },
+    "And this screen open until the firmware is sent." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Y esta pantalla abierta hasta que se envíe el firmware."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "और फ़र्मवेयर भेजे जाने तक यह स्क्रीन खुली रखें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "И не закрывайте этот экран, пока прошивка не будет отправлена."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "І не закривайте цей екран, доки прошивку не буде надіслано."
+          }
+        }
+      }
+    },
     "Anyone nearby with a Bluetooth scanner could read what goes to the watch, location included (rounded to about 10 km)." : {
       "localizations" : {
         "ru" : {
@@ -1126,6 +1266,62 @@
         }
       }
     },
+    "Before you install" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de instalar"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इंस्टॉल करने से पहले"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед установкой"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед установленням"
+          }
+        }
+      }
+    },
+    "Before you update" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de actualizar"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट करने से पहले"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед обновлением"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед оновленням"
+          }
+        }
+      }
+    },
     "Bluetooth is off." : {
       "localizations" : {
         "ru" : {
@@ -1294,6 +1490,34 @@
         }
       }
     },
+    "Charge the watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga el reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी चार्ज करें"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зарядите часы"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зарядіть годинник"
+          }
+        }
+      }
+    },
     "Check again" : {
       "localizations" : {
         "ru" : {
@@ -1322,8 +1546,20 @@
         }
       }
     },
-    "Check for updates" : {
+    "Check for Updates" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar actualizaciones"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट जाँचें"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1335,17 +1571,89 @@
             "state" : "translated",
             "value" : "Перевірити оновлення"
           }
-        },
+        }
+      }
+    },
+    "Check the internet connection, then try again." : {
+      "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar actualizaciones"
+            "value" : "Comprueba la conexión a internet y vuelve a intentarlo."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अपडेट जाँचें"
+            "value" : "इंटरनेट कनेक्शन जाँचें, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте подключение к интернету и попробуйте снова."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірте підключення до інтернету й спробуйте знову."
+          }
+        }
+      }
+    },
+    "Checked %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobado %@."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जाँचा गया: %@।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверено: %@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірено: %@."
+          }
+        }
+      }
+    },
+    "Checking for updates" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando actualizaciones"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट जाँचे जा रहे हैं"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка обновлений"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірка оновлень"
           }
         }
       }
@@ -1430,6 +1738,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "RPC लॉग साफ़ करें?"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बंद करें"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрити"
+          }
+        }
+      }
+    },
+    "Close Nothing X" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra Nothing X"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing X बंद करें"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закройте Nothing X"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрийте Nothing X"
+          }
+        }
+      }
+    },
+    "Close Nothing X (swipe it away in the app switcher) and keep the watch next to the phone, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra Nothing X (deslízalo en el selector de apps) y deja el reloj junto al teléfono; luego vuelve a intentarlo."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing X बंद करें (ऐप स्विचर में स्वाइप करें) और घड़ी फ़ोन के पास रखें, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закройте Nothing X (смахните его в переключателе приложений) и держите часы рядом с телефоном, затем попробуйте снова."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрийте Nothing X (змахніть його в перемикачі застосунків) і тримайте годинник поруч із телефоном, потім спробуйте знову."
           }
         }
       }
@@ -1630,6 +2022,34 @@
         }
       }
     },
+    "Connect to the watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexión con el reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी से कनेक्ट"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключение к часам"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключення до годинника"
+          }
+        }
+      }
+    },
     "Connected" : {
       "localizations" : {
         "ru" : {
@@ -1654,6 +2074,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "कनेक्ट है"
+          }
+        }
+      }
+    },
+    "Connecting to the watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando con el reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी से कनेक्ट हो रहा है"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключение к часам"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключення до годинника"
           }
         }
       }
@@ -1770,6 +2218,34 @@
         }
       }
     },
+    "Couldn't check for updates" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron buscar actualizaciones"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट जाँचे नहीं जा सके"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось проверить обновления"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося перевірити оновлення"
+          }
+        }
+      }
+    },
     "Couldn't check for updates: %@" : {
       "localizations" : {
         "ru" : {
@@ -1826,6 +2302,34 @@
         }
       }
     },
+    "Couldn't connect to the watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con el reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी से कनेक्ट नहीं हो सका"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подключиться к часам"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося підключитися до годинника"
+          }
+        }
+      }
+    },
     "Couldn't delete %@: %@" : {
       "localizations" : {
         "ru" : {
@@ -1878,6 +2382,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "अकाउंट हटाया नहीं जा सका"
+          }
+        }
+      }
+    },
+    "Couldn't download the update" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo descargar la actualización"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट डाउनलोड नहीं हो सका"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить обновление"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося завантажити оновлення"
           }
         }
       }
@@ -2158,34 +2690,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App Loader अपडेट नहीं हो सका: %@"
-          }
-        }
-      }
-    },
-    "Couldn't update the firmware: %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось обновить прошивку: %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не вдалося оновити прошивку: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo actualizar el firmware: %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "फ़र्मवेयर अपडेट नहीं हो सका: %@"
           }
         }
       }
@@ -2498,30 +3002,86 @@
         }
       }
     },
-    "Downloading the firmware…" : {
+    "Download" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Загрузка прошивки…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Завантаження прошивки…"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Descargando el firmware…"
+            "value" : "Descarga"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फ़र्मवेयर डाउनलोड हो रहा है…"
+            "value" : "डाउनलोड"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантаження"
+          }
+        }
+      }
+    },
+    "Downloading the update" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargando la actualización"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट डाउनलोड हो रहा है"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка обновления"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантаження оновлення"
+          }
+        }
+      }
+    },
+    "Downloading the update…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargando la actualización…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट डाउनलोड हो रहा है…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка обновления…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантаження оновлення…"
           }
         }
       }
@@ -2809,30 +3369,58 @@
         }
       }
     },
-    "Firmware sent, but the watch hasn't answered with it in 10 minutes. Check the watch, then connect again on the Watch tab." : {
+    "Firmware and App Loader" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прошивка отправлена, но часы не ответили с ней за 10 минут. Проверьте часы и подключитесь снова на вкладке «Часы»."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прошивку надіслано, але годинник не відповів із нею за 10 хвилин. Перевірте годинник і підключіться знову на вкладці «Годинник»."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Firmware enviado, pero el reloj no ha respondido con él en 10 minutos. Revisa el reloj y vuelve a conectarte en la pestaña Reloj."
+            "value" : "Firmware y App Loader"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फ़र्मवेयर भेज दिया गया, पर घड़ी ने 10 मिनट में इसके साथ जवाब नहीं दिया। घड़ी देखें, फिर घड़ी टैब पर दोबारा कनेक्ट करें।"
+            "value" : "फ़र्मवेयर और App Loader"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прошивка и App Loader"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прошивка й App Loader"
+          }
+        }
+      }
+    },
+    "From fmc.tools" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde fmc.tools"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fmc.tools से"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С fmc.tools"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З fmc.tools"
           }
         }
       }
@@ -2893,6 +3481,34 @@
         }
       }
     },
+    "If Nothing X doesn't see the watch now, forget the watch in Bluetooth settings and add it again in Nothing X." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si Nothing X no ve el reloj ahora, olvídalo en los ajustes de Bluetooth y vuelve a añadirlo en Nothing X."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगर Nothing X अब घड़ी नहीं देखता, तो Bluetooth सेटिंग में घड़ी भूलें और Nothing X में फिर से जोड़ें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если Nothing X теперь не видит часы, забудьте их в настройках Bluetooth и добавьте заново в Nothing X."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо Nothing X тепер не бачить годинник, забудьте його в налаштуваннях Bluetooth і додайте знову в Nothing X."
+          }
+        }
+      }
+    },
     "Information" : {
       "localizations" : {
         "ru" : {
@@ -2949,6 +3565,34 @@
         }
       }
     },
+    "Install and restart" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalación y reinicio"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इंस्टॉल और रीस्टार्ट"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установка и перезагрузка"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встановлення й перезавантаження"
+          }
+        }
+      }
+    },
     "Install anyway" : {
       "localizations" : {
         "ru" : {
@@ -2973,6 +3617,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "फिर भी इंस्टॉल करें"
+          }
+        }
+      }
+    },
+    "Install from File" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalar desde archivo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ाइल से इंस्टॉल करें"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установить из файла"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встановити з файлу"
+          }
+        }
+      }
+    },
+    "Install the patched firmware to run apps on the watch." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala el firmware parcheado para usar apps en el reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी पर ऐप चलाने के लिए पैच किया गया फ़र्मवेयर इंस्टॉल करें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установите пропатченную прошивку, чтобы запускать приложения на часах."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встановіть пропатчену прошивку, щоб запускати застосунки на годиннику."
           }
         }
       }
@@ -3005,6 +3705,62 @@
         }
       }
     },
+    "Installing on the watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalando en el reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी पर इंस्टॉल हो रहा है"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установка на часах"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встановлення на годиннику"
+          }
+        }
+      }
+    },
+    "Installing on the watch…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalando en el reloj…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी पर इंस्टॉल हो रहा है…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установка на часах…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встановлення на годиннику…"
+          }
+        }
+      }
+    },
     "Installing…" : {
       "localizations" : {
         "ru" : {
@@ -3029,6 +3785,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "इंस्टॉल हो रहा है…"
+          }
+        }
+      }
+    },
+    "Installs over the same update. Updates then come for the firmware you installed last." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se instala igual que una actualización. Después, las actualizaciones llegan para el último firmware que instalaste."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह अपडेट की तरह ही इंस्टॉल होता है। इसके बाद अपडेट उसी फ़र्मवेयर के आते हैं जिसे आपने आख़िर में इंस्टॉल किया।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ставится так же, как обновление. Дальше обновления приходят для той прошивки, что вы поставили последней."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установлюється так само, як оновлення. Далі оновлення надходять для тієї прошивки, яку ви встановили останньою."
           }
         }
       }
@@ -3085,6 +3869,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घड़ी पर इसका डेटा भी हट जाएगा।"
+          }
+        }
+      }
+    },
+    "Keep the phone next to the watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja el teléfono junto al reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ोन घड़ी के पास रखें"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Держите телефон рядом с часами"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тримайте телефон поруч із годинником"
           }
         }
       }
@@ -3316,6 +4128,34 @@
         }
       }
     },
+    "Look at the watch. If it shows the watch face, connect again on the Watch tab. If it's still installing, give it a few more minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mira el reloj. Si muestra la esfera, vuelve a conectar en la pestaña Reloj. Si aún está instalando, dale unos minutos más."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी देखें। अगर वॉच फ़ेस दिखे, तो घड़ी टैब पर फिर से कनेक्ट करें। अगर अभी इंस्टॉल हो रहा है, तो कुछ मिनट और दें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотрите на часы. Если там циферблат, подключитесь снова на вкладке «Часы». Если установка ещё идёт, подождите несколько минут."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подивіться на годинник. Якщо там циферблат, підключіться знову на вкладці «Годинник». Якщо встановлення ще триває, зачекайте кілька хвилин."
+          }
+        }
+      }
+    },
     "Made for the %@. It may not work on the Watch Pro 2." : {
       "localizations" : {
         "ru" : {
@@ -3368,6 +4208,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "मेरे"
+          }
+        }
+      }
+    },
+    "More" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "और देखें"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подробнее"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Докладніше"
           }
         }
       }
@@ -3540,6 +4408,34 @@
         }
       }
     },
+    "No answer from the watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj no responde"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी से कोई जवाब नहीं"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы не отвечают"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Годинник не відповідає"
+          }
+        }
+      }
+    },
     "No apps" : {
       "localizations" : {
         "ru" : {
@@ -3708,6 +4604,34 @@
         }
       }
     },
+    "Not Now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी नहीं"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не сейчас"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не зараз"
+          }
+        }
+      }
+    },
     "Not available on iPhone" : {
       "localizations" : {
         "ru" : {
@@ -3816,6 +4740,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घड़ी पर नहीं है"
+          }
+        }
+      }
+    },
+    "Nothing X has to be closed for this." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para esto, Nothing X tiene que estar cerrado."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसके लिए Nothing X बंद होना चाहिए।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого Nothing X должен быть закрыт."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для цього Nothing X має бути закритий."
           }
         }
       }
@@ -4044,6 +4996,90 @@
         }
       }
     },
+    "Or leave it on the charger while it updates." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O déjalo en el cargador mientras se actualiza."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "या अपडेट के दौरान इसे चार्जर पर छोड़ दें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или оставьте их на зарядке, пока идёт обновление."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Або залиште його на зарядці, поки триває оновлення."
+          }
+        }
+      }
+    },
+    "Other Firmware" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro firmware"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अन्य फ़र्मवेयर"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другие прошивки"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інші прошивки"
+          }
+        }
+      }
+    },
+    "Over Bluetooth, with Nothing X closed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por Bluetooth, con Nothing X cerrado"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth से, Nothing X बंद रखकर"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По Bluetooth, Nothing X закрыт"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Через Bluetooth, Nothing X закритий"
+          }
+        }
+      }
+    },
     "Password" : {
       "localizations" : {
         "ru" : {
@@ -4068,6 +5104,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "पासवर्ड"
+          }
+        }
+      }
+    },
+    "Patched firmware · stub %u" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmware parcheado · stub %u"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पैच किया गया फ़र्मवेयर · stub %u"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропатченная прошивка · stub %u"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропатчена прошивка · stub %u"
           }
         }
       }
@@ -4183,6 +5247,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "प्रीव्यू"
+          }
+        }
+      }
+    },
+    "Progress" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progreso"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रगति"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прогресс"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прогрес"
           }
         }
       }
@@ -4467,86 +5559,58 @@
         }
       }
     },
-    "Sending the firmware: %lld%%, about %@ left. Keep the phone next to the watch and this screen open." : {
+    "Send to the watch" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отправка прошивки: %lld%%, осталось около %@. Держите телефон рядом с часами и не закрывайте этот экран."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Надсилання прошивки: %lld%%, лишилося близько %@. Тримайте телефон поруч із годинником і не закривайте цей екран."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enviando el firmware: %lld%%, quedan unos %@. Mantén el teléfono junto al reloj y esta pantalla abierta."
+            "value" : "Envío al reloj"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फ़र्मवेयर भेजा जा रहा है: %lld%%, लगभग %@ बाकी। फ़ोन घड़ी के पास और यह स्क्रीन खुली रखें।"
+            "value" : "घड़ी पर भेजना"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка на часы"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилання на годинник"
           }
         }
       }
     },
-    "Sending the firmware: %lld%%. Keep the phone next to the watch and this screen open." : {
+    "Sending stopped" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отправка прошивки: %lld%%. Держите телефон рядом с часами и не закрывайте этот экран."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Надсилання прошивки: %lld%%. Тримайте телефон поруч із годинником і не закривайте цей екран."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enviando el firmware: %lld%%. Mantén el teléfono junto al reloj y esta pantalla abierta."
+            "value" : "El envío se detuvo"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फ़र्मवेयर भेजा जा रहा है: %lld%%। फ़ोन घड़ी के पास और यह स्क्रीन खुली रखें।"
+            "value" : "भेजना रुक गया"
           }
-        }
-      }
-    },
-    "Sending the firmware…" : {
-      "localizations" : {
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отправка прошивки…"
+            "value" : "Отправка прервалась"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Надсилання прошивки…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviando el firmware…"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "फ़र्मवेयर भेजा जा रहा है…"
+            "value" : "Надсилання перервалося"
           }
         }
       }
@@ -4575,6 +5639,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "क्रम घड़ी पर भेजा जा रहा है…"
+          }
+        }
+      }
+    },
+    "Sending to the watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviando al reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी पर भेजा जा रहा है"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка на часы"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилання на годинник"
+          }
+        }
+      }
+    },
+    "Sending to the watch · %lld%%" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviando al reloj · %lld%%"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी पर भेजा जा रहा है · %lld%%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка на часы · %lld%%"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилання на годинник · %lld%%"
+          }
+        }
+      }
+    },
+    "Sending to the watch…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviando al reloj…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी पर भेजा जा रहा है…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка на часы…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилання на годинник…"
           }
         }
       }
@@ -4943,6 +6091,34 @@
         }
       }
     },
+    "Stock firmware" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmware de fábrica"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्टॉक फ़र्मवेयर"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стоковая прошивка"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стокова прошивка"
+          }
+        }
+      }
+    },
     "Stop" : {
       "localizations" : {
         "ru" : {
@@ -4971,6 +6147,34 @@
         }
       }
     },
+    "Swipe it away in the app switcher. The watch talks to one app at a time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deslízalo en el selector de apps. El reloj habla con una sola app a la vez."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप स्विचर में इसे स्वाइप करें। घड़ी एक समय में एक ही ऐप से बात करती है।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смахните его в переключателе приложений. Часы работают только с одним приложением за раз."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змахніть його в перемикачі застосунків. Годинник працює лише з одним застосунком за раз."
+          }
+        }
+      }
+    },
     "Tap Connect to read it" : {
       "localizations" : {
         "ru" : {
@@ -4995,6 +6199,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "पढ़ने के लिए कनेक्ट करें दबाएँ"
+          }
+        }
+      }
+    },
+    "That file isn't a watch app package (.wp2app)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese archivo no es un paquete de app para el reloj (.wp2app)."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह फ़ाइल घड़ी के ऐप का पैकेज (.wp2app) नहीं है।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл не пакет приложения для часов (.wp2app)."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей файл не пакет застосунку для годинника (.wp2app)."
           }
         }
       }
@@ -5167,30 +6399,58 @@
         }
       }
     },
-    "The firmware is about 57 MB. Before installing: charge the watch, keep the phone next to it, and close Nothing X." : {
+    "The firmware was sent, but the watch hasn't come back with it in 10 minutes." : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прошивка весит около 57 МБ. Перед установкой зарядите часы, держите телефон рядом и закройте Nothing X."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прошивка важить близько 57 МБ. Перед встановленням зарядіть годинник, тримайте телефон поруч і закрийте Nothing X."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El firmware ocupa unos 57 MB. Antes de instalar: carga el reloj, deja el teléfono a su lado y cierra Nothing X."
+            "value" : "El firmware se envió, pero el reloj no ha vuelto con él en 10 minutos."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फ़र्मवेयर लगभग 57 MB का है। इंस्टॉल करने से पहले: घड़ी चार्ज करें, फ़ोन उसके पास रखें और Nothing X बंद करें।"
+            "value" : "फ़र्मवेयर भेज दिया गया, लेकिन 10 मिनट में घड़ी उसके साथ वापस नहीं आई।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прошивка отправлена, но за 10 минут часы не вернулись с ней."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прошивку надіслано, але за 10 хвилин годинник не повернувся з нею."
+          }
+        }
+      }
+    },
+    "The longest part" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La parte más larga"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे लंबा हिस्सा"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Самая долгая часть"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдовша частина"
           }
         }
       }
@@ -5219,6 +6479,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "इस फ़ेस की मुख्य स्क्रीन को घड़ी की %@ MB मेमोरी चाहिए, जबकि Watch 3 Pro में %@ MB ही आती है: घड़ी बार-बार रीस्टार्ट होगी। fmc.tools के एडिटर में कम या छोटी फ़ुल-स्क्रीन इमेज इस्तेमाल करें।"
+          }
+        }
+      }
+    },
+    "The update didn't finish" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La actualización no terminó"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट पूरा नहीं हुआ"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновление не завершилось"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновлення не завершилося"
           }
         }
       }
@@ -5279,6 +6567,62 @@
         }
       }
     },
+    "The watch does this by itself" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj lo hace solo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी यह खुद करती है"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы делают это сами"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Годинник робить це сам"
+          }
+        }
+      }
+    },
+    "The watch hasn't come back yet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj aún no ha vuelto"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी अभी तक वापस नहीं आई"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы ещё не вернулись"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Годинник ще не повернувся"
+          }
+        }
+      }
+    },
     "The watch is full" : {
       "localizations" : {
         "ru" : {
@@ -5335,34 +6679,6 @@
         }
       }
     },
-    "The watch is installing the update and restarts by itself, which takes a few minutes. The app reads it every 20 seconds until it's back." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Часы устанавливают обновление и сами перезагрузятся, это займёт несколько минут. Приложение проверяет их каждые 20 секунд, пока они не вернутся."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Годинник встановлює оновлення й сам перезавантажиться, це займе кілька хвилин. Застосунок перевіряє його кожні 20 секунд, доки він не повернеться."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El reloj está instalando la actualización y se reiniciará solo, lo que tarda unos minutos. La app lo lee cada 20 segundos hasta que vuelva."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घड़ी अपडेट इंस्टॉल कर रही है और खुद रीस्टार्ट होगी, इसमें कुछ मिनट लगते हैं। ऐप हर 20 सेकंड में इसे पढ़ता है जब तक यह वापस न आ जाए।"
-          }
-        }
-      }
-    },
     "The watch is installing the update…" : {
       "localizations" : {
         "ru" : {
@@ -5391,6 +6707,90 @@
         }
       }
     },
+    "The watch restarts by itself. This takes a few minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj se reinicia solo. Tarda unos minutos."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी अपने आप रीस्टार्ट होगी। इसमें कुछ मिनट लगते हैं।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы перезагрузятся сами. Это займёт несколько минут."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Годинник перезавантажиться сам. Це займе кілька хвилин."
+          }
+        }
+      }
+    },
+    "The watch runs stock firmware now." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj ya tiene el firmware original."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी पर अब स्टॉक फ़र्मवेयर है।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теперь на часах стоковая прошивка."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тепер на годиннику стокова прошивка."
+          }
+        }
+      }
+    },
+    "The watch runs stub %u now." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj ya usa el stub %u."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी अब stub %u चला रही है।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теперь на часах stub %u."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тепер на годиннику stub %u."
+          }
+        }
+      }
+    },
     "The watch talks to one app at a time. Close Nothing X (swipe it away in the app switcher), then install.\n\nAfterwards Nothing X may not see the watch. Then forget the watch in Bluetooth settings and add it again in Nothing X." : {
       "localizations" : {
         "ru" : {
@@ -5415,34 +6815,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घड़ी एक समय में एक ही ऐप से बात करती है। Nothing X बंद करें (ऐप स्विचर में उसे स्वाइप करके हटाएँ), फिर इंस्टॉल करें।\n\nउसके बाद Nothing X को शायद घड़ी न दिखे। तब Bluetooth सेटिंग्स में घड़ी भूलें और Nothing X में उसे फिर से जोड़ें।"
-          }
-        }
-      }
-    },
-    "The watch talks to one app at a time. Close Nothing X (swipe it away in the app switcher), then install.\n\nThe watch should be charged and the phone next to it. Keep this screen open until the update is sent; the watch then installs it and restarts.\n\nAfterwards Nothing X may not see the watch. Then forget the watch in Bluetooth settings and add it again in Nothing X." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Часы работают только с одним приложением за раз. Закройте Nothing X (смахните его в переключателе приложений), потом установите.\n\nЧасы должны быть заряжены, а телефон рядом. Не закрывайте этот экран, пока обновление не отправится; потом часы установят его и перезагрузятся.\n\nПосле этого Nothing X может не увидеть часы. Тогда забудьте часы в настройках Bluetooth и добавьте их заново в Nothing X."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Годинник працює лише з одним застосунком за раз. Закрийте Nothing X (змахніть його в перемикачі застосунків), потім установіть.\n\nГодинник має бути заряджений, а телефон поруч. Не закривайте цей екран, доки оновлення не надішлеться; потім годинник установить його й перезавантажиться.\n\nПісля цього Nothing X може не побачити годинник. Тоді забудьте годинник у параметрах Bluetooth і додайте його знову в Nothing X."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El reloj solo habla con una app a la vez. Cierra Nothing X (deslízala fuera en el selector de apps) y luego instala.\n\nEl reloj debe estar cargado y el teléfono a su lado. Deja esta pantalla abierta hasta que se envíe la actualización; después el reloj la instala y se reinicia.\n\nDespués, puede que Nothing X no vea el reloj. En ese caso, olvida el reloj en los ajustes de Bluetooth y vuelve a añadirlo en Nothing X."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घड़ी एक समय में एक ही ऐप से बात करती है। Nothing X बंद करें (ऐप स्विचर में उसे स्वाइप करके हटाएँ), फिर इंस्टॉल करें।\n\nघड़ी चार्ज होनी चाहिए और फ़ोन उसके पास। अपडेट भेजे जाने तक यह स्क्रीन खुली रखें; फिर घड़ी उसे इंस्टॉल करके रीस्टार्ट होगी।\n\nउसके बाद Nothing X को शायद घड़ी न दिखे। तब Bluetooth सेटिंग्स में घड़ी भूलें और Nothing X में उसे फिर से जोड़ें।"
           }
         }
       }
@@ -5615,6 +6987,34 @@
         }
       }
     },
+    "Try Again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर कोशिश करें"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторити"
+          }
+        }
+      }
+    },
     "UPDATED" : {
       "localizations" : {
         "ru" : {
@@ -5699,6 +7099,62 @@
         }
       }
     },
+    "Update Now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar ahora"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी अपडेट करें"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновити"
+          }
+        }
+      }
+    },
+    "Update available" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualización disponible"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट उपलब्ध है"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступно обновление"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступне оновлення"
+          }
+        }
+      }
+    },
     "Updates" : {
       "localizations" : {
         "ru" : {
@@ -5779,6 +7235,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "अपडेट हो रहा है"
+          }
+        }
+      }
+    },
+    "Updating the App Loader…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizando el App Loader…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Loader अपडेट हो रहा है…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновление App Loader…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновлення App Loader…"
           }
         }
       }
@@ -6178,8 +7662,20 @@
         }
       }
     },
-    "What's new" : {
+    "What's New" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novedades"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नया क्या है"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6191,17 +7687,33 @@
             "state" : "translated",
             "value" : "Що нового"
           }
-        },
+        }
+      }
+    },
+    "You can leave this screen: the Watch tab shows when the watch is back." : {
+      "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Novedades"
+            "value" : "Puedes salir de esta pantalla: la pestaña Reloj mostrará cuándo vuelve el reloj."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "नया क्या है"
+            "value" : "आप यह स्क्रीन छोड़ सकते हैं: घड़ी वापस आने पर घड़ी टैब दिखाएगा।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот экран можно закрыть: вкладка «Часы» покажет, когда часы вернутся."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей екран можна закрити: вкладка «Годинник» покаже, коли годинник повернеться."
           }
         }
       }
@@ -6520,6 +8032,34 @@
         }
       }
     },
+    "Firmware updated" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmware actualizado"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़र्मवेयर अपडेट हो गया"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прошивка обновлена"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прошивку оновлено"
+          }
+        }
+      }
+    },
     "For a watch that restarts over and over after a watch face. The phone waits for the watch and sends one command the moment it can, on every restart, until it lands." : {
       "localizations" : {
         "ru" : {
@@ -6600,6 +8140,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बचाव के लिए वह कुंजी चाहिए जो यह ऐप पहली बार घड़ी पढ़ते या फ़ेस इंस्टॉल करते समय सहेजता है। उसके बिना घड़ी अपनी स्क्रीन पर पुष्टि माँगेगी, जो अटकी हुई घड़ी नहीं दिखा सकती। वह फ़ोन आज़माएँ जिससे फ़ेस इंस्टॉल हुआ था, या उस ब्राउज़र में fmc.tools का रेस्क्यू पेज जिससे वह इंस्टॉल हुआ था।"
+          }
+        }
+      }
+    },
+    "About 54 KB, over Bluetooth in a few seconds. It runs the apps on the watch." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos 54 KB, por Bluetooth en unos segundos. Es lo que ejecuta las apps en el reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लगभग 54 KB, Bluetooth से कुछ सेकंड में। यही घड़ी पर ऐप चलाता है।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Около 54 КБ, по Bluetooth за несколько секунд. Он запускает приложения на часах."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Близько 54 КБ, через Bluetooth за кілька секунд. Він запускає застосунки на годиннику."
+          }
+        }
+      }
+    },
+    "About 57 MB from fmc.tools" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos 57 MB desde fmc.tools"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fmc.tools से लगभग 57 MB"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Около 57 МБ с fmc.tools"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Близько 57 МБ з fmc.tools"
+          }
+        }
+      }
+    },
+    "About 57 MB. The phone sends it over Bluetooth, then the watch installs it and restarts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos 57 MB. El teléfono lo envía por Bluetooth y luego el reloj lo instala y se reinicia."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लगभग 57 MB। फ़ोन इसे Bluetooth से भेजता है, फिर घड़ी इसे इंस्टॉल करके रीस्टार्ट होती है।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Около 57 МБ. Телефон отправит её по Bluetooth, затем часы установят её и перезагрузятся."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Близько 57 МБ. Телефон надішле її через Bluetooth, потім годинник встановить її й перезавантажиться."
           }
         }
       }
@@ -6740,6 +8364,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घड़ी पर सब कुछ मिटाकर उसे रीस्टार्ट करता है।"
+          }
+        }
+      }
+    },
+    "Keep this screen open and the phone next to the watch until the firmware is sent." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén esta pantalla abierta y el teléfono junto al reloj hasta que se envíe el firmware."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़र्मवेयर भेजे जाने तक यह स्क्रीन खुली और फ़ोन घड़ी के पास रखें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не закрывайте этот экран и держите телефон рядом с часами, пока прошивка не будет отправлена."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не закривайте цей екран і тримайте телефон поруч із годинником, доки прошивку не буде надіслано."
           }
         }
       }
@@ -6968,6 +8620,62 @@
         }
       }
     },
+    "Wait Again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperar otra vez"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर से इंतज़ार करें"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подождать ещё"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зачекати ще"
+          }
+        }
+      }
+    },
+    "Waiting for the watch to start" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando a que el reloj empiece"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी के शुरू करने का इंतज़ार"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждём, когда часы начнут приём"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чекаємо, коли годинник почне приймання"
+          }
+        }
+      }
+    },
     "Waiting for the watch…" : {
       "localizations" : {
         "ru" : {
@@ -7076,6 +8784,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "हो गया। घड़ी पर सिर्फ़ बिल्ट-इन फ़ेस रहे।"
+          }
+        }
+      }
+    },
+    "The watch keeps the firmware it has. Keep the phone next to the watch, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj conserva su firmware actual. Deja el teléfono junto al reloj y vuelve a intentarlo."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी पर मौजूदा फ़र्मवेयर ही रहता है। फ़ोन घड़ी के पास रखें, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На часах остаётся текущая прошивка. Держите телефон рядом с часами и попробуйте снова."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На годиннику лишається поточна прошивка. Тримайте телефон поруч із годинником і спробуйте знову."
           }
         }
       }
@@ -7300,6 +9036,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ऑलवेज़-ऑन स्क्रीन दिखाएं"
+          }
+        }
+      }
+    },
+    "%@ is custom firmware: it hides most of the watch's stock apps, and the apps you install show in its app list. To get the stock apps back, install the patched firmware here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — кастомная прошивка: она прячет почти все стоковые приложения часов, а установленные вами приложения показываются в её списке приложений. Чтобы вернуть стоковые приложения, установите здесь пропатченную прошивку."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — кастомна прошивка: вона ховає майже всі стокові застосунки годинника, а встановлені вами застосунки показуються в її списку застосунків. Щоб повернути стокові застосунки, установіть тут пропатчену прошивку."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es un firmware personalizado: oculta casi todas las apps originales del reloj, y las apps que instales aparecen en su lista de apps. Para recuperar las apps originales, instala aquí el firmware parcheado."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ कस्टम फ़र्मवेयर है: यह घड़ी के ज़्यादातर स्टॉक ऐप छिपा देता है, और आपके इंस्टॉल किए ऐप उसकी ऐप सूची में दिखते हैं। स्टॉक ऐप वापस पाने के लिए यहाँ पैच किया हुआ फ़र्मवेयर इंस्टॉल करें।"
+          }
+        }
+      }
+    },
+    "Before installing stock or older firmware, switch to a built-in face and delete Watch 3 Pro faces with animated or data widgets from the watch: older firmware can restart in a loop on them." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед установкой стоковой или более старой прошивки включите встроенный циферблат и удалите с часов циферблаты Watch 3 Pro с анимацией и виджетами данных: на старой прошивке часы могут зациклиться на перезагрузке."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед встановленням стокової або старішої прошивки увімкніть вбудований циферблат і видаліть з годинника циферблати Watch 3 Pro з анімацією та віджетами даних: на старій прошивці годинник може циклічно перезавантажуватися."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de instalar firmware original o anterior, cambia a una esfera integrada y borra del reloj las esferas del Watch 3 Pro con animaciones o widgets de datos: con un firmware anterior el reloj puede reiniciarse en bucle."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्टॉक या पुराना फ़र्मवेयर इंस्टॉल करने से पहले कोई बिल्ट-इन फ़ेस चुनें और Watch 3 Pro के एनिमेशन या डेटा विजेट वाले फ़ेस घड़ी से हटा दें: पुराने फ़र्मवेयर पर घड़ी बार-बार रीस्टार्ट हो सकती है।"
           }
         }
       }

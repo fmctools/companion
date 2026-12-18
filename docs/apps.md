@@ -30,6 +30,13 @@ To build your own companion, take the transport (`Session`, `Frame`, `BleLink`) 
 and services, and check them against `ios/WireKit/Tests/WireKitTests/rpc-vectors.json`. New methods go into
 miniapp-rpc.md first.
 
+## Install from a file
+
+The + on the Installed list (shown once the watch is read) takes a `.wp2app` from Files / the document picker, for
+app developers whose computer can't hold the link to the watch. It goes through the same `install` as a store package:
+the app's own slot, else the first free one; a loader package goes to slot `0xFF` as it is, without the app order
+patched in. A file without the `WP2A` header is refused before anything is sent.
+
 ## Order and slots
 
 Edit on the Installed list (iOS EditButton and drag, Android Edit and up/down arrows) sets the order of the apps

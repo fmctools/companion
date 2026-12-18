@@ -1,6 +1,6 @@
 # Firmware update (stock OTA)
 
-The Firmware page installs fmc.tools' `patched` firmware over the stock OTA: WireKit `Ota.swift`, Android
+The Firmware page installs a firmware the user picks over the stock OTA: WireKit `Ota.swift`, Android
 `wire/Ota.kt`, ports of fmc_frontend `ota-image.ts` and `ble.ts` `flashFirmware`. `tools/ota-vectors.ts` records the
 site's verdicts and written bytes into `ota-vectors.json`, which both test suites replay.
 
@@ -15,10 +15,41 @@ emulator-only form) stalls it mid-transfer. The Watch 3 Pro stock 1.0.1.77 image
 `0x14`), and a real Watch 3 Pro took such images (cmf-watch-sdk #28), so a Watch 3 Pro image with anything after its
 data is refused (`agps` per board in ota-image.ts `BOARDS`, `boardAgps` / `BOARD_AGPS` in the ports).
 
+## Which firmware
+
+The page lists one release per line of the watch's model: `patched` (FMC), `custom` (Cinder, from cmf-watch-sdk) and
+each `stock` version, newest version first. A line is `firmwareLine` (WireKit `Ota.swift`, Android `wire/Ota.kt`): the
+kind and the name up to " (draft", so a moderator's "Cinder (draft 1c1951c)" is the newest record of "Cinder", and a
+second custom firmware with its own name is a line of its own. A draft that names itself otherwise starts a new line.
+Each stock record is its own line: they are versions to go back to. Records without an image offer nothing.
+
+Over BLE the watch tells only its stub number: FMC and Cinder are both stock 1.0.0.73 with a stub, so the page can't
+see which one runs. The line last installed from here is stored on the phone (`firmware-line`, one for all watches);
+without one it is the patched line. Update and the Watch tab's badge come only from that line, so Cinder is never
+an update for an FMC watch; every other line has Install. A move to custom firmware warns that it hides most stock apps;
+a move to stock or a lower stub carries fmc.tools' rollbackRisk text. After a flash the app waits for exactly the sent
+stub (none for stock), since a move from Cinder to FMC goes down.
+
 Release notes come from `firmwares.changelog` (fmc_pocketbase migration `1755300000_firmware_changelog.js`):
-`[{version, stub?, notes}]`, newest first. An (i) in front of a release's name opens them: for the patched firmware the
+`[{version, stub?, notes}]`, newest first. The update's card shows their first lines and More; an Other Firmware row
+opens them on a tap. For the installed line the
 entries newer than the watch's stub when an update is on offer, else the installed stub's entry (the newest one on a
 stock watch); for the App Loader the newest entry, since the watch reports only its CRC.
+
+## The page
+
+`FirmwareModel.update` (iOS `Update`, Android `FirmwareModel.Update`) is the update from Install to the watch
+answering with it: downloading (with the bytes, once the server sends the size), connecting, sending (the watch's own
+percent and the time left), restarting (the model reads the watch every 20 s for 10 min), then done, no answer or
+failed at one of those steps. The model runs the wait itself, so the update goes on off the page; the Watch tab's
+Firmware row shows where it is. Install opens a checklist (close Nothing X, charge, phone next to the watch) in place
+of an alert, with the line-switch warnings above it; a failed connect opens it again on Try Again. The installed
+line's update is a card of its own; the other lines are rows under Other Firmware, each with Install. The back button
+and the tab bar are gone while the phone does the work.
+
+iOS DEBUG builds open the page in any state without a watch: `-firmware <state>`, one of
+`FirmwareModel.demoStates` (`stock`, `update`, `switch`, `progress`, `done`, `failed`, …). Screenshots of each:
+`xcrun simctl launch <sim> tools.fmc.companion -firmware progress`, then `xcrun simctl io <sim> screenshot`.
 
 ## Emulator run (2026-11-18)
 

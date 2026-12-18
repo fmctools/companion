@@ -1,6 +1,35 @@
 package tools.fmc.companion
 
 import androidx.compose.ui.res.stringResource
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.pluralStringResource
 import android.content.Context
 import androidx.compose.foundation.clickable
@@ -9,17 +38,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -53,44 +79,100 @@ import tools.fmc.companion.wire.KSession
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.PackageHeader
 import tools.fmc.companion.wire.checkOtaTarget
+import tools.fmc.companion.wire.firmwareLine
 import tools.fmc.companion.wire.flashFirmware
 import tools.fmc.companion.wire.inspectOtaImage
 import tools.fmc.companion.wire.install
 import tools.fmc.companion.wire.parseHeader
 
 // Firmware: what the watch runs (the patched stub and the App Loader) against what fmc.tools publishes (`firmwares`,
-// kinds `patched` and `loader`), checked right after each connect. The App Loader updates from here over K; the
-// patched firmware goes over the stock OTA (wire/Ota.kt, as fmc.tools' flashFirmware). As ios/App/Firmware.swift.
+// kinds `patched`, `custom`, `stock` and `loader`), checked right after each connect. The user picks the firmware;
+// updates are offered within the line last installed from here (wire/Ota.kt `firmwareLine`). The App Loader updates
+// from here over K; a firmware goes over the stock OTA (wire/Ota.kt, as fmc.tools' flashFirmware). As
+// ios/App/Firmware.swift.
 
 object FirmwareModel {
-    /** `stub`: STUB_VERSION for the patched firmware. */
-    class Release(val name: String, val version: String, val stub: Long, val file: String, val changelog: List<Note> = emptyList())
+    /**
+     * [kind]: `patched` (FMC), `custom` (Cinder and the like), `stock` or `loader`; [line]: `firmwareLine`, which a draft
+     * and its live record share; [stub]: STUB_VERSION for the patched firmware.
+     */
+    class Release(val kind: String, val line: String, val name: String, val version: String, val stub: Long, val file: String, val changelog: List<Note> = emptyList())
 
     /** One release's notes (`firmwares.changelog`, newest first); [stub] for the patched firmware, none for the App Loader. */
     class Note(val version: String, val stub: Long?, val notes: String)
 
-    /** `loaderPackage`: the store's loader; its header's CRC tells whether the watch has it, and Update installs it. */
-    class Check(val firmware: Release?, val loader: Release?, val loaderPackage: ByteArray?, val loaderHeader: PackageHeader?)
+    /**
+     * [firmwares]: one per line, newest record first (a moderator's draft over the live one): patched, custom, then
+     * stock. [loaderPackage]: the store's loader; its header's CRC tells whether the watch has it, and Update installs it.
+     */
+    class Check(val firmwares: List<Release>, val loader: Release?, val loaderPackage: ByteArray?, val loaderHeader: PackageHeader?)
+
+    /** The firmware update, from Install to the watch answering with it. One step at a time, in [Step] order. */
+    sealed class Update {
+        enum class Step { Download, Connect, Send, Restart }
+
+        /** 0…1 and the size in bytes, once the server sent the size. */
+        data class Downloading(val fraction: Double?, val bytes: Long?) : Update()
+        data object Connecting : Update()
+        /** The watch's own percent, once it reports one; [started] is when it did, for the time left. */
+        data class Sending(val percent: Int?, val started: Long) : Update()
+        /** Sent: the watch installs it and restarts by itself, and is read every 20 s till it answers with [stub]. */
+        data class Restarting(val stub: Long) : Update()
+        data class Done(val stub: Long) : Update()
+        /** Sent, but the watch hasn't answered with it in 10 minutes. */
+        data class NoAnswer(val stub: Long) : Update()
+        data class Failed(val at: Step, val message: String) : Update()
+
+        val step: Step get() = when (this) {
+            is Downloading -> Step.Download
+            Connecting -> Step.Connect
+            is Sending -> Step.Send
+            is Restarting, is Done, is NoAnswer -> Step.Restart
+            is Failed -> at
+        }
+        /** The phone does the work: leaving the screen or locking the phone would stop it. */
+        val holdsScreen: Boolean get() = this is Downloading || this == Connecting || this is Sending
+        val running: Boolean get() = holdsScreen || this is Restarting
+
+        /** Seconds left, from the watch's own percent: it skips what it has, so the rate is what counts. */
+        fun left(now: Long): Long? = (this as? Sending)?.let { s ->
+            s.percent?.takeIf { it in 2..99 }?.let { p -> (now - s.started) / 1000 * (100 - p) / p }
+        }
+    }
 
     var check by mutableStateOf<Check?>(null)
         private set
     var checking by mutableStateOf(false)
         private set
-    var error by mutableStateOf<String?>(null)
+    /** When the last check for updates answered (ms). */
+    var checked by mutableStateOf<Long?>(null)
         private set
-    var progress by mutableStateOf<Double?>(null)
+    var checkError by mutableStateOf<String?>(null)
+        private set
+    var update by mutableStateOf<Update?>(null)
+        private set
+    /** What [update] sends: Try Again sends it again. */
+    var updating by mutableStateOf<Release?>(null)
         private set
 
-    /** The firmware update under way: what it is doing and, once the watch reports a percent, how far. */
-    class Flash(val step: String, val percent: Int? = null, val started: Long = System.currentTimeMillis()) {
-        /** Seconds left, from the watch's own percent: it skips what it has, so the rate is what counts. */
-        val left: Long? get() = percent?.takeIf { it in 2..99 }?.let { p ->
-            (System.currentTimeMillis() - started) / 1000 * (100 - p) / p
-        }
-    }
-    var flash by mutableStateOf<Flash?>(null)
+    private val prefs get() = appContext.getSharedPreferences("app", 0)
+
+    /**
+     * The line last installed from here. The watch can't tell FMC from Cinder: both are stock 1.0.0.73 with a stub, and
+     * only the stub number goes over BLE. None yet: the patched line, FMC, as before the choice.
+     * ponytail: one for every watch; per watch id if someone keeps two watches on different lines
+     */
+    var installedLine by mutableStateOf(prefs.getString("firmware-line", null))
         private set
-    var flashed by mutableStateOf(false)
+    val line: String? get() = installedLine ?: check?.firmwares?.firstOrNull { it.kind == "patched" }?.line
+    /** The newest release of that line: the only one Update offers. */
+    val firmware: Release? get() = check?.firmwares?.firstOrNull { it.line == line }
+    /** The rest, each with Install: the other lines, and stock always (the page can't tell which stock version runs). */
+    val otherFirmwares: List<Release> get() = check?.firmwares?.filter { it.line != line || it.kind == "stock" }.orEmpty()
+    /** The App Loader install: 0…1 while it runs. */
+    var loaderProgress by mutableStateOf<Double?>(null)
+        private set
+    var loaderError by mutableStateOf<String?>(null)
         private set
 
     /** The store's loader differs from the one on the watch (or the watch has none). Its header version is always 1. */
@@ -100,19 +182,19 @@ object FirmwareModel {
         return state != null && state.loader?.crc != want.crc
     }
 
-    /** The store's patched firmware has a newer stub than the watch. */
+    /** The installed line has a newer stub than the watch. */
     fun firmwareUpdate(state: LoaderState?): Boolean {
-        val fw = check?.firmware ?: return false
+        val fw = firmware?.takeIf { it.kind != "stock" } ?: return false
         return state != null && fw.stub > state.stub.version
     }
 
     /**
-     * What the firmware update brings (the entries newer than the watch's stub), or with none on offer what the
-     * installed stub brought; the newest entry for a stock watch.
+     * For the installed line, what the firmware update brings (the entries newer than the watch's stub), or with none on
+     * offer what the installed stub brought; the newest entry for another line or a stock watch.
      */
-    fun firmwareNotes(state: LoaderState?): List<Note> {
-        val notes = check?.firmware?.changelog ?: return emptyList()
-        if (state == null) return notes.take(1)
+    fun firmwareNotes(fw: Release, state: LoaderState?): List<Note> {
+        val notes = fw.changelog
+        if (state == null || fw.line != line) return notes.take(1)
         val stub = state.stub.version
         return if (firmwareUpdate(state)) notes.filter { (it.stub ?: 0) > stub } else notes.filter { it.stub == stub }
     }
@@ -124,6 +206,15 @@ object FirmwareModel {
      */
     val loaderNotes: List<Note> get() = check?.loader?.changelog?.take(1).orEmpty()
 
+    /**
+     * What a move to another line costs, ahead of the checklist: the stock apps under custom firmware, a restart loop on
+     * Watch 3 Pro faces under older firmware (fmc.tools' rollbackRisk). None for an update within the line.
+     */
+    fun switchWarnings(fw: Release, state: LoaderState?): List<String> = listOfNotNull(
+        if (fw.kind == "custom" && (fw.line != line || state == null)) str(R.string.fw_custom_warning, fw.name) else null,
+        if (fw.kind == "stock" || fw.stub < (state?.stub?.version ?: 0)) str(R.string.fw_rollback_warning) else null,
+    )
+
     fun updates(state: LoaderState?) = (if (loaderUpdate(state)) 1 else 0) + (if (firmwareUpdate(state)) 1 else 0)
 
     /** [token]: a moderator's sign-in also lists the drafts, as fmc.tools does (fmc_pocketbase's list rule decides). */
@@ -133,101 +224,161 @@ object FirmwareModel {
         try {
             fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
             // the watch's own records: a Watch 3 Pro build is never offered to a Watch Pro 2, and the other way round
-            val filter = enc("device = '$lastWatchDevice' && (kind = 'patched' || kind = 'loader')")
+            val filter = enc("device = '$lastWatchDevice' && (kind = 'patched' || kind = 'custom' || kind = 'stock' || kind = 'loader')")
             // newest first by creation: a download bumps the live record's `updated`, which hid a moderator's draft
             val items = JSONObject(http("GET", "$FMC/api/collections/firmwares/records?filter=$filter&sort=-created" +
                 "&fields=id,collectionId,name,kind,version,image,stub,published,changelog", token = token)).getJSONArray("items")
             val records = (0 until items.length()).map(items::getJSONObject)
-            fun release(kind: String) = records.firstOrNull { it.optString("kind") == kind }?.let {
-                Release(it.optString("name").let { n -> if (it.optBoolean("published") || n.contains("draft", true)) n else str(R.string.fw_draft, n) }, it.optString("version"), it.optLong("stub"),
+            fun release(it: JSONObject) = it.optString("kind").let { kind ->
+                Release(kind, firmwareLine(kind, it.optString("name"), it.optString("version")),
+                    it.optString("name").let { n -> if (it.optBoolean("published") || n.contains("draft", true)) n else str(R.string.fw_draft, n) }, it.optString("version"), it.optLong("stub"),
                     "$FMC/api/files/${it.getString("collectionId")}/${it.getString("id")}/${it.getString("image")}",
                     it.optJSONArray("changelog")?.let { a -> (0 until a.length()).map(a::getJSONObject).map { n ->
                         Note(n.optString("version"), if (n.isNull("stub")) null else n.optLong("stub"), n.optString("notes"))
                     } }.orEmpty())
             }
-            val loader = release("loader")
+            // a record without an image (Cinder's live record before its first release) offers nothing
+            val firmwares = listOf("patched", "custom", "stock").flatMap { kind ->
+                records.filter { it.optString("kind") == kind && it.optString("image").isNotEmpty() }.map(::release)
+                    // stock newest version first; the others newest record first
+                    .let { r -> if (kind == "stock") r.sortedByDescending { it.version.split('.').map { n -> n.toIntOrNull() ?: 0 }.fold(0L) { a, n -> a * 1000 + n } } else r }
+            }.distinctBy { it.line }
+            val loader = records.firstOrNull { it.optString("kind") == "loader" }?.let(::release)
             val pkg = loader?.let { download(it.file) }
-            check = Check(release("patched"), loader, pkg, pkg?.let(::parseHeader))
-            error = null
+            check = Check(firmwares, loader, pkg, pkg?.let(::parseHeader))
+            checked = System.currentTimeMillis()
+            checkError = null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = str(R.string.fw_check_failed, e.message.toString())
+            checkError = str(R.string.fw_check_failed, e.message.toString())
         } finally {
             checking = false
         }
     }
 
     /**
-     * The store's patched firmware over the stock OTA. The image is checked before connecting and the watch's model
-     * before the stock session opens (ota-image.ts checkOtaTarget): nothing goes out for a refused one. The services'
-     * listener holds K on the same link: off meanwhile.
+     * A release over the stock OTA, then the wait for the watch to come back with it. Run it in the model's scope:
+     * leaving the page doesn't cut it short. Once sent, its line is the one updates come from.
      */
-    suspend fun flashFirmware(context: Context, model: AppModel) {
-        val file = check?.firmware?.file ?: return
-        if (flash != null) return
-        flash = Flash(str(R.string.fw_downloading))
-        flashed = false
-        error = null
-        val services = model.services
+    suspend fun installFirmware(context: Context, model: AppModel, fw: Release) {
+        if (update?.running == true) return
+        updating = fw
         try {
-            val image = download(file)
-            // 57 MB of CRCs: off the main thread
-            val info = withContext(Dispatchers.Default) { inspectOtaImage(image) }
-            flash = Flash(str(R.string.fw_connecting))
-            if (services) RpcService.stop(context)
-            withStockSession(context, model.store, before = { checkOtaTarget(info, it.watchName) }) { session, _ ->
-                flash = Flash(str(R.string.fw_sending))
-                session.flashFirmware(image) { p ->
-                    val f = flash
-                    flash = Flash(str(R.string.fw_sending), p, if (f?.percent == null) System.currentTimeMillis() else f.started)
-                }
-            }
-            DevLog.log(context, "Firmware sent: ${check?.firmware?.version}")
-            Analytics.track("firmware_installed")
-            flashed = true
-            model.afterFlash(check?.firmware?.stub ?: 0)
+            send(context, model, fw)
         } catch (e: CancellationException) {
+            update = null
             throw e
         } catch (e: Exception) {
-            error = str(R.string.fw_update_failed, e.message.toString())
+            DevLog.log(context, "Firmware update failed: ${e.message}")
+            update = Update.Failed(update?.step ?: Update.Step.Download, e.message ?: e.toString())
+            return
+        }
+        DevLog.log(context, "Firmware sent: ${fw.line} ${fw.version}")
+        Analytics.track("firmware_installed", mapOf("kind" to fw.kind))
+        installedLine = fw.line
+        prefs.edit().putString("firmware-line", fw.line).apply()
+        // stub 0: stock, the wait ends on a read with no loader
+        waitForRestart(context, model, fw.stub)
+    }
+
+    /**
+     * Download, connect, send. The image is checked before connecting and the watch's model before the stock session
+     * opens (ota-image.ts checkOtaTarget): nothing goes out for a refused one. The services' listener holds K on the
+     * same link: off meanwhile.
+     */
+    private suspend fun send(context: Context, model: AppModel, fw: Release) {
+        update = Update.Downloading(null, null)
+        val image = download(fw.file) { fraction, bytes ->
+            if (update is Update.Downloading) update = Update.Downloading(fraction, bytes)
+        }
+        // 57 MB of CRCs: off the main thread
+        val info = withContext(Dispatchers.Default) { inspectOtaImage(image) }
+        update = Update.Connecting
+        val services = model.services
+        if (services) RpcService.stop(context)
+        try {
+            withStockSession(context, model.store, before = { checkOtaTarget(info, it.watchName) }) { session, _ ->
+                update = Update.Sending(null, System.currentTimeMillis())
+                session.flashFirmware(image) { p ->
+                    (update as? Update.Sending)?.let { s ->
+                        update = Update.Sending(p, if (s.percent == null) System.currentTimeMillis() else s.started)
+                    }
+                }
+            }
         } finally {
-            flash = null
             if (services) RpcService.start(context)
         }
     }
 
-    /** The watch answered with the new firmware. */
-    fun landed(context: Context) {
-        flashed = false
-        DevLog.log(context, "Firmware installed: the watch answered with it")
+    private suspend fun waitForRestart(context: Context, model: AppModel, stub: Long) {
+        update = Update.Restarting(stub)
+        update = if (model.awaitRestart(stub)) {
+            DevLog.log(context, "Firmware installed: the watch answered with it")
+            Update.Done(stub)
+        } else Update.NoAnswer(stub)
+    }
+
+    /** No answer in 10 minutes: read the watch for another 10. */
+    suspend fun waitAgain(context: Context, model: AppModel) {
+        val stub = (update as? Update.NoAnswer)?.stub ?: return
+        waitForRestart(context, model, stub)
+    }
+
+    /** Done, failed or given up on: the page shows the releases again. */
+    fun dismissUpdate() {
+        if (update?.running != true) { update = null; updating = null }
     }
 
     /** Installs the store's App Loader over K, then reads the watch again. */
     suspend fun updateLoader(context: Context, model: AppModel) {
         val pkg = check?.loaderPackage?.let(AppOrder::patched) ?: return
-        progress = 0.0
+        if (loaderProgress != null) return
+        loaderProgress = 0.0
+        loaderError = null
         // the services' listener holds the watch's K channel: off while installing
         try {
-            kInstall(context, model, pkg) { p -> progress = p }
+            kInstall(context, model, pkg) { p -> loaderProgress = p }
             DevLog.log(context, "App Loader installed (crc %08x)".format(parseHeader(pkg)?.crc ?: 0))
             Analytics.track("loader_installed")
-            error = null
         } catch (e: CancellationException) {
             throw e
         } catch (_: InstallError.Busy) {
             // stub 6 takes the install behind a page and reloads it there (cmf-watch-sdk docs/abi-1.4.md): busy is
             // then only what is on screen
-            error = if ((model.loader?.stub?.version ?: 0) >= 6)
+            loaderError = if ((model.loader?.stub?.version ?: 0) >= 6)
                 str(R.string.loader_busy_stub6)
             else str(R.string.loader_busy)
         } catch (e: Exception) {
-            error = str(R.string.loader_update_failed, e.message.toString())
+            loaderError = str(R.string.loader_update_failed, e.message.toString())
         } finally {
-            progress = null
+            loaderProgress = null
         }
-        if (error == null) model.check()
+        if (loaderError == null) model.check()
     }
+
+    /** One line for the Firmware row on the Watch tab. */
+    fun status(state: LoaderState?): String? = when (val u = update) {
+        is Update.Downloading -> str(R.string.fw_status_downloading)
+        Update.Connecting -> str(R.string.fw_status_connecting)
+        is Update.Sending -> u.percent?.let { str(R.string.fw_status_sending_percent, it) } ?: str(R.string.fw_status_sending)
+        is Update.Restarting -> str(R.string.fw_status_installing)
+        is Update.Failed -> str(R.string.fw_status_failed)
+        is Update.NoAnswer -> str(R.string.fw_status_no_answer)
+        is Update.Done, null -> when {
+            loaderProgress != null -> str(R.string.fw_status_loader)
+            updates(state) > 0 -> str(R.string.fw_status_available)
+            else -> null
+        }
+    }
+}
+
+/** What the watch's own screen shows at the top of the page: a symbol, or how far the update is. */
+private sealed class Panel {
+    class Symbol(val icon: ImageVector, val color: Color) : Panel()
+    /** 0…1, or a spinner till there is one; [icon] in the middle instead of the percent. */
+    class Progress(val value: Float?, val icon: ImageVector? = null) : Panel()
+    data object Spinner : Panel()
 }
 
 @Composable
@@ -237,117 +388,342 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
     val fm = FirmwareModel
     val state = model.loader
     val connected = model.phase is Phase.Checked
+    val update = fm.update
     LaunchedEffect(Unit) { if (fm.check == null) fm.refresh(model.account.token) }
-    var confirmFlash by remember { mutableStateOf(false) }
+    // the release the checklist before an install is for
+    var preflight by remember { mutableStateOf<FirmwareModel.Release?>(null) }
     var notes by remember { mutableStateOf<List<FirmwareModel.Note>?>(null) }
     notes?.let { NotesDialog(it) { notes = null } }
-    // a 57 MB update: the screen stays on while it runs, and the time left ticks
+    // the model's scope: leaving the page doesn't cut the update short
+    fun install(fw: FirmwareModel.Release) = model.viewModelScope.launch { fm.installFirmware(context, model, fw) }
+    preflight?.let { fw ->
+        PreflightSheet(fw.line == fm.line && state != null, fm.switchWarnings(fw, state), { preflight = null }) { preflight = null; install(fw) }
+    }
+    // the phone does the work till the firmware is sent: the screen stays on, and no way back by accident
+    val holds = update?.holdsScreen == true
     val view = LocalView.current
-    val flashing = fm.flash != null
-    DisposableEffect(flashing) {
-        view.keepScreenOn = flashing
+    DisposableEffect(holds) {
+        view.keepScreenOn = holds
         onDispose { view.keepScreenOn = false }
     }
-    var tick by remember { mutableStateOf(0) }
-    LaunchedEffect(flashing) { while (flashing) { delay(1000); tick++ } }
-    if (tick < 0) return // reading tick recomposes the time left each second
-    if (confirmFlash) AlertDialog(
-        onDismissRequest = { confirmFlash = false },
-        title = { Text(stringResource(R.string.close_nothing_x_title)) },
-        text = {
-            Text(stringResource(R.string.close_nothing_x_firmware))
-        },
-        // the model's scope: leaving the page doesn't cut the update short
-        confirmButton = { TextButton({ confirmFlash = false; model.viewModelScope.launch { fm.flashFirmware(context, model) } }) { Text(stringResource(R.string.install)) } },
-        dismissButton = { TextButton({ confirmFlash = false }) { Text(stringResource(R.string.cancel)) } },
-    )
-
-    @Composable
-    fun row(label: String, detail: String? = null, info: List<FirmwareModel.Note>? = null, value: @Composable () -> Unit) =
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // the release notes (null: a row without a release)
-            if (info != null) IconButton({ notes = info }) {
-                Icon(Icons.Outlined.Info, stringResource(R.string.whats_new), tint = Fmc.secondary)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(label)
-                detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary) }
-            }
-            value()
-        }
+    BackHandler(holds) {}
+    // the time left ticks
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(update is FirmwareModel.Update.Sending) {
+        while (fm.update is FirmwareModel.Update.Sending) { delay(1000); now = System.currentTimeMillis() }
+    }
 
     Column {
-        Bar(stringResource(R.string.firmware), back)
+        Bar(stringResource(R.string.firmware), if (holds) null else back)
         LazyColumn {
-            item {
-                Section(stringResource(R.string.on_the_watch), footer = if (connected) null else stringResource(R.string.connect_to_read_watch)) {
-                    row(stringResource(R.string.firmware)) {
-                        Text(when { model.installing -> stringResource(R.string.installing); state != null -> stringResource(R.string.fw_patched, state.stub.version); connected -> stringResource(R.string.fw_stock); else -> "—" },
-                            color = Fmc.secondary)
-                    }
-                    HorizontalDivider()
-                    row("App Loader") {
-                        val l = state?.loader
-                        Text(when { l != null -> "%08x".format(l.crc); state != null -> stringResource(R.string.not_installed); else -> "—" },
-                            color = Fmc.secondary, fontFamily = if (l != null) FontFamily.Monospace else null)
-                    }
-                }
-            }
-            item {
-                val fwUpdate = fm.firmwareUpdate(state)
-                val offer = fwUpdate || (state == null && connected)
-                val f = fm.flash
-                val footer = when {
-                    f != null -> f.percent?.let { p ->
-                        val left = f.left?.let { s -> if (s >= 60) stringResource(R.string.fw_left_min, s / 60, s % 60) else stringResource(R.string.fw_left_s, s) } ?: ""
-                        stringResource(R.string.fw_sending_progress, p, left)
-                    } ?: f.step
-                    model.installing -> stringResource(R.string.fw_installing_footer)
-                    fm.flashed -> stringResource(R.string.fw_no_answer)
-                    offer -> stringResource(R.string.fw_offer)
-                    else -> null
-                }
-                Section("fmc.tools", footer = footer) {
-                    fm.check?.firmware?.let { fw ->
-                        row(fw.name, stringResource(R.string.fw_version_stub, fw.version, fw.stub), fm.firmwareNotes(state)) {
-                            when {
-                                // in the button's place, as the App Loader's; the percent and time left are in the footer
-                                f != null -> f.percent?.let { p -> LinearProgressIndicator({ p / 100f }, Modifier.width(80.dp)) }
-                                    ?: CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                                offer -> Button({ confirmFlash = true }, enabled = fm.progress == null) {
-                                    Text(if (state == null) stringResource(R.string.install) else stringResource(R.string.update))
+            item { Hero(heroContent(model, state, connected, now)) }
+            if (update != null) {
+                // what to do next first, under the headline; the steps after it
+                item {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        when (update) {
+                            is FirmwareModel.Update.Done -> PrimaryButton(stringResource(R.string.done)) { fm.dismissUpdate() }
+                            is FirmwareModel.Update.Failed -> {
+                                // Nothing X back on the link is the usual reason a connect fails: the checklist again
+                                PrimaryButton(stringResource(R.string.try_again)) {
+                                    val fw = fm.updating
+                                    if (fw != null) { if (update.at == FirmwareModel.Update.Step.Connect) preflight = fw else install(fw) }
                                 }
-                                else -> Text(if (state == null) "" else stringResource(R.string.up_to_date), color = Fmc.secondary, maxLines = 1, softWrap = false)
+                                SecondaryButton(stringResource(R.string.not_now)) { fm.dismissUpdate() }
                             }
+                            is FirmwareModel.Update.NoAnswer -> {
+                                PrimaryButton(stringResource(R.string.fw_wait_again)) { model.viewModelScope.launch { fm.waitAgain(context, model) } }
+                                SecondaryButton(stringResource(R.string.close)) { fm.dismissUpdate() }
+                            }
+                            else -> {}
                         }
-                        HorizontalDivider()
                     }
-                    fm.check?.loader?.let { loader ->
-                        row(loader.name, loader.version, fm.loaderNotes) {
-                            val p = fm.progress
+                }
+                item {
+                    Section(footer = stringResource(tip(update))) {
+                        FirmwareModel.Update.Step.entries.forEach { StepRow(it, update) }
+                    }
+                }
+            } else {
+                val fw = fm.firmware
+                if (fw != null && (fm.firmwareUpdate(state) || (state == null && connected && fw.kind != "stock"))) item {
+                    Section(footer = stringResource(R.string.fw_card_footer)) {
+                        ReleaseHeader(painterResource(R.drawable.ic_memory), fw.name, label(fw))
+                        NotesPreview(fm.firmwareNotes(fw, state)) { notes = it }
+                        PrimaryButton(stringResource(if (state == null) R.string.install else R.string.fw_update_now), enabled = fm.loaderProgress == null) { preflight = fw }
+                    }
+                }
+                val loader = fm.check?.loader
+                if (loader != null && (fm.loaderUpdate(state) || fm.loaderProgress != null || fm.loaderError != null)) item {
+                    Section(footer = stringResource(R.string.loader_card_footer)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { ReleaseHeader(painterResource(R.drawable.ic_apps), loader.name, loader.version) }
+                            val p = fm.loaderProgress
                             when {
-                                p != null -> LinearProgressIndicator({ p.toFloat() }, Modifier.width(80.dp))
+                                p != null -> CircularProgressIndicator({ p.toFloat() }, Modifier.size(28.dp), strokeWidth = 3.dp, strokeCap = StrokeCap.Round)
                                 // the model's scope: leaving the page doesn't cut an install short
                                 fm.loaderUpdate(state) -> Button({ model.viewModelScope.launch { fm.updateLoader(context, model) } },
                                     enabled = fm.check?.loaderPackage != null) {
-                                    Text(if (state?.loader == null) stringResource(R.string.install) else stringResource(R.string.update))
+                                    Text(stringResource(if (state?.loader == null) R.string.install else R.string.update), fontWeight = FontWeight.SemiBold)
                                 }
-                                else -> Text(if (state == null) "" else stringResource(R.string.up_to_date), color = Fmc.secondary, maxLines = 1, softWrap = false)
                             }
                         }
-                        HorizontalDivider()
+                        NotesPreview(fm.loaderNotes) { notes = it }
+                        fm.loaderError?.let { Problem(it) }
                     }
-                    Row(Modifier.fillMaxWidth().clickable(enabled = !fm.checking) { scope.launch { fm.refresh(model.account.token) } },
+                }
+                // the firmware to switch to, one row a line: Cinder and the like, FMC from them, and stock
+                val others = fm.otherFirmwares.filter { !(state == null && it.line == fm.line && it.kind != "stock") }
+                if (others.isNotEmpty()) item {
+                    Section(stringResource(R.string.fw_other), footer = stringResource(R.string.fw_other_footer)) {
+                        others.forEachIndexed { i, o ->
+                            if (i > 0) HorizontalDivider()
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f).clickable(enabled = o.changelog.isNotEmpty()) { notes = fm.firmwareNotes(o, state) }) {
+                                    Text(o.name, fontWeight = FontWeight.Medium)
+                                    Text(label(o), style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary)
+                                }
+                                OutlinedButton({ preflight = o }, enabled = connected && fm.loaderProgress == null) {
+                                    Text(stringResource(R.string.install), fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                Section(stringResource(R.string.on_the_watch)) {
+                    @Composable
+                    fun row(label: String, value: String, mono: Boolean = false) = Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, Modifier.weight(1f))
+                        Text(value, color = Fmc.secondary, fontFamily = if (mono) FontFamily.Monospace else null)
+                    }
+                    row(stringResource(R.string.firmware), when {
+                        model.installing -> stringResource(R.string.installing)
+                        state != null -> stringResource(R.string.fw_patched, state.stub.version)
+                        connected -> stringResource(R.string.fw_stock)
+                        else -> "—"
+                    })
+                    HorizontalDivider()
+                    val l = state?.loader
+                    row("App Loader", when { l != null -> "%08x".format(l.crc); state != null -> stringResource(R.string.not_installed); else -> "—" }, l != null)
+                    // with nothing on offer, what the installed firmware brought
+                    val installed = fm.firmware?.let { fm.firmwareNotes(it, state) }.orEmpty()
+                    if (update == null && state != null && fm.updates(state) == 0 && installed.isNotEmpty()) {
+                        HorizontalDivider()
+                        Row(Modifier.fillMaxWidth().clickable { notes = installed }) {
+                            Text(stringResource(R.string.whats_new), Modifier.weight(1f))
+                            Text("›", color = Fmc.secondary)
+                        }
+                    }
+                }
+            }
+            item {
+                val checked = fm.checked
+                Section(footer = fm.checkError ?: checked?.let {
+                    stringResource(R.string.fw_checked, android.text.format.DateUtils.getRelativeTimeSpanString(it).toString())
+                }) {
+                    Row(Modifier.fillMaxWidth().clickable(enabled = !fm.checking && update?.running != true) { scope.launch { fm.refresh(model.account.token) } },
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.check_for_updates), Modifier.weight(1f))
                         if (fm.checking) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     }
-                    fm.error?.let { Text(it, color = Fmc.danger, style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }
     }
 }
+
+private class HeroContent(val panel: Panel, val title: String, val subtitle: String?)
+
+@Composable
+private fun heroContent(model: AppModel, state: LoaderState?, connected: Boolean, now: Long): HeroContent {
+    val fm = FirmwareModel
+    val accent = MaterialTheme.colorScheme.primary
+    val dim = Color.White.copy(alpha = 0.6f)
+    val context = LocalContext.current
+    fun mb(bytes: Long) = android.text.format.Formatter.formatShortFileSize(context, bytes)
+    when (val u = fm.update) {
+        is FirmwareModel.Update.Downloading -> return HeroContent(Panel.Progress(u.fraction?.toFloat(), Icons.Default.KeyboardArrowDown),
+            stringResource(R.string.fw_hero_downloading),
+            u.bytes?.let { stringResource(R.string.fw_hero_of, mb((it * (u.fraction ?: 0.0)).toLong()), mb(it)) } ?: stringResource(R.string.fw_hero_from_fmc))
+        FirmwareModel.Update.Connecting -> return HeroContent(Panel.Spinner, stringResource(R.string.fw_hero_connecting), stringResource(R.string.fw_hero_connecting_detail))
+        is FirmwareModel.Update.Sending -> {
+            val left = u.left(now)
+            val detail = when {
+                left != null -> stringResource(R.string.fw_hero_left, u.percent ?: 0,
+                    if (left >= 60) stringResource(R.string.fw_min_s, left / 60, left % 60) else stringResource(R.string.fw_s, left))
+                u.percent != null -> "${u.percent}%"
+                else -> stringResource(R.string.fw_hero_waiting)
+            }
+            return HeroContent(Panel.Progress(u.percent?.let { it / 100f }), stringResource(R.string.fw_hero_sending), detail)
+        }
+        is FirmwareModel.Update.Restarting -> return HeroContent(Panel.Spinner, stringResource(R.string.fw_hero_installing), stringResource(R.string.fw_hero_installing_detail))
+        is FirmwareModel.Update.Done -> return HeroContent(Panel.Symbol(Icons.Default.Check, Fmc.success), stringResource(R.string.fw_hero_done),
+            if (u.stub == 0L) stringResource(R.string.fw_hero_done_stock) else stringResource(R.string.fw_hero_done_detail, u.stub))
+        is FirmwareModel.Update.NoAnswer -> return HeroContent(Panel.Symbol(Icons.Default.Warning, Fmc.warning), stringResource(R.string.fw_hero_no_answer), stringResource(R.string.fw_hero_no_answer_detail))
+        is FirmwareModel.Update.Failed -> return HeroContent(Panel.Symbol(Icons.Default.Close, Fmc.danger), stringResource(when (u.at) {
+            FirmwareModel.Update.Step.Download -> R.string.fw_hero_failed_download
+            FirmwareModel.Update.Step.Connect -> R.string.fw_hero_failed_connect
+            else -> R.string.fw_hero_failed_send
+        }), u.message)
+        null -> {}
+    }
+    if (!connected) return HeroContent(Panel.Symbol(Icons.Default.Warning, dim), stringResource(R.string.status_not_connected), stringResource(R.string.connect_to_read_watch))
+    if (fm.check == null) return if (fm.checking) HeroContent(Panel.Spinner, stringResource(R.string.fw_hero_checking), null)
+        else HeroContent(Panel.Symbol(Icons.Default.Refresh, dim), stringResource(R.string.fw_hero_check_failed), null)
+    if (state == null) return HeroContent(Panel.Symbol(Icons.Default.KeyboardArrowDown, accent), stringResource(R.string.fw_hero_stock), stringResource(R.string.fw_hero_stock_detail))
+    return when (fm.updates(state)) {
+        0 -> HeroContent(Panel.Symbol(Icons.Default.Check, Fmc.success), stringResource(R.string.up_to_date),
+            fm.firmware?.let { stringResource(R.string.fw_hero_named, it.name, state.stub.version) } ?: stringResource(R.string.fw_hero_patched, state.stub.version))
+        1 -> HeroContent(Panel.Symbol(Icons.Default.KeyboardArrowDown, accent), stringResource(R.string.fw_hero_available),
+            if (fm.firmwareUpdate(state)) fm.firmware?.let { "${it.name} ${it.version}" } else fm.check?.loader?.let { "${it.name} ${it.version}" })
+        else -> HeroContent(Panel.Symbol(Icons.Default.KeyboardArrowDown, accent), stringResource(R.string.fw_hero_two), stringResource(R.string.fw_hero_two_detail))
+    }
+}
+
+/** The top of the page: the watch with the update's state on its screen. */
+@Composable
+private fun Hero(h: HeroContent) = Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 12.dp),
+    horizontalAlignment = Alignment.CenterHorizontally) {
+    WatchFrame(96.dp) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            when (val p = h.panel) {
+                is Panel.Symbol -> Icon(p.icon, null, Modifier.size(44.dp), tint = p.color)
+                is Panel.Progress -> {
+                    val v = p.value
+                    if (v == null) CircularProgressIndicator(Modifier.size(44.dp), color = Color.White, strokeWidth = 4.dp)
+                    else {
+                        CircularProgressIndicator({ v }, Modifier.fillMaxSize().padding(9.dp), strokeWidth = 5.dp,
+                            trackColor = Color.White.copy(alpha = 0.18f), strokeCap = StrokeCap.Round, gapSize = 0.dp)
+                        p.icon?.let { Icon(it, null, Modifier.size(32.dp), tint = Color.White) }
+                            ?: Text("${(v * 100).toInt()}%", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Panel.Spinner -> CircularProgressIndicator(Modifier.size(40.dp), color = Color.White, strokeWidth = 4.dp)
+            }
+        }
+    }
+    Spacer(Modifier.height(56.dp))
+    Text(h.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    h.subtitle?.let { Text(it, Modifier.padding(top = 4.dp), color = Fmc.secondary, textAlign = TextAlign.Center) }
+}
+
+private fun tip(u: FirmwareModel.Update) = when (u) {
+    is FirmwareModel.Update.Downloading, FirmwareModel.Update.Connecting, is FirmwareModel.Update.Sending -> R.string.fw_tip_keep_open
+    is FirmwareModel.Update.Restarting -> R.string.fw_tip_restarting
+    is FirmwareModel.Update.Done -> R.string.fw_tip_done
+    is FirmwareModel.Update.NoAnswer -> R.string.fw_tip_no_answer
+    is FirmwareModel.Update.Failed -> when (u.at) {
+        FirmwareModel.Update.Step.Download -> R.string.fw_tip_failed_download
+        FirmwareModel.Update.Step.Connect -> R.string.fw_tip_failed_connect
+        else -> R.string.fw_tip_failed_send
+    }
+}
+
+/** "1.0.0.73-wp2.9 · stub 9"; stock has no stub. */
+@Composable
+private fun label(fw: FirmwareModel.Release) = if (fw.stub > 0) stringResource(R.string.fw_version_stub, fw.version, fw.stub) else fw.version
+
+/** One step of the update: done, under way, failed or still to come. */
+@Composable
+private fun StepRow(step: FirmwareModel.Update.Step, u: FirmwareModel.Update) {
+    val current = step == u.step
+    val done = step < u.step || (current && u is FirmwareModel.Update.Done)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+            @Composable
+            fun dot(color: Color, icon: ImageVector) = Box(Modifier.size(24.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(16.dp), tint = Color.White)
+            }
+            when {
+                done -> dot(Fmc.success, Icons.Default.Check)
+                !current -> Box(Modifier.size(22.dp).border(2.dp, Fmc.secondary.copy(alpha = 0.35f), CircleShape))
+                u is FirmwareModel.Update.Failed -> dot(Fmc.danger, Icons.Default.Close)
+                u is FirmwareModel.Update.NoAnswer -> dot(Fmc.warning, Icons.Default.Warning)
+                u is FirmwareModel.Update.Downloading && u.fraction != null ->
+                    CircularProgressIndicator({ u.fraction.toFloat() }, Modifier.size(22.dp), strokeWidth = 3.dp, strokeCap = StrokeCap.Round)
+                u is FirmwareModel.Update.Sending && u.percent != null ->
+                    CircularProgressIndicator({ u.percent / 100f }, Modifier.size(22.dp), strokeWidth = 3.dp, strokeCap = StrokeCap.Round)
+                else -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+        }
+        Column {
+            val (title, detail) = when (step) {
+                FirmwareModel.Update.Step.Download -> R.string.fw_step_download to R.string.fw_step_download_detail
+                FirmwareModel.Update.Step.Connect -> R.string.fw_step_connect to R.string.fw_step_connect_detail
+                FirmwareModel.Update.Step.Send -> R.string.fw_step_send to R.string.fw_step_send_detail
+                FirmwareModel.Update.Step.Restart -> R.string.fw_step_restart to R.string.fw_step_restart_detail
+            }
+            Text(stringResource(title), fontWeight = if (current) FontWeight.SemiBold else null,
+                color = if (step > u.step) Fmc.secondary else Color.Unspecified)
+            Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = Fmc.secondary)
+        }
+    }
+}
+
+@Composable
+private fun ReleaseHeader(icon: Painter, name: String, version: String) =
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Badge { Icon(icon, null, Modifier.size(22.dp)) }
+        Column {
+            Text(name, fontWeight = FontWeight.SemiBold)
+            Text(version, style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary)
+        }
+    }
+
+/** The first lines of what's new, and a way to all of it. */
+@Composable
+private fun NotesPreview(notes: List<FirmwareModel.Note>, open: (List<FirmwareModel.Note>) -> Unit) {
+    val first = notes.firstOrNull() ?: return
+    Column {
+        Text(first.notes, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.more), Modifier.padding(top = 4.dp).clickable { open(notes) },
+            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun Problem(text: String) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Icon(Icons.Default.Warning, null, Modifier.size(16.dp), tint = Fmc.danger)
+    Text(text, color = Fmc.danger, style = MaterialTheme.typography.bodySmall)
+}
+
+/**
+ * What to do before a firmware install, in place of a dialog: one thing a line, and Install. [update]: within the
+ * installed line, not a switch; [warnings]: what a switch costs.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PreflightSheet(update: Boolean, warnings: List<String>, dismiss: () -> Unit, install: () -> Unit) =
+    ModalBottomSheet(dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Text(stringResource(if (update) R.string.fw_before_title else R.string.fw_before_install_title),
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            // what a switch costs, first
+            warnings.forEach { w ->
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    IconTile(rememberVectorPainter(Icons.Default.Warning), Color(0xFFFB8C00))
+                    Text(w, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            @Composable
+            fun item(icon: Painter, color: Color, title: Int, detail: Int) = Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconTile(icon, color)
+                Column {
+                    Text(stringResource(title), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary)
+                }
+            }
+            item(rememberVectorPainter(Icons.Default.Close), Color(0xFFE53935), R.string.fw_before_nothing_x, R.string.fw_before_nothing_x_detail)
+            item(rememberVectorPainter(Icons.Default.Star), Color(0xFF43A047), R.string.fw_before_charge, R.string.fw_before_charge_detail)
+            item(painterResource(R.drawable.ic_watch), Color(0xFF1E88E5), R.string.fw_before_near, R.string.fw_before_near_detail)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PrimaryButton(stringResource(R.string.install), onClick = install)
+                SecondaryButton(stringResource(R.string.cancel), onClick = dismiss)
+            }
+        }
+    }
 
 /** A release's notes. Plain text: the notes are written to read as such. */
 @Composable
