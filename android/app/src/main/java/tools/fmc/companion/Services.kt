@@ -229,7 +229,8 @@ class PhoneServices(private val context: Context, private val grants: Grants) : 
     suspend fun weatherCardRecord(): ByteArray? = try {
         val f = currentForecast(locate = false)
         val now = ZonedDateTime.now() // one for both, or they could fall on either side of an hour
-        weatherCard(forecastRecords(f.json, f.at, now, days = 0, hours = 4), now.hour)
+        val fahrenheit = state.storage.get(WEATHER_PACKAGE, WEATHER_UNIT_KEY)?.firstOrNull() == 1.toByte() // the unit Weather shows
+        weatherCard(forecastRecords(f.json, f.at, now, days = 0, hours = 4), now.hour, fahrenheit)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (_: Exception) {
