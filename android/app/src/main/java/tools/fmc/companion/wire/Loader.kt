@@ -15,7 +15,10 @@ const val MODEL_WP3 = 2
 data class Stub(val version: Long, val abiMinor: Int?, val model: Int = MODEL_WP2)
 
 /** `apps`: slot → app. */
-data class LoaderState(val stub: Stub, val loader: PackageHeader?, val apps: Map<Int, PackageHeader>)
+data class LoaderState(val stub: Stub, val loader: PackageHeader?, val apps: Map<Int, PackageHeader>) {
+    /** How many app slots this stub has. */
+    val slots get() = appSlots(stub.version)
+}
 
 /** `status ‖ version:u32le ‖ abi_minor [‖ model]`; an older stub reads 0xFE as a bad slot (`01`). */
 fun parseStubReply(r: ByteArray): Stub? {

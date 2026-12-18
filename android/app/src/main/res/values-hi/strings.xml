@@ -113,8 +113,8 @@
 
     <string name="nearby_warning">पास में Bluetooth स्कैनर वाला कोई भी व्यक्ति घड़ी को जाने वाला डेटा पढ़ सकता है, लोकेशन भी (लगभग 10 km तक राउंड की हुई)।</string>
     <string name="not_on_watch">घड़ी पर नहीं है</string>
-    <string name="app_version_update">वर्शन %1$s → %2$s · स्लॉट %3$d</string>
-    <string name="app_version">वर्शन %1$s · स्लॉट %2$d</string>
+    <string name="app_version_update">वर्शन %1$s → %2$s</string>
+    <string name="app_version">वर्शन %1$s</string>
     <string name="order_loader_missing">क्रम भेजने के लिए fmc.tools से App Loader लोड नहीं हो सका। फिर से कोशिश करने के लिए नीचे खींचें।</string>
     <string name="order_busy">घड़ी पर ऐप्स मेन्यू या कोई ऐप खुला है। जब आप वॉच फ़ेस पर लौटकर रीफ़्रेश करेंगे, तब क्रम भेजा जाएगा।</string>
     <string name="order_old_loader">fmc.tools पर App Loader ऐप क्रम से पुराना है। फ़िलहाल क्रम इसी फ़ोन पर रहेगा।</string>
@@ -122,7 +122,6 @@
     <string name="done">हो गया</string>
     <string name="edit">बदलें</string>
     <string name="fmc_store">FMC स्टोर</string>
-    <string name="connect_to_install_apps">ऐप इंस्टॉल करने के लिए घड़ी टैब पर कनेक्ट करें।</string>
     <string name="order_footer">घड़ी पर ऐप्स मेन्यू का क्रम तय करें। हो गया दबाने पर यह App Loader (लगभग 54 KB) के अंदर घड़ी पर जाता है।</string>
     <string name="move_up">%1$s को ऊपर ले जाएँ</string>
     <string name="move_down">%1$s को नीचे ले जाएँ</string>
@@ -131,8 +130,6 @@
     <string name="sending_order">क्रम घड़ी पर भेजा जा रहा है…</string>
     <string name="no_apps">कोई ऐप नहीं</string>
     <string name="store_load_failed">FMC स्टोर लोड नहीं हो सका।</string>
-    <string name="connect_to_see_apps">घड़ी के ऐप देखने के लिए घड़ी टैब पर कनेक्ट करें।</string>
-    <string name="connect_to_install">इंस्टॉल करने के लिए घड़ी टैब पर कनेक्ट करें।</string>
     <string name="description">विवरण</string>
     <string name="information">जानकारी</string>
     <string name="app_developer">डेवलपर</string>
@@ -140,7 +137,6 @@
     <string name="slot_value">%1$s · स्लॉट %2$d</string>
     <string name="loader_abi">Loader ABI</string>
     <string name="source_code">सोर्स कोड</string>
-    <string name="version_out">वर्शन %1$s आ गया है</string>
     <string name="view_in_store">स्टोर में देखें</string>
     <string name="delete_app_footer">%1$s और उसका डेटा घड़ी से हटाता है, और उसकी अनुमतियाँ भूल जाता है।</string>
     <string name="delete_from_watch">घड़ी से हटाएँ</string>
@@ -170,9 +166,7 @@
     <string name="app_busy">घड़ी पर %1$s या ऐप्स मेन्यू खुला है। वॉच फ़ेस पर लौटें, फिर से कोशिश करें।</string>
     <string name="install_from_file">फ़ाइल से इंस्टॉल करें</string>
     <string name="not_a_package">यह फ़ाइल घड़ी के ऐप का पैकेज (.wp2app) नहीं है।</string>
-    <string name="app_install_failed">%1$s इंस्टॉल नहीं हो सका: %2$s</string>
     <string name="app_running">%1$s घड़ी पर चल रहा है। अगर यह वॉच फ़ेस के बगल का पेज है, तो पहले पेज हटाएँ: घड़ी पर ऐप्स में %1$s को दबाकर रखें → पेज हटाएँ। नहीं तो वॉच फ़ेस पर लौटें। फिर से कोशिश करें।</string>
-    <string name="app_delete_failed">%1$s हटाया नहीं जा सका: %2$s</string>
     <string name="delete_app_title">%1$s को घड़ी से हटाएँ?</string>
     <string name="delete_app_text">घड़ी पर इसका डेटा भी हट जाएगा।</string>
     <string name="get">पाएँ</string>
@@ -366,4 +360,34 @@
     <string name="fw_before_install_title">इंस्टॉल करने से पहले</string>
     <string name="fw_hero_done_stock">घड़ी पर अब स्टॉक फ़र्मवेयर है।</string>
     <string name="fw_hero_named">%1$s · stub %2$d</string>
+    <string name="tab_store">स्टोर</string>
+    <string name="search_store">स्टोर में खोजें</string>
+    <string name="search_apps">खोजें</string>
+    <string name="no_results">“%1$s” से कोई ऐप मेल नहीं खाता।</string>
+    <string name="apps_connecting">घड़ी से कनेक्ट हो रहा है</string>
+    <string name="apps_none_yet">अभी कोई ऐप नहीं</string>
+    <string name="apps_find_in_store">स्टोर में कोई ढूँढें।</string>
+    <string name="apps_connect_detail">घड़ी के ऐप देखने और नए इंस्टॉल करने के लिए कनेक्ट करें।</string>
+    <string name="apps_slots_free">%2$d में से %1$d स्लॉट खाली</string>
+    <string name="apps_slots_full">सभी %1$d स्लॉट भरे हैं। जगह के लिए कोई ऐप हटाएँ।</string>
+    <string name="update_all">सभी अपडेट करें (%1$d)</string>
+    <string name="open_firmware">फ़र्मवेयर खोलें</string>
+    <string name="allow">अनुमति दें</string>
+    <string name="dont_allow">अनुमति न दें</string>
+    <string name="requests_footer">इसे बाद में ऐप के पेज पर बदलें।</string>
+    <string name="slot">स्लॉट</string>
+    <string name="couldnt_install_app">%1$s इंस्टॉल नहीं हो सका</string>
+    <string name="couldnt_delete_app">%1$s हटाया नहीं जा सका</string>
+    <string name="not_a_watch_app">यह घड़ी का ऐप नहीं है</string>
+    <string name="apps_need_patched_install">ऐप्स के लिए घड़ी पर पैच्ड फ़र्मवेयर चाहिए। पहले इसे फ़र्मवेयर पेज पर इंस्टॉल करें।</string>
+    <string name="connect_failed_install">घड़ी से कनेक्ट नहीं हो सका। उसे फ़ोन के पास रखें, फिर दोबारा कोशिश करें।</string>
+    <string name="delete_to_make_room">कोई ऐसा ऐप हटाएँ जो आप इस्तेमाल नहीं करते, फिर दोबारा कोशिश करें।</string>
+    <plurals name="apps_on_watch">
+        <item quantity="one">घड़ी पर %1$d ऐप</item>
+        <item quantity="other">घड़ी पर %1$d ऐप</item>
+    </plurals>
+    <plurals name="apps_updates">
+        <item quantity="one">%1$d अपडेट उपलब्ध</item>
+        <item quantity="other">%1$d अपडेट उपलब्ध</item>
+    </plurals>
 </resources>

@@ -113,8 +113,8 @@
 
     <string name="nearby_warning">Любой рядом с Bluetooth-сканером может прочитать, что уходит на часы, включая геолокацию (с точностью около 10 км).</string>
     <string name="not_on_watch">Нет на часах</string>
-    <string name="app_version_update">Версия %1$s → %2$s · слот %3$d</string>
-    <string name="app_version">Версия %1$s · слот %2$d</string>
+    <string name="app_version_update">Версия %1$s → %2$s</string>
+    <string name="app_version">Версия %1$s</string>
     <string name="order_loader_missing">Не удалось загрузить App Loader с fmc.tools, чтобы отправить порядок. Потяните вниз, чтобы попробовать снова.</string>
     <string name="order_busy">На часах открыто меню приложений или приложение. Порядок отправится, когда вы вернётесь на циферблат и обновите список.</string>
     <string name="order_old_loader">App Loader на fmc.tools старее, чем порядок приложений. Пока порядок остаётся на этом телефоне.</string>
@@ -122,7 +122,6 @@
     <string name="done">Готово</string>
     <string name="edit">Изменить</string>
     <string name="fmc_store">Магазин FMC</string>
-    <string name="connect_to_install_apps">Подключитесь на вкладке «Часы», чтобы устанавливать приложения.</string>
     <string name="order_footer">Порядок меню приложений на часах. Он уйдёт на часы вместе с App Loader (около 54 КБ), когда вы нажмёте «Готово».</string>
     <string name="move_up">Переместить %1$s выше</string>
     <string name="move_down">Переместить %1$s ниже</string>
@@ -131,8 +130,6 @@
     <string name="sending_order">Отправляем порядок на часы…</string>
     <string name="no_apps">Нет приложений</string>
     <string name="store_load_failed">Не удалось загрузить магазин FMC.</string>
-    <string name="connect_to_see_apps">Подключитесь на вкладке «Часы», чтобы увидеть приложения на часах.</string>
-    <string name="connect_to_install">Подключитесь на вкладке «Часы», чтобы установить.</string>
     <string name="description">Описание</string>
     <string name="information">Информация</string>
     <string name="app_developer">Разработчик</string>
@@ -140,7 +137,6 @@
     <string name="slot_value">%1$s · слот %2$d</string>
     <string name="loader_abi">ABI загрузчика</string>
     <string name="source_code">Исходный код</string>
-    <string name="version_out">Вышла версия %1$s</string>
     <string name="view_in_store">Открыть в магазине</string>
     <string name="delete_app_footer">Удаляет %1$s и его данные с часов и сбрасывает его разрешения.</string>
     <string name="delete_from_watch">Удалить с часов</string>
@@ -170,9 +166,7 @@
     <string name="app_busy">На часах открыто %1$s или меню приложений. Вернитесь на циферблат и попробуйте снова.</string>
     <string name="install_from_file">Установить из файла</string>
     <string name="not_a_package">Этот файл не пакет приложения для часов (.wp2app).</string>
-    <string name="app_install_failed">Не удалось установить %1$s: %2$s</string>
     <string name="app_running">%1$s сейчас запущено на часах. Если это страница рядом с циферблатом, сначала уберите её: на часах долго нажмите %1$s в «Приложениях» → «Убрать страницу». Иначе вернитесь на циферблат. Затем попробуйте снова.</string>
-    <string name="app_delete_failed">Не удалось удалить %1$s: %2$s</string>
     <string name="delete_app_title">Удалить %1$s с часов?</string>
     <string name="delete_app_text">Его данные на часах тоже удалятся.</string>
     <string name="get">Получить</string>
@@ -376,4 +370,38 @@
     <string name="fw_before_install_title">Перед установкой</string>
     <string name="fw_hero_done_stock">Теперь на часах стоковая прошивка.</string>
     <string name="fw_hero_named">%1$s · stub %2$d</string>
+    <string name="tab_store">Магазин</string>
+    <string name="search_store">Поиск в магазине</string>
+    <string name="search_apps">Поиск</string>
+    <string name="no_results">Нет приложений по запросу «%1$s».</string>
+    <string name="apps_connecting">Подключение к часам</string>
+    <string name="apps_none_yet">Пока нет приложений</string>
+    <string name="apps_find_in_store">Найдите что-нибудь в магазине.</string>
+    <string name="apps_connect_detail">Подключитесь, чтобы увидеть приложения на часах и установить новые.</string>
+    <string name="apps_slots_free">Свободно слотов: %1$d из %2$d</string>
+    <string name="apps_slots_full">Все %1$d слотов заняты. Удалите приложение, чтобы освободить место.</string>
+    <string name="update_all">Обновить все (%1$d)</string>
+    <string name="open_firmware">Открыть прошивку</string>
+    <string name="allow">Разрешить</string>
+    <string name="dont_allow">Запретить</string>
+    <string name="requests_footer">Это можно изменить позже на странице приложения.</string>
+    <string name="slot">Слот</string>
+    <string name="couldnt_install_app">Не удалось установить %1$s</string>
+    <string name="couldnt_delete_app">Не удалось удалить %1$s</string>
+    <string name="not_a_watch_app">Это не приложение для часов</string>
+    <string name="apps_need_patched_install">Приложениям нужна пропатченная прошивка на часах. Сначала установите её на странице «Прошивка».</string>
+    <string name="connect_failed_install">Не удалось подключиться к часам. Держите их рядом с телефоном и попробуйте снова.</string>
+    <string name="delete_to_make_room">Удалите ненужное приложение и попробуйте снова.</string>
+    <plurals name="apps_on_watch">
+        <item quantity="one">%1$d приложение на часах</item>
+        <item quantity="few">%1$d приложения на часах</item>
+        <item quantity="many">%1$d приложений на часах</item>
+        <item quantity="other">%1$d приложения на часах</item>
+    </plurals>
+    <plurals name="apps_updates">
+        <item quantity="one">Доступно %1$d обновление</item>
+        <item quantity="few">Доступно %1$d обновления</item>
+        <item quantity="many">Доступно %1$d обновлений</item>
+        <item quantity="other">Доступно %1$d обновления</item>
+    </plurals>
 </resources>

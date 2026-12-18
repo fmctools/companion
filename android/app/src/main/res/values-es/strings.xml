@@ -113,8 +113,8 @@
 
     <string name="nearby_warning">Cualquiera cerca con un escáner Bluetooth podría leer lo que va al reloj, incluida la ubicación (redondeada a unos 10 km).</string>
     <string name="not_on_watch">No está en el reloj</string>
-    <string name="app_version_update">Versión %1$s → %2$s · ranura %3$d</string>
-    <string name="app_version">Versión %1$s · ranura %2$d</string>
+    <string name="app_version_update">Versión %1$s → %2$s</string>
+    <string name="app_version">Versión %1$s</string>
     <string name="order_loader_missing">No se pudo cargar el App Loader de fmc.tools para enviar el orden. Desliza hacia abajo para reintentar.</string>
     <string name="order_busy">El menú de apps o una app está abierta en el reloj. El orden se enviará cuando vuelvas a la esfera y actualices.</string>
     <string name="order_old_loader">El App Loader de fmc.tools es anterior al orden de apps. Por ahora el orden se queda en este teléfono.</string>
@@ -122,7 +122,6 @@
     <string name="done">Listo</string>
     <string name="edit">Editar</string>
     <string name="fmc_store">Tienda FMC</string>
-    <string name="connect_to_install_apps">Conéctate en la pestaña Reloj para instalar apps.</string>
     <string name="order_footer">Ordena el menú de apps del reloj. El orden va al reloj dentro del App Loader (unos 54 KB) al tocar Listo.</string>
     <string name="move_up">Subir %1$s</string>
     <string name="move_down">Bajar %1$s</string>
@@ -131,8 +130,6 @@
     <string name="sending_order">Enviando el orden al reloj…</string>
     <string name="no_apps">No hay apps</string>
     <string name="store_load_failed">No se pudo cargar la tienda FMC.</string>
-    <string name="connect_to_see_apps">Conéctate en la pestaña Reloj para ver las apps del reloj.</string>
-    <string name="connect_to_install">Conéctate en la pestaña Reloj para instalar.</string>
     <string name="description">Descripción</string>
     <string name="information">Información</string>
     <string name="app_developer">Desarrollador</string>
@@ -140,7 +137,6 @@
     <string name="slot_value">%1$s · ranura %2$d</string>
     <string name="loader_abi">ABI del Loader</string>
     <string name="source_code">Código fuente</string>
-    <string name="version_out">Ya está la versión %1$s</string>
     <string name="view_in_store">Ver en la tienda</string>
     <string name="delete_app_footer">Elimina %1$s y sus datos del reloj, y olvida sus permisos.</string>
     <string name="delete_from_watch">Eliminar del reloj</string>
@@ -170,9 +166,7 @@
     <string name="app_busy">%1$s o el menú de apps está abierto en el reloj. Vuelve a la esfera e inténtalo de nuevo.</string>
     <string name="install_from_file">Instalar desde archivo</string>
     <string name="not_a_package">Ese archivo no es un paquete de app para el reloj (.wp2app).</string>
-    <string name="app_install_failed">No se pudo instalar %1$s: %2$s</string>
     <string name="app_running">%1$s se está ejecutando en el reloj. Si es una página junto a la esfera, quítala primero: en el reloj, mantén pulsada %1$s en Apps → Quitar página. Si no, vuelve a la esfera. Luego inténtalo de nuevo.</string>
-    <string name="app_delete_failed">No se pudo eliminar %1$s: %2$s</string>
     <string name="delete_app_title">¿Eliminar %1$s del reloj?</string>
     <string name="delete_app_text">Sus datos en el reloj también se borran.</string>
     <string name="get">Obtener</string>
@@ -370,4 +364,36 @@
     <string name="fw_before_install_title">Antes de instalar</string>
     <string name="fw_hero_done_stock">El reloj ya tiene el firmware original.</string>
     <string name="fw_hero_named">%1$s · stub %2$d</string>
+    <string name="tab_store">Tienda</string>
+    <string name="search_store">Buscar en la tienda</string>
+    <string name="search_apps">Buscar</string>
+    <string name="no_results">Ninguna app coincide con «%1$s».</string>
+    <string name="apps_connecting">Conectando con el reloj</string>
+    <string name="apps_none_yet">Aún no hay apps</string>
+    <string name="apps_find_in_store">Busca una en la tienda.</string>
+    <string name="apps_connect_detail">Conéctate para ver las apps del reloj e instalar otras.</string>
+    <string name="apps_slots_free">%1$d de %2$d ranuras libres</string>
+    <string name="apps_slots_full">Las %1$d ranuras están ocupadas. Elimina una app para hacer sitio.</string>
+    <string name="update_all">Actualizar todo (%1$d)</string>
+    <string name="open_firmware">Abrir firmware</string>
+    <string name="allow">Permitir</string>
+    <string name="dont_allow">No permitir</string>
+    <string name="requests_footer">Puedes cambiarlo luego en la página de la app.</string>
+    <string name="slot">Ranura</string>
+    <string name="couldnt_install_app">No se pudo instalar %1$s</string>
+    <string name="couldnt_delete_app">No se pudo eliminar %1$s</string>
+    <string name="not_a_watch_app">No es una app del reloj</string>
+    <string name="apps_need_patched_install">Las apps necesitan el firmware parcheado en el reloj. Instálalo primero en la página Firmware.</string>
+    <string name="connect_failed_install">No se pudo conectar con el reloj. Tenlo junto al teléfono e inténtalo de nuevo.</string>
+    <string name="delete_to_make_room">Elimina una app que no uses e inténtalo de nuevo.</string>
+    <plurals name="apps_on_watch">
+        <item quantity="one">%1$d app en el reloj</item>
+        <item quantity="many">%1$d apps en el reloj</item>
+        <item quantity="other">%1$d apps en el reloj</item>
+    </plurals>
+    <plurals name="apps_updates">
+        <item quantity="one">%1$d actualización disponible</item>
+        <item quantity="many">%1$d actualizaciones disponibles</item>
+        <item quantity="other">%1$d actualizaciones disponibles</item>
+    </plurals>
 </resources>
