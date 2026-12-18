@@ -121,8 +121,8 @@
     <!-- Apps -->
     <string name="nearby_warning">Anyone nearby with a Bluetooth scanner could read what goes to the watch, location included (rounded to about 10 km).</string>
     <string name="not_on_watch">Not on the watch</string>
-    <string name="app_version_update">Version %1$s → %2$s · slot %3$d</string>
-    <string name="app_version">Version %1$s · slot %2$d</string>
+    <string name="app_version_update">Version %1$s → %2$s</string>
+    <string name="app_version">Version %1$s</string>
     <string name="order_loader_missing">Couldn\'t load the App Loader from fmc.tools to send the order. Pull to refresh to try again.</string>
     <string name="order_busy">The Apps menu or an app is open on the watch. The order goes when you\'re back on the watch face and refresh.</string>
     <string name="order_old_loader">The App Loader on fmc.tools is older than the app order. The order stays on this phone for now.</string>
@@ -130,7 +130,6 @@
     <string name="done">Done</string>
     <string name="edit">Edit</string>
     <string name="fmc_store">FMC store</string>
-    <string name="connect_to_install_apps">Connect on the Watch tab to install apps.</string>
     <string name="order_footer">Set the order of the Apps menu on the watch. It goes to the watch inside the App Loader (about 54 KB) when you tap Done.</string>
     <string name="move_up">Move %1$s up</string>
     <string name="move_down">Move %1$s down</string>
@@ -139,8 +138,6 @@
     <string name="sending_order">Sending the order to the watch…</string>
     <string name="no_apps">No apps</string>
     <string name="store_load_failed">Couldn\'t load the FMC store.</string>
-    <string name="connect_to_see_apps">Connect on the Watch tab to see the apps on the watch.</string>
-    <string name="connect_to_install">Connect on the Watch tab to install.</string>
     <string name="description">Description</string>
     <string name="information">Information</string>
     <string name="app_developer">Developer</string>
@@ -148,7 +145,6 @@
     <string name="slot_value">%1$s · slot %2$d</string>
     <string name="loader_abi">Loader ABI</string>
     <string name="source_code">Source code</string>
-    <string name="version_out">Version %1$s is out</string>
     <string name="view_in_store">View in the Store</string>
     <string name="delete_app_footer">Removes %1$s and its data from the watch, and forgets its permissions.</string>
     <string name="delete_from_watch">Delete from the Watch</string>
@@ -178,9 +174,7 @@
     <string name="app_busy">%1$s or the Apps menu is open on the watch. Go back to the watch face, then try again.</string>
     <string name="install_from_file">Install from file</string>
     <string name="not_a_package">That file isn\'t a watch app package (.wp2app).</string>
-    <string name="app_install_failed">Couldn\'t install %1$s: %2$s</string>
     <string name="app_running">%1$s is running on the watch. If it is a page next to the watch face, remove the page first: on the watch, long press %1$s in Apps → Remove page. Else go back to the watch face. Then try again.</string>
-    <string name="app_delete_failed">Couldn\'t delete %1$s: %2$s</string>
     <string name="delete_app_title">Delete %1$s from the watch?</string>
     <string name="delete_app_text">Its data on the watch goes too.</string>
     <string name="get">Get</string>
@@ -378,4 +372,34 @@
     <string name="fw_before_install_title">Before you install</string>
     <string name="fw_hero_done_stock">The watch runs stock firmware now.</string>
     <string name="fw_hero_named">%1$s · stub %2$d</string>
+    <string name="tab_store">Store</string>
+    <string name="search_store">Search the Store</string>
+    <string name="search_apps">Search</string>
+    <string name="no_results">No apps match “%1$s”.</string>
+    <string name="apps_connecting">Connecting to the watch</string>
+    <string name="apps_none_yet">No apps yet</string>
+    <string name="apps_find_in_store">Find one in the Store.</string>
+    <string name="apps_connect_detail">Connect to see the apps on the watch and install new ones.</string>
+    <string name="apps_slots_free">%1$d of %2$d slots free</string>
+    <string name="apps_slots_full">All %1$d slots are taken. Delete an app to make room.</string>
+    <string name="update_all">Update All (%1$d)</string>
+    <string name="open_firmware">Open Firmware</string>
+    <string name="allow">Allow</string>
+    <string name="dont_allow">Don’t Allow</string>
+    <string name="requests_footer">Change it later on the app’s page.</string>
+    <string name="slot">Slot</string>
+    <string name="couldnt_install_app">Couldn’t install %1$s</string>
+    <string name="couldnt_delete_app">Couldn’t delete %1$s</string>
+    <string name="not_a_watch_app">Not a watch app</string>
+    <string name="apps_need_patched_install">Apps need the patched firmware on the watch. Install it on the Firmware page first.</string>
+    <string name="connect_failed_install">Couldn’t connect to the watch. Keep it next to the phone, then try again.</string>
+    <string name="delete_to_make_room">Delete an app you don’t use, then try again.</string>
+    <plurals name="apps_on_watch">
+        <item quantity="one">%1$d app on the watch</item>
+        <item quantity="other">%1$d apps on the watch</item>
+    </plurals>
+    <plurals name="apps_updates">
+        <item quantity="one">%1$d update available</item>
+        <item quantity="other">%1$d updates available</item>
+    </plurals>
 </resources>

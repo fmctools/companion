@@ -39,6 +39,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Email
 import tools.fmc.companion.wire.setOrder
@@ -81,6 +89,7 @@ import java.net.URLEncoder
 import org.json.JSONObject
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.PackageHeader
+import tools.fmc.companion.wire.Stub
 import tools.fmc.companion.wire.packageDevices
 import tools.fmc.companion.wire.parseHeader
 import kotlinx.coroutines.async
@@ -100,8 +109,9 @@ class WatchApp(val name: String, val header: PackageHeader? = null, val slot: In
     val title get() = StoreApps.listing(name)?.name ?: name
     val detail get() = when {
         header == null || slot == null -> str(R.string.not_on_watch)
-        update != null -> str(R.string.app_version_update, versionText(header.version), versionText(update!!.version), slot)
-        else -> str(R.string.app_version, versionText(header.version), slot)
+        // the slot is on the app's page: in a row it is noise
+        update != null -> str(R.string.app_version_update, versionText(header.version), versionText(update!!.version))
+        else -> str(R.string.app_version, versionText(header.version))
     }
     /** The store's build when it's newer than the one on the watch. */
     val update get() = header?.let { h -> StoreApps.latest(name)?.takeIf { it.version > h.version } }
@@ -315,7 +325,7 @@ object AppOrder {
 }
 
 @Composable
-fun AppsScreen(model: AppModel, open: (String) -> Unit) {
+fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Unit) {
     val context = LocalContext.current
     val grants = liveGrants()
     LaunchedEffect(Unit) { StoreApps.load() }
@@ -326,20 +336,29 @@ fun AppsScreen(model: AppModel, open: (String) -> Unit) {
             .all { androidx.core.content.ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
         if (bt && model.phase == Phase.Idle) model.check()
     }
-    var showAll by remember { mutableStateOf(false) }
+    var showAll by remember { mutableStateOf(AppsDemo.store) }
     var editing by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var deleting by remember { mutableStateOf<WatchApp?>(null) }
     var order by remember { mutableStateOf(AppOrder.of(context)) }
     val scope = rememberCoroutineScope()
+    val askOs = rememberAskOs()
+    val connect = withBluetooth { model.check() }
     // Installed is the watch's list: nothing until it is read, not the apps that only asked for something
     val loader = model.listedLoader
-    val apps = if (showAll) WatchApp.store(loader, grants) else if (loader == null) emptyList() else WatchApp.all(loader, grants).filter { it.slot != null }
+    val all = if (showAll) WatchApp.store(loader, grants) else if (loader == null) emptyList() else WatchApp.all(loader, grants).filter { it.slot != null }
+    val apps = if (query.isBlank()) all else all.filter { a ->
+        val l = StoreApps.listing(a.name)
+        listOf(a.title, a.name, l?.summary.orEmpty(), l?.author.orEmpty()).any { it.contains(query.trim(), ignoreCase = true) }
+    }
     // first load: placeholder rows; a refresh keeps the rows it has
-    val loading = apps.isEmpty() && if (showAll) !StoreApps.loaded else model.isChecking
+    val loading = all.isEmpty() && if (showAll) !StoreApps.loaded else model.isChecking
     val on = AppOrder.sorted(apps.filter { it.slot != null }, order)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { scope.launch { AppUpdates.installFile(context, model, it) } }
     }
-    InstallErrorDialog()
+    InstallErrorDialog(model)
+    deleting?.let { app -> DeleteDialog(app, { deleting = null }) { app.slot?.let { scope.launch { AppUpdates.remove(context, model, app.name, it) } } } }
     Column {
         Bar(stringResource(R.string.apps)) {
             // a .wp2app from the phone's files, for app developers: no store, no computer link to the watch
@@ -349,7 +368,7 @@ fun AppsScreen(model: AppModel, open: (String) -> Unit) {
             else if (!showAll && !editing && model.loader != null) IconButton({ pick.launch(arrayOf("*/*")) }) {
                 Icon(Icons.Default.Add, stringResource(R.string.install_from_file))
             }
-            if (!showAll && on.isNotEmpty()) TextButton({
+            if (!showAll && all.size > 1) TextButton({
                 if (editing) scope.launch { AppOrder.send(context, model) }
                 editing = !editing
             }) { Text(if (editing) stringResource(R.string.done) else stringResource(R.string.edit)) }
@@ -357,25 +376,50 @@ fun AppsScreen(model: AppModel, open: (String) -> Unit) {
         LazyColumn {
             item {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    listOf(stringResource(R.string.installed), stringResource(R.string.shelf_all)).forEachIndexed { i, label ->
+                    listOf(stringResource(R.string.installed), stringResource(R.string.tab_store)).forEachIndexed { i, label ->
                         SegmentedButton(showAll == (i == 1), { showAll = i == 1; editing = false },
                             SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
                     }
                 }
             }
-            fun group(title: String, list: List<WatchApp>, footer: String? = null) = item(title) {
+            if (!editing && (showAll || all.size > 3)) item {
+                androidx.compose.material3.OutlinedTextField(query, { query = it },
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), singleLine = true,
+                    placeholder = { Text(stringResource(if (showAll) R.string.search_store else R.string.search_apps)) },
+                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    trailingIcon = if (query.isEmpty()) null else {{ IconButton({ query = "" }) { Icon(Icons.Default.Clear, stringResource(R.string.cancel)) } }},
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50))
+            }
+            if (!showAll && !editing && query.isBlank()) item { AppsHero(model, loader, all, firmware, connect) }
+            // what the apps asked for and nobody answered yet: Allow / Don't Allow right here
+            val asks = grants.pending()
+            if (!showAll && !editing && asks.isNotEmpty()) item("asks") {
+                Section(stringResource(R.string.waiting_answer), stringResource(R.string.requests_footer)) {
+                    asks.forEachIndexed { i, (pkg, cap) ->
+                        if (i > 0) HorizontalDivider()
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AppIcon(pkg)
+                            Text(askTitle(context, StoreApps.listing(pkg)?.name ?: pkg, cap, false), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                            androidx.compose.material3.OutlinedButton({ grants.set(pkg, cap, false) }) { Text(stringResource(R.string.dont_allow)) }
+                            androidx.compose.material3.Button({ grants.set(pkg, cap, true); askOs(cap) }) { Text(stringResource(R.string.allow)) }
+                        }
+                    }
+                }
+            }
+            fun group(title: String?, list: List<WatchApp>, footer: String? = null) = item(title ?: "store") {
                 Section(title, footer) {
                     list.forEachIndexed { i, app ->
                         if (i > 0) HorizontalDivider()
-                        NavRow(app.title, app.detail, grants.pendingCount(app.name), { open(if (showAll) "store:${app.name}" else app.name) },
-                            trailing = if (app.update != null || (app.slot == null && StoreApps.listing(app.name)?.pkg != null)) {{ GetButton(model, app) }}
-                                else if (showAll && app.slot != null) {{ Text(stringResource(R.string.installed), color = Fmc.secondary, fontWeight = FontWeight.SemiBold,
-                                    style = MaterialTheme.typography.bodySmall) }} else null) { AppIcon(app.name) }
+                        if (showAll) StoreRow(model, app) { open("store:${app.name}") }
+                        else NavRow(app.title, app.detail, grants.pendingCount(app.name), { open(app.name) },
+                            trailing = if (app.update != null) {{ GetButton(model, app) }} else null) { AppIcon(app.name) }
                     }
                 }
             }
             val (updates, current) = on.partition { it.update != null }
-            if (showAll) { if (apps.isNotEmpty()) group(str(R.string.fmc_store), apps, if (model.listedLoader == null) str(R.string.connect_to_install_apps) else null) }
+            if (showAll) { if (apps.isNotEmpty()) group(null, apps, str(R.string.fmc_store)) }
             else {
                 // one list while editing: the order is of every app on the watch
                 if (editing) item("order") {
@@ -390,6 +434,9 @@ fun AppsScreen(model: AppModel, open: (String) -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 AppIcon(app.name)
                                 Text(app.title, Modifier.weight(1f))
+                                IconButton({ deleting = app }) {
+                                    Icon(Icons.Default.Delete, stringResource(R.string.delete), tint = Fmc.danger)
+                                }
                                 IconButton({ move(i - 1) }, enabled = i > 0) {
                                     Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.move_up, app.title))
                                 }
@@ -418,14 +465,120 @@ fun AppsScreen(model: AppModel, open: (String) -> Unit) {
                         }
                     }
                 }
-            } else if (apps.isEmpty()) item {
+            } else if (apps.isEmpty() && (showAll || query.isNotBlank())) item {
                 Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.no_apps), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(if (showAll) stringResource(R.string.store_load_failed) else stringResource(R.string.connect_to_see_apps),
+                    Text(if (query.isNotBlank()) stringResource(R.string.no_results, query.trim()) else stringResource(R.string.store_load_failed),
                         color = Fmc.secondary, textAlign = TextAlign.Center)
                 }
             }
+        }
+    }
+}
+
+/** The top of Installed, as on the Firmware page: the watch with its apps on the screen, the slots, what to do next. */
+@Composable
+private fun AppsHero(model: AppModel, loader: LoaderState?, apps: List<WatchApp>, firmware: () -> Unit, connect: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val stock = model.phase is Phase.Checked && loader == null
+    val checking = model.isChecking && loader == null
+    val updates = apps.filter { it.update != null }
+    val title = when {
+        checking -> stringResource(R.string.apps_connecting)
+        stock -> stringResource(R.string.fw_hero_stock)
+        loader == null -> stringResource(R.string.status_not_connected)
+        apps.isEmpty() -> stringResource(R.string.apps_none_yet)
+        updates.isNotEmpty() -> pluralStringResource(R.plurals.apps_updates, updates.size, updates.size)
+        else -> pluralStringResource(R.plurals.apps_on_watch, apps.size, apps.size)
+    }
+    val free = loader?.let { it.slots - it.apps.size }
+    val subtitle = when {
+        checking -> null
+        stock -> stringResource(R.string.fw_hero_stock_detail)
+        model.phase is Phase.Failed && loader == null -> (model.phase as Phase.Failed).message
+        loader == null -> stringResource(R.string.apps_connect_detail)
+        apps.isEmpty() -> stringResource(R.string.apps_find_in_store)
+        free == 0 -> stringResource(R.string.apps_slots_full, loader.slots)
+        else -> stringResource(R.string.apps_slots_free, free!!, loader.slots)
+    }
+    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 64.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        WatchFrame(96.dp) {
+            Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                when {
+                    checking -> CircularProgressIndicator(Modifier.size(40.dp), color = Color.White, strokeWidth = 4.dp)
+                    loader != null && apps.isNotEmpty() -> {
+                        // the Apps menu: 2-3-2 rows fill the round screen
+                        val icons = AppOrder.sorted(apps, AppOrder.names).take(7).map { it.name }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            listOf(0 until 2, 2 until 5, 5 until 7).map { r -> r.filter { it < icons.size } }.filter { it.isNotEmpty() }.forEach { r ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { r.forEach { AppIcon(icons[it], 22.dp) } }
+                            }
+                        }
+                    }
+                    stock -> Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(44.dp), tint = Color(0xFFFFC700))
+                    else -> Icon(if (loader != null) Icons.Default.Add else Icons.Default.Close, null, Modifier.size(40.dp),
+                        tint = Color.White.copy(alpha = 0.6f))
+                }
+            }
+        }
+        Spacer(Modifier.height(48.dp))
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        subtitle?.let { Text(it, Modifier.padding(top = 4.dp), color = Fmc.secondary, textAlign = TextAlign.Center) }
+        loader?.let { l ->
+            // one tick a slot: taken in the accent, free ones faint
+            Row(Modifier.widthIn(max = 260.dp).fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(l.slots) { i ->
+                    Box(Modifier.weight(1f).height(6.dp).clip(CircleShape)
+                        .background(if (i < l.apps.size) MaterialTheme.colorScheme.primary else Fmc.secondary.copy(alpha = 0.2f)))
+                }
+            }
+        }
+        Box(Modifier.padding(top = 16.dp)) {
+            when {
+                stock -> PrimaryButton(stringResource(R.string.open_firmware), onClick = firmware)
+                loader == null && !checking -> PrimaryButton(stringResource(R.string.connect), onClick = connect)
+                updates.size > 1 -> PrimaryButton(stringResource(R.string.update_all, updates.size),
+                    enabled = AppUpdates.queued.isEmpty() && AppUpdates.progress.isEmpty()) {
+                    scope.launch { AppUpdates.updateAll(context, model, updates.map { it.name }) }
+                }
+            }
+        }
+    }
+}
+
+/** The App Store's row: a bigger icon, the summary, Get. */
+@Composable
+private fun StoreRow(model: AppModel, app: WatchApp, onClick: () -> Unit) {
+    val listing = StoreApps.listing(app.name)
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        AppIcon(app.name, 48.dp)
+        Column(Modifier.weight(1f)) {
+            Text(app.title, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(listing?.summary?.takeIf { it.isNotEmpty() } ?: app.detail, style = MaterialTheme.typography.bodyMedium,
+                color = Fmc.secondary, maxLines = 2)
+        }
+        if (app.update != null || (app.slot == null && listing?.pkg != null)) GetButton(model, app)
+        else if (app.slot != null) Icon(Icons.Default.CheckCircle, stringResource(R.string.installed), tint = Fmc.success)
+    }
+}
+
+/** Allow on a cap also asks for the Android permission it needs, or opens the listener settings for notifications. */
+@Composable
+fun rememberAskOs(): (String) -> Unit {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        RpcService.start(context) // location adds its foreground service type
+    }
+    return { cap ->
+        if (!osAllows(context, cap)) {
+            osPermission(cap)?.let { ask.launch(it) }
+                ?: if (cap == "notifications" || cap == "media") context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                        ComponentName(context, NotificationWatcher::class.java).flattenToString())) else Unit
         }
     }
 }
@@ -444,20 +597,11 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
     val grants = liveGrants()
     LaunchedEffect(Unit) { StoreApps.load() }
     var resetting by remember { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        RpcService.start(context) // location adds its foreground service type
-    }
-    fun askOs(cap: String) {
-        if (osAllows(context, cap)) return
-        osPermission(cap)?.let { return ask.launch(it) }
-        if (cap == "notifications" || cap == "media") context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-            .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                ComponentName(context, NotificationWatcher::class.java).flattenToString()))
-    }
+    val askOs = rememberAskOs()
     fun openSettings() = context.startActivity(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
 
-    InstallErrorDialog()
+    InstallErrorDialog(model)
     val app = WatchApp.all(model.listedLoader, grants).firstOrNull { it.name == name } ?: WatchApp(name)
     val listing = StoreApps.listing(name)
     val caps = grants.caps(name)
@@ -483,8 +627,6 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                             style = MaterialTheme.typography.bodyMedium, maxLines = 3)
                         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                         if (listing != null || app.slot != null) GetButton(model, app, large = true)
-                        if (listing?.pkg != null && model.listedLoader == null) Text(stringResource(R.string.connect_to_install),
-                            style = MaterialTheme.typography.bodySmall, color = Fmc.secondary)
                     }
                 }
             }
@@ -528,35 +670,24 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                 }
             } else {
             item {
+                val scope = rememberCoroutineScope()
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppIcon(name, 72.dp)
                     Text(app.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(app.detail, color = Fmc.secondary)
-                }
-            }
-            if (app.update != null || listing != null) item {
-                Section {
                     app.update?.let { new ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.version_out, versionText(new.version)), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                            GetButton(model, app)
+                        Box(Modifier.padding(top = 8.dp)) {
+                            AppUpdates.progress[name]?.let { p -> LinearProgressIndicator({ p.toFloat() }, Modifier.fillMaxWidth().padding(vertical = 20.dp)) }
+                                ?: PrimaryButton(stringResource(R.string.update_to, versionText(new.version))) {
+                                    scope.launch { AppUpdates.update(context, model, name) }
+                                }
                         }
-                        if (listing != null) HorizontalDivider()
                     }
-                    if (listing != null) Text(stringResource(R.string.view_in_store), Modifier.fillMaxWidth().clickable { open("store:$name") })
                 }
             }
-            app.slot?.let { slot ->
-                item {
-                    var confirm by remember { mutableStateOf(false) }
-                    val scope = rememberCoroutineScope()
-                    Section(footer = stringResource(R.string.delete_app_footer, app.title)) {
-                        Text(stringResource(R.string.delete_from_watch), Modifier.fillMaxWidth().clickable(enabled = name !in AppUpdates.progress) { confirm = true },
-                            color = Fmc.danger)
-                    }
-                    if (confirm) DeleteDialog(app, { confirm = false }) { scope.launch { AppUpdates.remove(context, model, name, slot) } }
-                }
+            if (listing != null) item {
+                Section { Text(stringResource(R.string.view_in_store), Modifier.fillMaxWidth().clickable { open("store:$name") }) }
             }
             item {
                 // background jobs: the app's own refreshes, each with a switch
@@ -629,6 +760,29 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                     }
                 }
             }
+            app.slot?.let { slot ->
+                item {
+                    Section(stringResource(R.string.information)) {
+                        val rows = listOfNotNull(stringResource(R.string.version) to versionText(app.header?.version ?: 0),
+                            listing?.author?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.app_developer) to it },
+                            stringResource(R.string.slot) to "$slot")
+                        rows.forEachIndexed { i, (k, v) ->
+                            if (i > 0) HorizontalDivider()
+                            Row { Text(k, Modifier.weight(1f)); Text(v, color = Fmc.secondary) }
+                        }
+                    }
+                }
+                // last: the one thing here that can't be undone
+                item {
+                    var confirm by remember { mutableStateOf(false) }
+                    val scope = rememberCoroutineScope()
+                    Section(footer = stringResource(R.string.delete_app_footer, app.title)) {
+                        Text(stringResource(R.string.delete_from_watch), Modifier.fillMaxWidth().clickable(enabled = name !in AppUpdates.progress) { confirm = true },
+                            color = Fmc.danger)
+                    }
+                    if (confirm) DeleteDialog(app, { confirm = false }) { scope.launch { AppUpdates.remove(context, model, name, slot) } }
+                }
+            }
             }
         }
     }
@@ -666,7 +820,11 @@ private fun CapTile(cap: String) = when (cap) {
 object AppUpdates {
     /** name → 0…1 while installing */
     val progress = androidx.compose.runtime.mutableStateMapOf<String, Double>()
-    var error by mutableStateOf<String?>(null)
+    /** What went wrong, as the dialog says it; [retry]: the store app Try again installs again. */
+    class Failure(val title: String, val message: String, val retry: String? = null)
+    var error by mutableStateOf<Failure?>(null)
+    /** Update All under way: the apps still to go. */
+    val queued = androidx.compose.runtime.mutableStateListOf<String>()
 
     /** The package name of the .wp2app being installed from a file, for the Apps bar's progress. */
     var fromFile by mutableStateOf<String?>(null)
@@ -676,12 +834,25 @@ object AppUpdates {
         install(context, model, name, listing.name, listing.slug) { download(listing.download) }
     }
 
+    /** One after another: replies carry no request id, so installs can't overlap. Stops at the first failure. */
+    suspend fun updateAll(context: Context, model: AppModel, names: List<String>) {
+        if (queued.isNotEmpty()) return
+        queued.addAll(names)
+        try {
+            for (name in names) {
+                update(context, model, name)
+                queued.remove(name)
+                if (error != null) return
+            }
+        } finally { queued.clear() }
+    }
+
     /** A .wp2app picked on the phone (a cmf-watch-sdk build, say): installs as a store package does, into its own
      *  slot else the first free one; a loader package goes to slot 0xFF. */
     suspend fun installFile(context: Context, model: AppModel, uri: Uri) {
         // ponytail: reads the whole file before the header check; a huge non-package file costs memory, not harm
         val pkg = runCatching { withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } }.getOrNull()
-        val name = pkg?.let { parseHeader(it) }?.name ?: run { error = str(R.string.not_a_package); return }
+        val name = pkg?.let { parseHeader(it) }?.name ?: run { error = Failure(str(R.string.not_a_watch_app), str(R.string.not_a_package)); return }
         fromFile = name
         try { install(context, model, name, name, null) { pkg } } finally { fromFile = null }
     }
@@ -689,10 +860,19 @@ object AppUpdates {
     private suspend fun install(context: Context, model: AppModel, name: String, title: String, slug: String?, fetch: suspend () -> ByteArray) {
         if (name in progress) return
         progress[name] = 0.0
+        val failed = str(R.string.couldnt_install_app, title)
+        val retry = slug?.let { name }
         try {
+            // Get before the watch was read (from the Store, say): connect first, as Connect on the Watch tab does
+            if (model.loader == null) model.check().join()
+            if (model.loader == null) {
+                error = if (model.phase is Phase.Checked) Failure(failed, str(R.string.apps_need_patched_install))
+                    else Failure(failed, str(R.string.connect_failed_install), retry)
+                return
+            }
             val pkg = fetch()
             // as wp2apps install and the loader: an app for another watch only doesn't go on this one
-            if (lastWatchDevice !in packageDevices(pkg)) { error = str(R.string.app_other_watch, title); return }
+            if (lastWatchDevice !in packageDevices(pkg)) { error = Failure(failed, str(R.string.app_other_watch, title)); return }
             kInstall(context, model, pkg) { progress[name] = it }
             DevLog.log(context, "$name installed")
             slug?.let { Analytics.track("app_installed", mapOf("app" to it)) }
@@ -700,11 +880,12 @@ object AppUpdates {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: tools.fmc.companion.wire.InstallError.Busy) {
-            error = str(R.string.app_busy, title)
+            error = Failure(failed, str(R.string.app_busy, title), retry)
         } catch (e: tools.fmc.companion.wire.InstallError.NoFreeSlot) {
-            error = appContext.resources.getQuantityString(R.plurals.no_free_slot, e.slots, e.slots)
+            error = Failure(failed, appContext.resources.getQuantityString(R.plurals.no_free_slot, e.slots, e.slots) + " " +
+                str(R.string.delete_to_make_room))
         } catch (e: Exception) {
-            error = str(R.string.app_install_failed, title, e.message.toString())
+            error = Failure(failed, e.message.toString(), retry)
         } finally {
             progress.remove(name)
         }
@@ -726,9 +907,9 @@ object AppUpdates {
             throw e
         } catch (_: tools.fmc.companion.wire.InstallError.Busy) {
             // the stub answers BUSY to removing a page's app even behind the face (cmf-watch-sdk docs/app-guide.md)
-            error = str(R.string.app_running, title)
+            error = Failure(str(R.string.couldnt_delete_app, title), str(R.string.app_running, title))
         } catch (e: Exception) {
-            error = str(R.string.app_delete_failed, title, e.message.toString())
+            error = Failure(str(R.string.couldnt_delete_app, title), e.message.toString())
         } finally {
             progress.remove(name)
         }
@@ -746,7 +927,8 @@ fun DeleteDialog(app: WatchApp, dismiss: () -> Unit, delete: () -> Unit) = Alert
 fun GetButton(model: AppModel, app: WatchApp, large: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val p = AppUpdates.progress[app.name]
+    // queued by Update All: an empty bar till its turn
+    val p = AppUpdates.progress[app.name] ?: if (app.name in AppUpdates.queued) 0.0 else null
     val width = if (large) 84.dp else 72.dp
     when {
         p != null -> LinearProgressIndicator({ p.toFloat() }, Modifier.width(width))
@@ -754,7 +936,8 @@ fun GetButton(model: AppModel, app: WatchApp, large: Boolean = false) {
             Text(stringResource(R.string.installed), Modifier.width(width), color = Fmc.secondary, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         else -> androidx.compose.material3.Button({ scope.launch { AppUpdates.update(context, model, app.name) } },
             Modifier.widthIn(min = width).height(if (large) 36.dp else 30.dp),
-            enabled = model.loader != null && StoreApps.listing(app.name)?.pkg != null,
+            // not read yet is fine: the install connects first
+            enabled = StoreApps.listing(app.name)?.pkg != null,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) {
             Text(if (app.slot == null) stringResource(R.string.get) else stringResource(R.string.update), fontWeight = FontWeight.Bold)
         }
@@ -763,10 +946,19 @@ fun GetButton(model: AppModel, app: WatchApp, large: Boolean = false) {
 
 /** A failed install or delete, once per screen. */
 @Composable
-fun InstallErrorDialog() {
-    AppUpdates.error?.let {
-        AlertDialog(onDismissRequest = { AppUpdates.error = null }, title = { Text(stringResource(R.string.install_failed)) },
-            text = { Text(it) }, confirmButton = { TextButton({ AppUpdates.error = null }) { Text(stringResource(R.string.ok)) } })
+fun InstallErrorDialog(model: AppModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    AppUpdates.error?.let { e ->
+        AlertDialog(onDismissRequest = { AppUpdates.error = null }, title = { Text(e.title) }, text = { Text(e.message) },
+            confirmButton = {
+                e.retry?.let { name ->
+                    TextButton({ AppUpdates.error = null; scope.launch { AppUpdates.update(context, model, name) } }) {
+                        Text(stringResource(R.string.try_again))
+                    }
+                } ?: TextButton({ AppUpdates.error = null }) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = if (e.retry != null) {{ TextButton({ AppUpdates.error = null }) { Text(stringResource(R.string.cancel)) } }} else null)
     }
 }
 
@@ -828,5 +1020,36 @@ fun HeadersScreen(pkg: String, host: String, back: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** DEBUG screenshots: `adb shell am start -n … --es demo <state>` opens the Apps tab with a made-up watch, no
+ *  Bluetooth (the store is the real one). States as on iOS (`-apps <state>`): none, stock, empty, installed, updates,
+ *  asks, full, store. `asks` writes two asks into the grants prefs, as the service would. */
+object AppsDemo {
+    var store by mutableStateOf(false)
+
+    suspend fun start(context: Context, model: AppModel, state: String) {
+        store = state == "store"
+        if (state == "none" || state == "store") return
+        val loader = PackageHeader(1, "loader", 1, 0x11223344)
+        fun show(apps: Map<Int, PackageHeader>) {
+            model.demo(Phase.Checked(if (state == "stock") null else LoaderState(Stub(10, 4), loader, apps)))
+        }
+        show(emptyMap())
+        if (state == "asks") {
+            val now = System.currentTimeMillis()
+            Grants(context).prefs.edit().putLong("p|weather|location", now).putLong("p|calendar|calendar", now).apply()
+        }
+        if (state == "stock" || state == "empty") return
+        // the store's own builds, so names, icons and versions are real; a release behind for `updates` and `asks`
+        StoreApps.load()
+        val names = listOf("weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "tetris", "reminders")
+        val behind = if (state == "updates" || state == "asks") setOf("weather", "calendar", "ha-remote") else emptySet()
+        show((0 until if (state == "full") 16 else names.size).associateWith { i ->
+            val name = names.getOrElse(i) { "app$i" }
+            val v = StoreApps.latest(name)?.version ?: 1
+            PackageHeader(0, name, if (name !in behind) v else if (v >= 2048) v - 1024 else maxOf(v, 2) - 1)
+        })
     }
 }

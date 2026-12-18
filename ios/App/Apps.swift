@@ -18,9 +18,10 @@ struct WatchApp: Identifiable {
     @MainActor var title: String { StoreApps.shared.listing(name)?.name ?? name }
 
     @MainActor var detail: String {
-        guard let header, let slot else { return String(localized: "Not on the watch") }
-        if let update { return String(localized: "Version \(versionText(header.version)) → \(versionText(update.version)) · slot \(slot)") }
-        return String(localized: "Version \(versionText(header.version)) · slot \(slot)")
+        // the slot is on the app's page: in a row it is noise
+        guard let header, slot != nil else { return String(localized: "Not on the watch") }
+        if let update { return String(localized: "Version \(versionText(header.version)) → \(versionText(update.version))") }
+        return String(localized: "Version \(versionText(header.version))")
     }
 
     /// The store's build when it's newer than the one on the watch.
@@ -264,6 +265,7 @@ struct AppIcon: View {
 
 /// The Apps tab: the list, and an app's page over it.
 struct AppsTab: View {
+    @Environment(WatchModel.self) private var watch
     // DEBUG screenshots: `-app <name>` opens that app's page
     @State private var path: [String] = {
         let a = CommandLine.arguments
@@ -278,16 +280,23 @@ struct AppsTab: View {
                 .navigationDestination(for: String.self) { value in
                     // "store:<name>" from All: the store page; a bare name: the app's settings
                     // "headers:<name>|<host>": the headers its requests to that host carry
-                    if value.hasPrefix("store:") { AppView(name: String(value.dropFirst(6)), store: true) }
+                    if value == "firmware" { FirmwareView() }
+                    else if value.hasPrefix("store:") { AppView(name: String(value.dropFirst(6)), store: true) }
                     else if value.hasPrefix("headers:") {
                         let p = value.dropFirst(8).split(separator: "|", maxSplits: 1).map(String.init)
                         HeadersView(package: p[0], host: p.count > 1 ? p[1] : "")
                     } else { AppView(name: value) }
                 }
         }
-        .alert("Couldn't update", isPresented: Binding { AppUpdates.shared.error != nil } set: { if !$0 { AppUpdates.shared.error = nil } }) {
-            Button("OK") {}
-        } message: { Text(AppUpdates.shared.error ?? "") }
+        .alert(AppUpdates.shared.error?.title ?? "", isPresented: Binding { AppUpdates.shared.error != nil } set: { if !$0 { AppUpdates.shared.error = nil } },
+               presenting: AppUpdates.shared.error) { e in
+            if let name = e.retry {
+                Button("Try Again") { Task { await AppUpdates.shared.update(name, watch) } }
+                Button("Cancel", role: .cancel) {}
+            } else {
+                Button("OK") {}
+            }
+        } message: { Text($0.message) }
         // the ask notification: that app's page
         .onChange(of: perms.open, initial: true) { _, name in
             guard let name else { return }
@@ -302,15 +311,31 @@ struct AppsTab: View {
     static let shared = AppUpdates()
     /// name → 0…1 while installing
     private(set) var progress: [String: Double] = [:]
-    var error: String?
+    /// What went wrong, as the alert says it; `retry`: the store app Try Again installs again.
+    struct Failure { var title: String, message: String, retry: String? = nil }
+    var error: Failure?
 
     /// The package name of the .wp2app being installed from a file, for the Apps toolbar's progress.
     private(set) var fromFile: String?
+    /// Update All under way: the apps still to go.
+    private(set) var queued: [String] = []
 
     func update(_ name: String, _ watch: WatchModel) async {
         guard let listing = StoreApps.shared.listing(name), listing.package != nil else { return }
         await install(name, title: listing.name, slug: listing.slug, watch) {
             try await URLSession.shared.data(from: listing.download).0
+        }
+    }
+
+    /// One after another: replies carry no request id, so installs can't overlap. Stops at the first failure.
+    func updateAll(_ names: [String], _ watch: WatchModel) async {
+        guard queued.isEmpty else { return }
+        queued = names
+        defer { queued = [] }
+        for name in names {
+            await update(name, watch)
+            queued.removeAll { $0 == name }
+            if error != nil { return }
         }
     }
 
@@ -322,7 +347,8 @@ struct AppsTab: View {
         let pkg = try? Data(contentsOf: url)
         if scoped { url.stopAccessingSecurityScopedResource() }
         guard let pkg, let name = parseHeader(pkg)?.name else {
-            error = String(localized: "That file isn't a watch app package (.wp2app).")
+            error = Failure(title: String(localized: "Not a watch app"),
+                            message: String(localized: "That file isn't a watch app package (.wp2app)."))
             return
         }
         fromFile = name
@@ -335,11 +361,23 @@ struct AppsTab: View {
         guard progress[name] == nil else { return }
         progress[name] = 0
         defer { progress[name] = nil }
+        let failed = String(localized: "Couldn't install \(title)")
+        let retry = slug == nil ? nil : name
+        // Get before the watch was read (from the Store, say): connect first, as Connect on the Watch tab does
+        if watch.loader == nil { await watch.check() }
+        guard watch.loader != nil else {
+            if case .checked = watch.phase {
+                error = Failure(title: failed, message: String(localized: "Apps need the patched firmware on the watch. Install it on the Firmware page first."))
+            } else {
+                error = Failure(title: failed, message: String(localized: "Couldn't connect to the watch. Keep it next to the phone, then try again."), retry: retry)
+            }
+            return
+        }
         do {
             let pkg = try await fetch()
             // as wp2apps install and the loader: an app for another watch only doesn't go on this one
             guard packageDevices(pkg).contains(watch.device) else {
-                error = String(localized: "\(title) is made for another watch model and can't run on this one.")
+                error = Failure(title: failed, message: String(localized: "\(title) is made for another watch model and can't run on this one."))
                 return
             }
             try await FirmwareModel.install(pkg) { p in Task { @MainActor in self.progress[name] = p } }
@@ -347,11 +385,11 @@ struct AppsTab: View {
             if let slug { Analytics.track("app_installed", ["app": slug]) }
             await watch.check()
         } catch InstallError.busy {
-            error = String(localized: "\(title) or the Apps menu is open on the watch. Go back to the watch face, then try again.")
+            error = Failure(title: failed, message: String(localized: "\(title) or the Apps menu is open on the watch. Go back to the watch face, then try again."), retry: retry)
         } catch InstallError.noFreeSlot(let slots) {
-            error = String(localized: "All \(slots) app slots on the watch are taken.")
+            error = Failure(title: failed, message: String(localized: "All \(slots) app slots on the watch are taken. Delete an app you don't use, then try again."))
         } catch {
-            self.error = String(localized: "Couldn't install \(title): \(error.localizedDescription)")
+            self.error = Failure(title: failed, message: error.localizedDescription, retry: retry)
         }
     }
 }
@@ -372,9 +410,9 @@ extension AppUpdates {
             await watch.check()
         } catch InstallError.busy {
             // the stub answers BUSY to removing a page's app even behind the face (cmf-watch-sdk docs/app-guide.md)
-            error = String(localized: "\(title) is running on the watch. If it is a page next to the watch face, remove the page first: on the watch, long press \(title) in Apps → Remove page. Else go back to the watch face. Then try again.")
+            error = Failure(title: String(localized: "Couldn't delete \(title)"), message: String(localized: "\(title) is running on the watch. If it is a page next to the watch face, remove the page first: on the watch, long press \(title) in Apps → Remove page. Else go back to the watch face. Then try again."))
         } catch {
-            self.error = String(localized: "Couldn't delete \(title): \(error.localizedDescription)")
+            self.error = Failure(title: String(localized: "Couldn't delete \(title)"), message: error.localizedDescription)
         }
     }
 }
@@ -387,7 +425,8 @@ struct GetButton: View {
 
     var body: some View {
         let width: CGFloat = large ? 84 : 72
-        if let p = AppUpdates.shared.progress[app.name] {
+        // queued by Update All: an empty ring till its turn
+        if let p = AppUpdates.shared.progress[app.name] ?? (AppUpdates.shared.queued.contains(app.name) ? 0 : nil) {
             ProgressRing(value: p).frame(width: 28, height: 28).frame(width: width)
         } else if app.slot != nil, app.update == nil {
             Text("Installed").font(large ? .subheadline.weight(.semibold) : .footnote.weight(.semibold))
@@ -397,7 +436,8 @@ struct GetButton: View {
                 Text(app.slot == nil ? "Get" : "Update").fontWeight(.bold).frame(minWidth: width - 24)
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(large ? .regular : .small)
-            .disabled(watch.loader == nil || StoreApps.shared.listing(app.name)?.package == nil)
+            // not read yet is fine: the install connects first
+            .disabled(StoreApps.shared.listing(app.name)?.package == nil)
         }
     }
 }
@@ -405,59 +445,51 @@ struct GetButton: View {
 struct AppsView: View {
     @Environment(WatchModel.self) private var watch
     private var perms = Permissions.shared
-    @State private var showAll = false
+    @State private var showAll = AppsDemo.store
     @State private var editMode = EditMode.inactive
     @State private var picking = false
+    @State private var query = ""
+    /// the app a swipe asked to delete, till the dialog answers
+    @State private var deleting: WatchApp?
 
     var body: some View {
         // Installed is the watch's list: nothing until it is read, not the apps that only asked for something
         let loader = watch.listedLoader
-        let apps = showAll ? WatchApp.store(loader, perms) : loader == nil ? [] : WatchApp.all(loader, perms).filter { $0.slot != nil }
+        let all = showAll ? WatchApp.store(loader, perms) : loader == nil ? [] : WatchApp.all(loader, perms).filter { $0.slot != nil }
+        let apps = query.isEmpty ? all : all.filter { matches($0, query) }
         // first load: placeholder rows; a refresh keeps the rows it has
-        let loading = apps.isEmpty && (showAll ? !StoreApps.shared.loaded : watch.isChecking)
+        let loading = all.isEmpty && (showAll ? !StoreApps.shared.loaded : watch.isChecking)
         List {
             Section {
                 Picker("Show", selection: $showAll) {
                     Text("Installed").tag(false)
-                    Text("All").tag(true)
+                    Text("Store").tag(true)
                 }
                 .pickerStyle(.segmented)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
             if loading {
-                Section {
-                    ForEach(0..<6, id: \.self) { _ in
-                        HStack(spacing: 12) {
-                            Circle().fill(Color(.systemGray5)).frame(width: 29, height: 29)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text("Placeholder name")
-                                Text("Version 1.0 · slot 0").font(.footnote)
-                            }
-                        }
-                        .redacted(reason: .placeholder)
-                    }
-                }
+                placeholders
             } else if showAll {
-                Section { ForEach(apps) { row($0) } } footer: {
-                    Text(watch.listedLoader == nil ? "Apps in the FMC store. Connect on the Watch tab to install them." : "Apps in the FMC store.")
+                if !apps.isEmpty {
+                    Section { ForEach(apps) { storeRow($0) } } footer: { Text("Apps in the FMC store.") }
                 }
             } else {
+                if query.isEmpty, !editMode.isEditing { hero(loader, all) }
+                if !editMode.isEditing { requests }
                 installed(apps)
             }
         }
         .overlay {
-            if apps.isEmpty, !loading {
-                if showAll {
-                    ContentUnavailableView("No apps", systemImage: "square.grid.2x2",
-                                           description: Text("Couldn't load the FMC store."))
-                } else {
-                    ContentUnavailableView("No apps", systemImage: "square.grid.2x2",
-                                           description: Text("Connect on the Watch tab to see the apps on the watch."))
-                }
+            if showAll, all.isEmpty, !loading {
+                ContentUnavailableView("No apps", systemImage: "square.grid.2x2", description: Text("Couldn't load the FMC store."))
+            } else if !query.isEmpty, apps.isEmpty, !loading {
+                ContentUnavailableView.search(text: query)
             }
         }
         .navigationTitle("Apps")
+        .searchable(text: $query, prompt: showAll ? Text("Search the Store") : Text("Search"))
         .toolbar {
             // a .wp2app from Files, for app developers: no store, no computer link to the watch
             if let file = AppUpdates.shared.fromFile {
@@ -469,11 +501,17 @@ struct AppsView: View {
                     Button("Install from File", systemImage: "plus") { picking = true }
                 }
             }
-            if !showAll, !apps.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
+            if !showAll, all.count > 1 { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
             if case .success(let url) = result { Task { await AppUpdates.shared.installFile(url, watch) } }
         }
+        .confirmationDialog("Delete \(deleting?.title ?? "") from the watch?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible, presenting: deleting) { app in
+            Button("Delete", role: .destructive) {
+                if let slot = app.slot { Task { await AppUpdates.shared.remove(app.name, slot: slot, watch) } }
+            }
+        } message: { _ in Text("Its data on the watch goes too.") }
         .environment(\.editMode, $editMode)
         .onChange(of: showAll) { editMode = .inactive }
         .onChange(of: editMode.isEditing) { _, editing in
@@ -488,6 +526,150 @@ struct AppsView: View {
             await store
         }
     }
+
+    private func matches(_ app: WatchApp, _ q: String) -> Bool {
+        let l = StoreApps.shared.listing(app.name)
+        return [app.title, app.name, l?.summary ?? "", l?.author ?? ""].contains { $0.localizedStandardContains(q) }
+    }
+
+    private var placeholders: some View {
+        Section {
+            ForEach(0..<6, id: \.self) { _ in
+                HStack(spacing: 12) {
+                    Circle().fill(Color(.systemGray5)).frame(width: 29, height: 29)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: "Placeholder name")
+                        Text(verbatim: "Version 1.0").font(.footnote)
+                    }
+                }
+                .redacted(reason: .placeholder)
+            }
+        }
+    }
+
+    // MARK: The top of Installed: the watch, as on the Firmware page
+
+    @ViewBuilder private func hero(_ loader: LoaderState?, _ apps: [WatchApp]) -> some View {
+        let updates = apps.filter { $0.update != nil }
+        Section {
+            VStack(spacing: 14) {
+                WatchFrame(side: 96) { screen(loader, apps) }
+                    .padding(.vertical, 22)
+                VStack(spacing: 4) {
+                    Text(heroTitle(loader, apps)).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+                    if let s = heroSubtitle(loader, apps) {
+                        Text(s).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    }
+                }
+                if let loader {
+                    SlotBar(used: loader.apps.count, total: loader.slots).padding(.top, 2)
+                }
+                Group {
+                    if case .checked(nil) = watch.phase {
+                        NavigationLink(value: "firmware") { Text("Open Firmware") }.buttonStyle(.primary)
+                    } else if loader == nil {
+                        Button { Task { await watch.check() } } label: {
+                            if watch.isChecking { ProgressView().tint(Color.fmcOnAccent) } else { Text("Connect") }
+                        }
+                        .buttonStyle(.primary)
+                        .disabled(watch.isChecking)
+                    } else if updates.count > 1 {
+                        Button("Update All (\(updates.count))") {
+                            Task { await AppUpdates.shared.updateAll(updates.map(\.name), watch) }
+                        }
+                        .buttonStyle(.primary)
+                        .disabled(!AppUpdates.shared.queued.isEmpty || !AppUpdates.shared.progress.isEmpty)
+                    }
+                }
+                .padding(.top, 6)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 4, trailing: 20))
+    }
+
+    /// The watch's screen: its apps as the Apps menu shows them, else what keeps them from showing.
+    @ViewBuilder private func screen(_ loader: LoaderState?, _ apps: [WatchApp]) -> some View {
+        if loader != nil, !apps.isEmpty {
+            let icons = AppOrder.shared.sorted(apps).prefix(7).map(\.name)
+            // 2-3-2 rows fill the round screen
+            VStack(spacing: 4) {
+                ForEach([0..<min(2, icons.count), 2..<min(5, icons.count), 5..<min(7, icons.count)].filter { !$0.isEmpty }, id: \.self) { r in
+                    HStack(spacing: 4) { ForEach(icons[r], id: \.self) { AppIcon(name: $0, side: 22) } }
+                }
+            }
+        } else {
+            ZStack {
+                Color.black
+                if watch.isChecking { ProgressView().tint(.white).controlSize(.large) }
+                else {
+                    Image(systemName: loader != nil ? "square.grid.3x3" : connected ? "arrow.down" : "antenna.radiowaves.left.and.right.slash")
+                        .font(.system(size: 30, weight: .bold))
+                        .foregroundStyle(connected && loader == nil ? Color.fmcAccent : .white.opacity(0.6))
+                }
+            }
+        }
+    }
+
+    private var connected: Bool { if case .checked = watch.phase { true } else { false } }
+
+    private func heroTitle(_ loader: LoaderState?, _ apps: [WatchApp]) -> String {
+        if watch.isChecking, loader == nil { return String(localized: "Connecting to the watch") }
+        if case .checked(nil) = watch.phase { return String(localized: "Stock firmware") }
+        guard loader != nil else { return String(localized: "Not connected") }
+        if apps.isEmpty { return String(localized: "No apps yet") }
+        let updates = apps.filter { $0.update != nil }.count
+        return updates > 0 ? String(localized: "\(updates) updates available") : String(localized: "\(apps.count) apps on the watch")
+    }
+
+    private func heroSubtitle(_ loader: LoaderState?, _ apps: [WatchApp]) -> String? {
+        if watch.isChecking, loader == nil { return nil }
+        switch watch.phase {
+        case .checked(nil): return String(localized: "Apps need the patched firmware on the watch.")
+        case .failed(let message) where loader == nil: return message
+        default: break
+        }
+        guard let loader else { return String(localized: "Connect to see the apps on the watch and install new ones.") }
+        if apps.isEmpty { return String(localized: "Find one in the Store.") }
+        let free = loader.slots - loader.apps.count
+        return free == 0 ? String(localized: "All \(loader.slots) slots are taken. Delete an app to make room.")
+            : String(localized: "\(free) of \(loader.slots) slots free")
+    }
+
+    // MARK: What the apps asked for and nobody answered yet
+
+    @ViewBuilder private var requests: some View {
+        let asks = perms.pending
+        if !asks.isEmpty {
+            Section {
+                ForEach(asks, id: \.self) { ask in
+                    let title = StoreApps.shared.listing(ask.package)?.name ?? ask.package
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) {
+                            AppIcon(name: ask.package)
+                            Text("\(title) wants \(Permissions.label(ask.cap))").font(.subheadline.weight(.medium))
+                        }
+                        HStack(spacing: 10) {
+                            Button("Don't Allow") { perms.set(ask.package, ask.cap, false) }
+                                .buttonStyle(.bordered).tint(.secondary).foregroundStyle(.primary)
+                            Button("Allow") { perms.set(ask.package, ask.cap, true) }
+                                .buttonStyle(.borderedProminent).foregroundStyle(Color.fmcOnAccent)
+                        }
+                        .buttonBorderShape(.capsule).fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                    .padding(.vertical, 4)
+                }
+            } header: {
+                Text("Waiting for your answer")
+            } footer: {
+                Text("Change it later on the app's page.")
+            }
+        }
+    }
+
+    // MARK: The lists
 
     @ViewBuilder private func installed(_ apps: [WatchApp]) -> some View {
         let on = AppOrder.shared.sorted(apps.filter { $0.slot != nil })
@@ -521,12 +703,13 @@ struct AppsView: View {
             } footer: {
                 if AppOrder.shared.sending { Text("Sending the order to the watch…") }
                 else if let s = AppOrder.shared.status { Text(s) }
+                else if on.count > 1 { Text("Swipe left to delete. Edit sets the order of the Apps menu.") }
             }
         }
     }
 
     private func row(_ app: WatchApp) -> some View {
-        NavigationLink(value: showAll ? "store:\(app.name)" : app.name) {
+        NavigationLink(value: app.name) {
             HStack(spacing: 12) {
                 AppIcon(name: app.name)
                 VStack(alignment: .leading, spacing: 1) {
@@ -535,13 +718,54 @@ struct AppsView: View {
                 }
                 Spacer()
                 CountBadge(count: perms.pendingCount(app.name))
-                if app.update != nil || (app.slot == nil && StoreApps.shared.listing(app.name)?.package != nil) {
-                    GetButton(app: app)
-                } else if showAll, app.slot != nil {
-                    Text("Installed").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                }
+                if app.update != nil { GetButton(app: app) }
             }
         }
+        .swipeActions {
+            if app.slot != nil {
+                Button("Delete", systemImage: "trash", role: .destructive) { deleting = app }
+            }
+        }
+    }
+
+    /// The App Store's row: a bigger icon, the summary, Get.
+    private func storeRow(_ app: WatchApp) -> some View {
+        let listing = StoreApps.shared.listing(app.name)
+        return NavigationLink(value: "store:\(app.name)") {
+            HStack(spacing: 12) {
+                AppIcon(name: app.name, side: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(app.title).font(.body.weight(.medium)).lineLimit(1)
+                    Text(listing?.summary.isEmpty == false ? listing!.summary : app.detail)
+                        .font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                if app.update != nil || (app.slot == nil && listing?.package != nil) {
+                    GetButton(app: app)
+                } else if app.slot != nil {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.fmcSuccess)
+                        .accessibilityLabel("Installed")
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+}
+
+/// The watch's app slots, one tick each: taken in the accent, free ones faint.
+struct SlotBar: View {
+    let used: Int, total: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<total, id: \.self) { i in
+                Capsule().fill(i < used ? Color.fmcAccent : Color.secondary.opacity(0.2)).frame(height: 6)
+            }
+        }
+        .frame(maxWidth: 260)
+        .accessibilityElement()
+        .accessibilityLabel("App slots")
+        .accessibilityValue("\(used) of \(total)")
     }
 }
 
@@ -601,10 +825,6 @@ struct AppView: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
                 }
-                if listing.package != nil, watch.listedLoader == nil {
-                    Text("Connect on the Watch tab to install.").font(.footnote).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
                 InfoStrip(app: app, listing: listing).padding(.horizontal, -20)
                 }
                 .textCase(nil)
@@ -649,33 +869,29 @@ struct AppView: View {
 
     @ViewBuilder private func settingsSections(_ app: WatchApp, _ caps: [String], _ listing: StoreApps.Listing?) -> some View {
             Section {
-                VStack(spacing: 8) {
-                    AppIcon(name: name, side: 60)
-                    Text(app.title).font(.title3.weight(.semibold))
-                    Text(app.detail).font(.subheadline).foregroundStyle(.secondary)
+                VStack(spacing: 10) {
+                    AppIcon(name: name, side: 72)
+                    VStack(spacing: 2) {
+                        Text(app.title).font(.title2.weight(.bold))
+                        Text(app.detail).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    if let new = app.update {
+                        Group {
+                            if let p = AppUpdates.shared.progress[name] {
+                                ProgressRing(value: p).frame(width: 32, height: 32).frame(height: 50)
+                            } else {
+                                Button("Update to \(versionText(new.version))") { Task { await AppUpdates.shared.update(name, watch) } }
+                                    .buttonStyle(.primary)
+                            }
+                        }
+                        .padding(.top, 8)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
             }
-            if app.update != nil || listing != nil {
-                Section {
-                    if let new = app.update {
-                        HStack {
-                            Text("Version \(versionText(new.version)) is out").fontWeight(.semibold)
-                            Spacer()
-                            GetButton(app: app)
-                        }
-                    }
-                    if listing != nil { NavigationLink("View in the Store", value: "store:\(name)") }
-                }
-            }
-            if app.slot != nil {
-                Section {
-                    Button("Delete from the Watch", role: .destructive) { deleting = true }
-                        .disabled(AppUpdates.shared.progress[name] != nil)
-                } footer: {
-                    Text("Removes \(app.title) and its data from the watch, and forgets its permissions.")
-                }
+            if listing != nil {
+                Section { NavigationLink("View in the Store", value: "store:\(name)") }
             }
             let jobs = Jobs.shared.of(name)
             if !jobs.isEmpty {
@@ -740,6 +956,20 @@ struct AppView: View {
                     Button("Reset permissions", role: .destructive) { resetting = true }
                 } footer: {
                     Text("\(app.title) asks again the next time it needs something.")
+                }
+            }
+            if let h = app.header, let slot = app.slot {
+                Section("Information") {
+                    LabeledContent("Version", value: versionText(h.version))
+                    if let author = listing?.author, !author.isEmpty { LabeledContent("Developer", value: author) }
+                    LabeledContent("Slot", value: "\(slot)")
+                }
+                // last, as in iOS Settings: the one thing here that can't be undone
+                Section {
+                    Button("Delete from the Watch", role: .destructive) { deleting = true }
+                        .disabled(AppUpdates.shared.progress[name] != nil)
+                } footer: {
+                    Text("Removes \(app.title) and its data from the watch, and forgets its permissions.")
                 }
             }
     }
@@ -868,4 +1098,48 @@ struct HeadersView: View {
                 .map { HTTPHeader(name: $0.name, value: $0.value) })
         }
     }
+}
+
+/// DEBUG screenshots: `-apps <state>` opens the Apps tab with a made-up watch, no Bluetooth (the store is the real
+/// one). States: `none` (not connected), `stock`, `empty`, `installed`, `updates`, `asks`, `full`, `store`.
+enum AppsDemo {
+    static let state: String? = {
+        #if DEBUG
+        let a = CommandLine.arguments
+        guard let i = a.firstIndex(of: "-apps"), i + 1 < a.count, !a[i + 1].hasPrefix("-") else { return nil }
+        return a[i + 1]
+        #else
+        return nil
+        #endif
+    }()
+    static var store: Bool { state == "store" }
+
+    #if DEBUG
+    @MainActor static func start(_ watch: WatchModel) {
+        guard let state, state != "none" else { return }
+        let loader = PackageHeader(kind: 1, name: "loader", version: 1, crc: 0x11223344)
+        func show(_ apps: [Int: PackageHeader]) {
+            watch.demo(.checked(state == "stock" ? nil : LoaderState(stub: Stub(version: 10, abiMinor: 4), loader: loader, apps: apps)))
+        }
+        show([:])
+        if state == "asks" {
+            Permissions.shared.demoAsk("weather", "location")
+            Permissions.shared.demoAsk("calendar", "calendar")
+        }
+        guard state != "stock", state != "empty" else { return }
+        // the store's own builds, so names, icons and versions are real; a release behind for `updates` and `asks`
+        Task {
+            await StoreApps.shared.load()
+            let names = ["weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "tetris", "reminders"]
+            let behind: Set = state == "updates" || state == "asks" ? ["weather", "calendar", "ha-remote"] : []
+            var apps: [Int: PackageHeader] = [:]
+            for i in 0..<(state == "full" ? 16 : names.count) {
+                let name = i < names.count ? names[i] : "app\(i)"
+                let v = StoreApps.shared.latest(name)?.version ?? 1
+                apps[i] = PackageHeader(kind: 0, name: name, version: !behind.contains(name) ? v : v >= 2048 ? v - 1024 : max(v, 2) - 1)
+            }
+            show(apps)
+        }
+    }
+    #endif
 }

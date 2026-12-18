@@ -223,7 +223,7 @@ fun App(model: AppModel, nav: Nav) {
                     nav.face?.startsWith("user:") == true -> AuthorScreen(model, nav.face!!.removePrefix("user:"), { nav.face = it }) { nav.face = null }
                     nav.face != null -> FaceScreen(model, nav.face!!, { nav.face = "user:$it" }) { nav.face = null }
                     nav.tab == 0 -> CatalogScreen(model) { nav.face = it }
-                    nav.tab == 2 -> AppsScreen(model) { nav.app = it }
+                    nav.tab == 2 -> AppsScreen(model, firmware = { nav.firmware = true }) { nav.app = it }
                     else -> WatchScreen(model, nav) { nav.signingIn = true }
                 }
             }

@@ -167,3 +167,10 @@ import WireKit
         return String(localized: "Every \(every): \(what)\(into)")
     }
 }
+
+#if DEBUG
+extension Permissions {
+    /// Screenshots (`-apps asks`): an ask as the service records it, without the notification or saving it.
+    func demoAsk(_ package: String, _ cap: String) { store.asked[package, default: [:]][cap] = .now }
+}
+#endif

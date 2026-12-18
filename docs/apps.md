@@ -30,6 +30,19 @@ To build your own companion, take the transport (`Session`, `Frame`, `BleLink`) 
 and services, and check them against `ios/WireKit/Tests/WireKitTests/rpc-vectors.json`. New methods go into
 miniapp-rpc.md first.
 
+## The Installed list
+
+The top is the watch, as on the Firmware page: its first seven apps in the menu's order on the screen, how many apps
+and free slots, one tick a slot. Before the watch is read it has Connect right there; on stock firmware, Open Firmware.
+Asks nobody answered yet go above the list under "Waiting for your answer", with Allow and Don't Allow (Allow asks for
+the phone's permission too, as the switch on the app's page does). With two updates or more, Update All installs them
+one after another, as replies carry no request id, and stops at the first failure. Get or Update before the watch is
+read connects first. A failure says what failed and why; Try Again where trying again can help (a store app, not a
+file). Rows don't show the slot: the app's page has it, under Information, with Delete last.
+
+DEBUG: iOS `-apps <state>`, Android `adb shell am start -n tools.fmc.companion/.MainActivity --es demo <state>` open the tab
+with a made-up watch and the real store; states in `AppsDemo` (none, stock, empty, installed, updates, asks, full, store).
+
 ## Install from a file
 
 The + on the Installed list (shown once the watch is read) takes a `.wp2app` from Files / the document picker, for

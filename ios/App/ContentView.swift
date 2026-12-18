@@ -19,6 +19,7 @@ struct FMCCompanionApp: App {
         URLCache.shared = URLCache(memoryCapacity: 50 << 20, diskCapacity: 300 << 20)
         #if DEBUG
         FirmwareModel.shared.startDemo(WatchModel.shared)
+        AppsDemo.start(WatchModel.shared)
         #endif
     }
 

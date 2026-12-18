@@ -256,6 +256,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Screenshots (`--es demo <state>`, DEBUG): the watch as if read, without Bluetooth. */
+    fun demo(phase: Phase) { this.phase = phase; lastCheck = System.currentTimeMillis() }
+
     fun check() = viewModelScope.launch {
         lastCheck = System.currentTimeMillis()
         phase = Phase.Checking
