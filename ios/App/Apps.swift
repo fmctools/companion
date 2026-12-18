@@ -41,7 +41,11 @@ struct WatchApp: Identifiable {
     @MainActor static func store(_ loader: LoaderState?, _ perms: Permissions) -> [WatchApp] {
         let installed = (loader?.apps ?? [:]).map { (slot: $0.key, header: $0.value) }
         let store = StoreApps.shared
-        let listed = store.all.map { l in
+        // the store's apps for another watch only are left out, unless one is on this watch
+        let device = WatchModel.shared.device
+        let listed = store.all.filter { l in
+            l.device.isEmpty || l.device == device || installed.contains { store.listing($0.header.name)?.slug == l.slug }
+        }.map { l in
             if let on = installed.first(where: { store.listing($0.header.name)?.slug == l.slug }) {
                 WatchApp(name: on.header.name, header: on.header, slot: on.slot)
             } else {
@@ -158,6 +162,9 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
         let id, slug, name: String
         let icon, package: URL?
         var summary = "", description = "", author = "", version = "", abi = "", source = "", updated = ""
+        /// The one watch it runs on ("watch_pro_2", "watch_3_pro"), "" = every watch (cmf-watch-sdk docs/abi-1.4.md,
+        /// "Watch models"; the store reads it from the package)
+        var device = ""
         var downloads = 0
         var screenshots: [URL] = []
         var page: URL { Account.base.appending(path: "apps/\(id)") }
@@ -180,13 +187,13 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
         struct Page: Decodable { var items: [Record] }
         struct Record: Decodable {
             var id, collectionId, slug, name, icon: String
-            var package, summary, description, author, version, abi, source, updated: String?
+            var package, summary, description, author, version, abi, source, updated, device: String?
             var downloads: Int?
             var screenshots: [String]?
         }
         var url = Account.base.appending(path: "api/collections/apps/records")
         url.append(queryItems: [.init(name: "filter", value: "published = true"), .init(name: "perPage", value: "200"),
-                                .init(name: "fields", value: "id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,updated,downloads,screenshots")])
+                                .init(name: "fields", value: "id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,updated,device,downloads,screenshots")])
         // past URLCache: an app hidden or shown in the store shows here on the next refresh
         guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)),
               let page = try? JSONDecoder().decode(Page.self, from: data) else { return }
@@ -199,7 +206,8 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
             let package = r.package.flatMap { $0.isEmpty ? nil : files.appending(path: $0) }
             let l = Listing(id: r.id, slug: r.slug, name: r.name, icon: icon, package: package, summary: r.summary ?? "",
                             description: r.description ?? "", author: r.author ?? "", version: r.version ?? "",
-                            abi: r.abi ?? "", source: r.source ?? "", updated: r.updated ?? "", downloads: r.downloads ?? 0,
+                            abi: r.abi ?? "", source: r.source ?? "", updated: r.updated ?? "", device: r.device ?? "",
+                            downloads: r.downloads ?? 0,
                             screenshots: (r.screenshots ?? []).map { files.appending(path: $0) })
             byKey[r.slug.lowercased()] = l
             byKey[r.name.lowercased()] = l
@@ -329,6 +337,11 @@ struct AppsTab: View {
         defer { progress[name] = nil }
         do {
             let pkg = try await fetch()
+            // as wp2apps install and the loader: an app for another watch only doesn't go on this one
+            guard packageDevices(pkg).contains(watch.device) else {
+                error = String(localized: "\(title) is made for another watch model and can't run on this one.")
+                return
+            }
             try await FirmwareModel.install(pkg) { p in Task { @MainActor in self.progress[name] = p } }
             DevLog.shared.log("\(name) installed")
             if let slug { Analytics.track("app_installed", ["app": slug]) }

@@ -52,6 +52,16 @@ fun parseHeader(d: ByteArray): PackageHeader? {
     return PackageHeader(d.u8(6), String(name), d.le32(32), d.le32(48))
 }
 
+/** The store `device`s an app package runs on (cmf-watch-sdk docs/abi-1.4.md, "Watch models"): byte 5 of its "WP2F"
+ * record, after the 96×96 icon or at the image's start; bit 0 Watch Pro 2, bit 1 Watch 3 Pro, 0 or no record = every
+ * watch. */
+fun packageDevices(d: ByteArray): List<String> {
+    fun magic(at: Int, m: String) = d.size >= at + 4 && d.copyOfRange(at, at + 4).contentEquals(m.toByteArray())
+    val at = HEADER_SIZE + if (magic(HEADER_SIZE, "WP2I")) 16 + 96 * 96 * 3 else 0
+    val bits = if (d.size >= at + 6 && magic(at, "WP2F")) d.u8(at + 5) else 0
+    return listOf(1 to "watch_pro_2", 2 to "watch_3_pro").filter { bits == 0 || bits and it.first != 0 }.map { it.second }
+}
+
 private fun check(r: ByteArray): ByteArray {
     if (r.isEmpty()) throw InstallError.Refused(0xFF)
     if (r.u8(0) == Status.BUSY.code) throw InstallError.Busy

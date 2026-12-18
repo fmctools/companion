@@ -37,6 +37,14 @@ app developers whose computer can't hold the link to the watch. It goes through 
 the app's own slot, else the first free one; a loader package goes to slot `0xFF` as it is, without the app order
 patched in. A file without the `WP2A` header is refused before anything is sent.
 
+## Apps for one watch
+
+An app package can name the watches it runs on (cmf-watch-sdk `docs/abi-1.4.md`, "Watch models": the models byte of
+its `WP2F` record; none = every watch). The store's `device` on an app record is read from it: `""` every watch,
+`watch_pro_2` or `watch_3_pro` that one only. The All list leaves out an app for another watch unless it is on this
+watch, and `install` (store or file) checks the byte against the connected watch first (`packageDevices`, WireKit
+and `wire/Install.kt`), as `wp2apps install` and the loader do.
+
 ## Order and slots
 
 Edit on the Installed list (iOS EditButton and drag, Android Edit and up/down arrows) sets the order of the apps

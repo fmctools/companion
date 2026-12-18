@@ -166,6 +166,7 @@
     <string name="cap_notifications">Сповіщення</string>
     <string name="cap_notify">Надсилання сповіщень</string>
     <string name="cap_media">Медіа</string>
+    <string name="app_other_watch">%1$s створено для іншої моделі годинника, на цьому воно не запуститься.</string>
     <string name="app_busy">На годиннику відкрито %1$s або меню застосунків. Поверніться на циферблат і спробуйте знову.</string>
     <string name="install_from_file">Встановити з файлу</string>
     <string name="not_a_package">Цей файл не пакет застосунку для годинника (.wp2app).</string>

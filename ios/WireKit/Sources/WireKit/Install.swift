@@ -74,6 +74,17 @@ public func parseHeader(_ d: Data) -> PackageHeader? {
                          version: d.le(UInt32.self, at: 32), crc: d.le(UInt32.self, at: 48))
 }
 
+/// The store `device`s an app package runs on (cmf-watch-sdk docs/abi-1.4.md, "Watch models"): byte 5 of its
+/// "WP2F" record, after the 96×96 icon or at the image's start; bit 0 Watch Pro 2, bit 1 Watch 3 Pro, 0 or no record
+/// = every watch.
+public func packageDevices(_ d: Data) -> [String] {
+    let b = [UInt8](d)
+    let image = headerSize
+    let at = image + (b.count >= image + 4 && b[image..<image + 4].elementsEqual("WP2I".utf8) ? 16 + 96 * 96 * 3 : 0)
+    let bits = b.count >= at + 6 && b[at..<at + 4].elementsEqual("WP2F".utf8) ? b[at + 5] : 0
+    return [(UInt8(1), "watch_pro_2"), (2, "watch_3_pro")].filter { bits == 0 || bits & $0.0 != 0 }.map(\.1)
+}
+
 func check(_ r: Data) throws -> Data {
     guard let s = r.first else { throw InstallError.refused(0xFF) }
     if s == Status.busy.rawValue { throw InstallError.busy }

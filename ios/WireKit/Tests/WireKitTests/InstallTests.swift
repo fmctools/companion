@@ -236,3 +236,15 @@ func loaderPackage(model: UInt8) -> Data {
         #expect(!f.calls.contains { $0.0 == Cmd.begin }, "nothing sent")
     }
 }
+
+/// cmf-watch-sdk docs/abi-1.4.md, "Watch models": the models byte of the app_features record.
+@Test func packageDevicesReadTheModelsByte() {
+    let header = Data(repeating: 0, count: 64)
+    let all = ["watch_pro_2", "watch_3_pro"]
+    #expect(packageDevices(header + Data(repeating: 0, count: 16)) == all)  // no record
+    #expect(packageDevices(header + Data("WP2F".utf8) + Data([1, 0, 0, 0])) == all)  // a widget, no models
+    #expect(packageDevices(header + Data("WP2F".utf8) + Data([0, 2, 0, 0])) == ["watch_3_pro"])
+    let icon = Data("WP2I".utf8) + Data(repeating: 0, count: 12 + 96 * 96 * 3)
+    #expect(packageDevices(header + icon + Data("WP2F".utf8) + Data([0, 1, 0, 0])) == ["watch_pro_2"])
+    #expect(packageDevices(header + icon) == all)
+}
