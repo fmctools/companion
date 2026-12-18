@@ -317,6 +317,13 @@ Quota: 64 KiB per package, keys and values counted together; a put that would go
 the old value. Kept in the app's own files, out of backups (iOS Application Support excluded from backup, Android
 `noBackupFilesDir`), one file per key. Delete from the Watch clears the package's store; Reset permissions doesn't.
 
+**Settings from a link.** What can't be typed on the watch (a server's address, say) reaches an app's store from
+the phone: `fmc://set?app=<package>&key=<key>&value=<text>`, opened by a tap or the camera on a QR code. The
+companion shows the app, key and value and saves only on the user's yes, since any page or code can carry such a
+link; then it opens the app's page (where headers are set). The app reads it with `storage.get`. Package: 1–32 bytes
+of `a–z 0–9 - _ .`; key as above; value 1–512 bytes of UTF-8 without control characters; one of each, else the link
+is ignored. Secrets don't go in a link: a token is a header on the app's page. iOS only so far.
+
 ### `0x51 notify`
 
 The app posts a notification on the phone. Args (`notify` vectors):

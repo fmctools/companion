@@ -12,6 +12,8 @@ struct FMCCompanionApp: App {
         : CommandLine.arguments.contains(where: { $0 == "-apps" || $0 == "-app" }) ? 2 : 0
     /// The catalog's navigation: face ids. A link to a face replaces it.
     @State private var path: [String] = []
+    /// A `fmc://set` link waiting for the user's yes.
+    @State private var setting: SettingLink?
 
     init() {
         Analytics.start()
@@ -38,6 +40,13 @@ struct FMCCompanionApp: App {
                     .tag(1)
             }
             .onOpenURL(perform: open)
+            .alert("Save a setting for \(setting.map { StoreApps.shared.listing($0.package)?.name ?? $0.package } ?? "")?",
+                   isPresented: Binding { setting != nil } set: { if !$0 { setting = nil } }, presenting: setting) { s in
+                Button("Save") { save(s) }
+                Button("Cancel", role: .cancel) {}
+            } message: { s in
+                Text("\(s.key): \(String(decoding: s.value, as: UTF8.self))\n\nOnly save it if you made this link or code yourself.")
+            }
             .onChange(of: Permissions.shared.open) { if $1 != nil { tab = 2 } }
             .environment(account)
             .environment(watch)
@@ -59,9 +68,24 @@ struct FMCCompanionApp: App {
 
 extension FMCCompanionApp {
     func open(_ url: URL) {
+        if let s = SettingLink.parse(url) {
+            setting = s
+            return
+        }
         guard let id = FaceLink.watchface(url) else { return }
         tab = 0
         path = [id]
+    }
+
+    /// Into the app's store, where its `storage.get` reads it; then its page, where the rest is set up (headers).
+    func save(_ s: SettingLink) {
+        do {
+            try PhoneServices.storage.put(s.package, s.key, s.value)
+            tab = 2
+            Permissions.shared.open = s.package
+        } catch {
+            DevLog.shared.log("setting for \(s.package) not saved: \(error)")
+        }
     }
 }
 

@@ -57,3 +57,30 @@ public final class KeyValueStore: @unchecked Sendable {
         return files.reduce(0) { $0 + $1.lastPathComponent.utf8.count + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
     }
 }
+
+/// `fmc://set?app=<package>&key=<key>&value=<text>`: a setting for one watch app, put into its store (the same one
+/// `storage.get` reads), so a watch app learns what can't be typed on the watch: a server's address, say. The user
+/// confirms each one in the app, and the app shows the value first: any web page or QR code can make such a link.
+public struct SettingLink: Equatable, Sendable {
+    public static let valueMax = 512
+    public let package, key: String
+    public let value: Data
+
+    /// nil for any other link, an odd package name, a bad key, a value that is empty, not UTF-8 or over
+    /// `valueMax` bytes, or a value with control characters.
+    public static func parse(_ url: URL) -> SettingLink? {
+        guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.scheme?.lowercased() == "fmc",
+              c.host == "set", c.path.isEmpty || c.path == "/" else { return nil }
+        func one(_ name: String) -> String? {
+            let v = (c.queryItems ?? []).filter { $0.name == name }
+            return v.count == 1 ? v[0].value : nil
+        }
+        guard let package = one("app"), (1...32).contains(package.utf8.count),
+              package.utf8.allSatisfy({ b in (0x61...0x7A).contains(b) || (0x30...0x39).contains(b) || [0x2D, 0x5F, 0x2E].contains(b) }),
+              let k = one("key"), let key = try? storageKey(Data(k.utf8)),
+              let v = one("value"), (1...valueMax).contains(v.utf8.count),
+              !v.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
+        else { return nil }
+        return SettingLink(package: package, key: key, value: Data(v.utf8))
+    }
+}
