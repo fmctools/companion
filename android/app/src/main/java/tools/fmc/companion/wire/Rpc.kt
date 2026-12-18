@@ -20,6 +20,7 @@ object Method {
     const val CALENDAR = 0x10
     const val REMINDERS = 0x11
     const val REMINDER_DONE = 0x12
+    const val REMINDER_LISTS = 0x13
     const val LOCATION = 0x20
     const val WEATHER = 0x30
     const val HTTP = 0x40
@@ -359,7 +360,7 @@ suspend fun answer(pkg: String, msg: ByteArray, phone: Phone, budgetMs: Long = 7
         return replies(r.id, RpcStatus.OK)
     }
     // iOS only: Android has no reminders API for other apps (docs/miniapp-rpc.md)
-    if (method == Method.REMINDERS || method == Method.REMINDER_DONE) return replies(r.id, RpcStatus.UNAVAILABLE)
+    if (method in Method.REMINDERS..Method.REMINDER_LISTS) return replies(r.id, RpcStatus.UNAVAILABLE)
     val cap = capOf(method, args) ?: return replies(r.id, RpcStatus.BAD_REQUEST)
     if (cap.isNotEmpty()) when (grants[cap]) {
         null -> { phone.ask(pkg, cap, method == Method.HTTP_REQUEST); return replies(r.id, RpcStatus.ASK) }

@@ -315,6 +315,7 @@ class RpcTest {
         }
         val p = FakePhone()
         assertEquals(RpcStatus.UNAVAILABLE, status(answer("a", hex("523151011103"), p)), "Android has no reminders")
+        assertEquals(RpcStatus.UNAVAILABLE, status(answer("a", hex("5231510113"), p)), "nor lists")
         assertEquals(emptyList(), p.asked, "and asks nothing")
     }
 

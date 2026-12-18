@@ -42,7 +42,7 @@ Capabilities:
 |---|---|---|
 | (none) | `caps`, `storage.*`, `phone.battery`, `job.*` (a job needs the cap of its request) | — |
 | `calendar` | `calendar.events` | EventKit full access (iOS 17+ `requestFullAccessToEvents`); `READ_CALENDAR` |
-| `reminders` | `reminders`, `reminders.complete` | iOS: EventKit full access to reminders (`requestFullAccessToReminders`). Android: none, the methods answer `UNAVAILABLE` |
+| `reminders` | `reminders`, `reminders.complete`, `reminders.lists` | iOS: EventKit full access to reminders (`requestFullAccessToReminders`). Android: none, the methods answer `UNAVAILABLE` |
 | `location` | `location` | When In Use, reduced accuracy is enough; `ACCESS_COARSE_LOCATION` |
 | `weather` | `weather` | the same as `location` (the phone needs it; the watch gets no position) |
 | `http:<host>` | `http.get` and `http.request` to that host | — |
@@ -123,6 +123,7 @@ Characters the watch has no glyph for stay as they are (they draw as `?`).
 | `0x10` | `calendar.events` | `calendar` |
 | `0x11` | `reminders` | `reminders` |
 | `0x12` | `reminders.complete` | `reminders` |
+| `0x13` | `reminders.lists` | `reminders` |
 | `0x20` | `location` | `location` |
 | `0x30` | `weather` | `weather` |
 | `0x40` | `http.get` | `http:<host>` |
@@ -166,12 +167,13 @@ day:i8 ‖ start:u16 ‖ duration:u16 ‖ flags:u8 ‖ color:u16 ‖ title
 | `color` | calendar colour, RGB565 |
 | `title` | ≤ 64 bytes; empty with bit 2 |
 
-### `0x11 reminders`, `0x12 reminders.complete`
+### `0x11 reminders`, `0x12 reminders.complete`, `0x13 reminders.lists`
 
-iOS only. Android has no system reminders API another app can read (each app keeps its own), so both answer
+iOS only. Android has no system reminders API another app can read (each app keeps its own), so all three answer
 `UNAVAILABLE` there and `caps` never lists them.
 
-`reminders`: args `limit:u8`, 1–20 (clamped). The incomplete reminders of every list, due ones first by day, in a
+`reminders`: args `limit:u8 [‖ list:u32]`, `limit` 1–20 (clamped). The incomplete reminders of every list, or with
+`list` (a `reminders.lists` record's) of that list only, none if no list has it now; due ones first by day, in a
 day the ones without a time first, then by minute; then the ones without a due date by list name, then title
 (`reminders.order` vectors). Records (`reminders.records` vectors):
 
@@ -190,6 +192,24 @@ id:u32 ‖ day:i8 ‖ minute:u16 ‖ flags:u8 ‖ color:u16 ‖ title
 
 `reminders.complete`: args `id:u32`. Marks that reminder complete; `OK`, no records. No incomplete reminder with
 that id (done meanwhile, deleted): `BAD_REQUEST`.
+
+`reminders.lists`: no args. Every reminders list, with no open reminders too, by name; at most 20. Records
+(`reminders.lists` vectors):
+
+```
+list:u32 ‖ count:u8 ‖ flags:u8 ‖ color:u16 ‖ name
+```
+
+| Field | |
+|---|---|
+| `list` | FNV-1a 32 of EventKit's `calendarIdentifier` (UTF-8), what `reminders` takes |
+| `count` | its incomplete reminders, at most 255 |
+| `flags` | bit 2 text hidden |
+| `color` | the list's colour, RGB565 |
+| `name` | ≤ 64 bytes; empty with bit 2 (the same "Show text on the watch" switch) |
+
+A companion older than this method answers it `BAD_REQUEST` and ignores the `list` of `reminders` (it sends every
+list's): an app shows one list of all then.
 
 ### `0x20 location`
 
