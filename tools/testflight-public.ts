@@ -71,13 +71,16 @@ for (let i = 0; ; i++) {
   await Bun.sleep(30_000);
 }
 // the group-side betaGroups/{id}/relationships/builds answered 404 for a VALID build (2026-12-11); the build side works.
-// A few more 404s right after the approval are retried.
+// It too answers 404 for a while after the approval: 5 min weren't enough on 2026-12-18 (build 261218.1509), the add
+// went through about an hour later. So retry for up to an hour.
 for (let i = 0; ; i++) {
   try {
     await asc(`builds/${b.id}/relationships/betaGroups`, { method: "POST", body: { data: [{ type: "betaGroups", id: group.id }] } });
     break;
   } catch (e: any) {
-    if (e.status !== 404 || i >= 10) throw e;
+    if (e.status !== 404) throw e;
+    if (i >= 120) throw new Error(`build ${build}: still 404 adding it to "${group.attributes.name}" an hour after the approval; add it by hand or run this again`);
+    if (i % 10 === 0) console.log(`build ${build}: approved, the group doesn't take it yet (404), waiting`);
     await Bun.sleep(30_000);
   }
 }
