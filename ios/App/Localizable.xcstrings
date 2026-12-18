@@ -116,6 +116,34 @@
         }
       }
     },
+    "%@ is made for another watch model and can't run on this one." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está hecha para otro modelo de reloj y no funciona en este."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ दूसरे मॉडल की घड़ी के लिए बना है और इस घड़ी पर नहीं चलेगा।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ сделано для другой модели часов и не запустится на этих."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ створено для іншої моделі годинника, на цьому воно не запуститься."
+          }
+        }
+      }
+    },
     "%@ is running on the watch. If it is a page next to the watch face, remove the page first: on the watch, long press %@ in Apps → Remove page. Else go back to the watch face. Then try again." : {
       "localizations" : {
         "ru" : {

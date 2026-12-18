@@ -174,6 +174,7 @@
     <string name="cap_notifications">Notifications</string>
     <string name="cap_notify">Send notifications</string>
     <string name="cap_media">Media</string>
+    <string name="app_other_watch">%1$s is made for another watch model and can\'t run on this one.</string>
     <string name="app_busy">%1$s or the Apps menu is open on the watch. Go back to the watch face, then try again.</string>
     <string name="install_from_file">Install from file</string>
     <string name="not_a_package">That file isn\'t a watch app package (.wp2app).</string>

@@ -193,3 +193,17 @@ class InstallTest {
         }
     }
 }
+
+/** cmf-watch-sdk docs/abi-1.4.md, "Watch models": the models byte of the app_features record. */
+class PackageDevicesTest {
+    @Test fun readsTheModelsByte() {
+        val header = ByteArray(64)
+        val all = listOf("watch_pro_2", "watch_3_pro")
+        assertEquals(all, packageDevices(header + ByteArray(16))) // no record
+        assertEquals(all, packageDevices(header + "WP2F".toByteArray() + bytes(1, 0, 0, 0))) // a widget, no models
+        assertEquals(listOf("watch_3_pro"), packageDevices(header + "WP2F".toByteArray() + bytes(0, 2, 0, 0)))
+        val icon = "WP2I".toByteArray() + ByteArray(12 + 96 * 96 * 3)
+        assertEquals(listOf("watch_pro_2"), packageDevices(header + icon + "WP2F".toByteArray() + bytes(0, 1, 0, 0)))
+        assertEquals(all, packageDevices(header + icon))
+    }
+}

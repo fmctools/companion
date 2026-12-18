@@ -81,6 +81,7 @@ import java.net.URLEncoder
 import org.json.JSONObject
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.PackageHeader
+import tools.fmc.companion.wire.packageDevices
 import tools.fmc.companion.wire.parseHeader
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -113,7 +114,11 @@ class WatchApp(val name: String, val header: PackageHeader? = null, val slot: In
         }
 
         /** Every app in the FMC store, the ones on the watch with their version and slot, then the installed and asked ones the store doesn't list. */
-        fun store(loader: LoaderState?, grants: Grants): List<WatchApp> = StoreApps.all.map { l ->
+        fun store(loader: LoaderState?, grants: Grants): List<WatchApp> = StoreApps.all.filter { l ->
+            // the store's apps for another watch only are left out, unless one is on this watch
+            l.device.isEmpty() || l.device == lastWatchDevice ||
+                loader?.apps?.values?.any { StoreApps.listing(it.name)?.slug == l.slug } == true
+        }.map { l ->
             loader?.apps?.entries?.firstOrNull { StoreApps.listing(it.value.name)?.slug == l.slug }
                 ?.let { WatchApp(it.value.name, it.value, it.key) } ?: WatchApp(l.slug)
         } + all(loader, grants).filter { StoreApps.listing(it.name) == null }
@@ -127,7 +132,10 @@ fun versionText(v: Long) = if (v >= 1024) "${v shr 20}.${v shr 10 and 1023}.${v 
 object StoreApps {
     class Listing(val id: String, val slug: String, val name: String, val icon: String?, val pkg: String?,
                   val summary: String = "", val description: String = "", val author: String = "", val version: String = "",
-                  val abi: String = "", val source: String = "", val downloads: Int = 0, val screenshots: List<String> = emptyList()) {
+                  val abi: String = "", val source: String = "", val downloads: Int = 0, val screenshots: List<String> = emptyList(),
+                  /** The one watch it runs on ("watch_pro_2", "watch_3_pro"), "" = every watch (cmf-watch-sdk
+                   *  docs/abi-1.4.md, "Watch models"; the store reads it from the package) */
+                  val device: String = "") {
         val page get() = "$FMC/apps/$id"
         /** The download hook: counts the install as a download and redirects to the package. */
         val download get() = "$FMC/api/apps/$id/download"
@@ -149,7 +157,7 @@ object StoreApps {
         if (loaded) return
         val filter = URLEncoder.encode("published = true", "UTF-8")
         val body = runCatching {
-            http("GET", "$FMC/api/collections/apps/records?filter=$filter&perPage=200&fields=id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,downloads,screenshots")
+            http("GET", "$FMC/api/collections/apps/records?filter=$filter&perPage=200&fields=id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,device,downloads,screenshots")
         }.getOrNull() ?: return
         byKey = parse(body)
         loaded = true
@@ -175,7 +183,7 @@ object StoreApps {
             val shots = r.optJSONArray("screenshots")?.let { a -> (0 until a.length()).map { "$files/${a.getString(it)}" } }.orEmpty()
             val l = Listing(r.getString("id"), r.getString("slug"), r.getString("name"), url, pkg, r.optString("summary"),
                 r.optString("description"), r.optString("author"), r.optString("version"), r.optString("abi"),
-                r.optString("source"), r.optInt("downloads"), shots)
+                r.optString("source"), r.optInt("downloads"), shots, r.optString("device"))
             out[r.getString("slug").lowercase()] = l
             out[r.getString("name").lowercase()] = l
         }
@@ -682,7 +690,10 @@ object AppUpdates {
         if (name in progress) return
         progress[name] = 0.0
         try {
-            kInstall(context, model, fetch()) { progress[name] = it }
+            val pkg = fetch()
+            // as wp2apps install and the loader: an app for another watch only doesn't go on this one
+            if (lastWatchDevice !in packageDevices(pkg)) { error = str(R.string.app_other_watch, title); return }
+            kInstall(context, model, pkg) { progress[name] = it }
             DevLog.log(context, "$name installed")
             slug?.let { Analytics.track("app_installed", mapOf("app" to it)) }
             model.check()

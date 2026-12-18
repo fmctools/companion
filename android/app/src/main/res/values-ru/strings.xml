@@ -166,6 +166,7 @@
     <string name="cap_notifications">Уведомления</string>
     <string name="cap_notify">Отправка уведомлений</string>
     <string name="cap_media">Медиа</string>
+    <string name="app_other_watch">%1$s сделано для другой модели часов и не запустится на этих.</string>
     <string name="app_busy">На часах открыто %1$s или меню приложений. Вернитесь на циферблат и попробуйте снова.</string>
     <string name="install_from_file">Установить из файла</string>
     <string name="not_a_package">Этот файл не пакет приложения для часов (.wp2app).</string>

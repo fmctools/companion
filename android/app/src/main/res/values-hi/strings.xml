@@ -166,6 +166,7 @@
     <string name="cap_notifications">सूचनाएँ</string>
     <string name="cap_notify">सूचनाएँ भेजना</string>
     <string name="cap_media">मीडिया</string>
+    <string name="app_other_watch">%1$s दूसरे मॉडल की घड़ी के लिए बना है और इस घड़ी पर नहीं चलेगा।</string>
     <string name="app_busy">घड़ी पर %1$s या ऐप्स मेन्यू खुला है। वॉच फ़ेस पर लौटें, फिर से कोशिश करें।</string>
     <string name="install_from_file">फ़ाइल से इंस्टॉल करें</string>
     <string name="not_a_package">यह फ़ाइल घड़ी के ऐप का पैकेज (.wp2app) नहीं है।</string>
