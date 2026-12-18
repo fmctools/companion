@@ -111,7 +111,16 @@ import WireKit
             return PhoneReminder(id: r.calendarItemIdentifier,
                                  dueDay: due.flatMap { cal.dateComponents([.day], from: today, to: cal.startOfDay(for: $0)).day },
                                  dueMinute: timed ? due.map { cal.component(.hour, from: $0) * 60 + cal.component(.minute, from: $0) } : nil,
-                                 list: r.calendar.title, color: rgb565(red, green, blue), title: r.title ?? "")
+                                 list: r.calendar.title, color: rgb565(red, green, blue), title: r.title ?? "",
+                                 listID: r.calendar.calendarIdentifier)
+        }
+    }
+
+    func reminderLists() async throws -> [PhoneReminderList] {
+        events.calendars(for: .reminder).map { c in
+            var (red, green, blue) = (CGFloat(0), CGFloat(0), CGFloat(0))
+            UIColor(cgColor: c.cgColor).getRed(&red, green: &green, blue: &blue, alpha: nil)
+            return PhoneReminderList(id: c.calendarIdentifier, name: c.title, color: rgb565(red, green, blue))
         }
     }
 
