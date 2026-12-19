@@ -110,8 +110,13 @@ import WireKit
     private(set) var loaderProgress: Double?
     private(set) var loaderError: String?
 
+    /// figOS brings its own App Loader in its image: the store's (FMC's) never replaces it, not for an update and not
+    /// for the app order. ponytail: by the line's name; a record field if another firmware does the same
+    var ownLoader: Bool { line == "custom:figOS" }
+
     /// The store's loader differs from the one on the watch (or the watch has none).
     func loaderUpdate(_ state: LoaderState?) -> Bool {
+        if ownLoader { return false }
         // the store's loader with the phone's app order in it: that is what Update installs
         guard let state, let pkg = check?.loaderPackage, let want = parseHeader(AppOrder.shared.patched(pkg)) else { return false }
         return state.loader?.crc != want.crc
@@ -121,7 +126,10 @@ import WireKit
     func firmwareUpdate(_ state: LoaderState?) -> Bool {
         guard let state, let fw = firmware, fw.kind != "stock" else { return false }
         let stub = Int(state.stub.version)
-        return fw.stub > stub || fw.kind == "custom" && fw.stub == stub && installedVersion.map { $0 != fw.version } == true
+        guard fw.stub == stub, fw.kind == "custom" else { return fw.stub > stub }
+        // installed before the phone kept versions: a newer build when the line has more than one of this stub
+        guard let installedVersion else { return fw.changelog.filter { $0.stub == stub }.count > 1 }
+        return installedVersion != fw.version
     }
 
     /// For the installed line, what the firmware update brings (the entries newer than the watch's stub), or with none

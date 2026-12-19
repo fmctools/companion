@@ -306,7 +306,7 @@ object AppOrder {
 
     /** The order goes inside the loader: the store's loader with the table patched, installed to slot 0xFF. */
     suspend fun send(context: Context, model: AppModel) {
-        if (!unsent || sending || model.loader?.loader == null) return
+        if (!unsent || sending || model.loader?.loader == null || FirmwareModel.ownLoader) return
         sending = true
         try {
             if (FirmwareModel.check?.loaderPackage == null) FirmwareModel.refresh(model.account.token)

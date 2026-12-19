@@ -178,8 +178,15 @@ object FirmwareModel {
     var loaderError by mutableStateOf<String?>(null)
         private set
 
+    /**
+     * figOS brings its own App Loader in its image: the store's (FMC's) never replaces it, not for an update and not for
+     * the app order. ponytail: by the line's name; a record field if another firmware does the same
+     */
+    val ownLoader: Boolean get() = line == "custom:figOS"
+
     /** The store's loader differs from the one on the watch (or the watch has none). Its header version is always 1. */
     fun loaderUpdate(state: LoaderState?): Boolean {
+        if (ownLoader) return false
         // the store's loader with the phone's app order in it: that is what Update installs
         val want = check?.loaderPackage?.let { parseHeader(AppOrder.patched(it)) } ?: return false
         return state != null && state.loader?.crc != want.crc
@@ -190,7 +197,10 @@ object FirmwareModel {
         val fw = firmware?.takeIf { it.kind != "stock" } ?: return false
         if (state == null) return false
         val stub = state.stub.version
-        return fw.stub > stub || fw.kind == "custom" && fw.stub == stub && installedVersion != null && installedVersion != fw.version
+        if (fw.stub != stub || fw.kind != "custom") return fw.stub > stub
+        // installed before the phone kept versions: a newer build when the line has more than one of this stub
+        val installed = installedVersion ?: return fw.changelog.count { it.stub == stub } > 1
+        return installed != fw.version
     }
 
     /**

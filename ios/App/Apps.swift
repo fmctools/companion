@@ -95,7 +95,7 @@ struct WatchApp: Identifiable {
 
     /// The order goes inside the loader: the store's loader with the table patched, installed to slot 0xFF.
     func send(_ watch: WatchModel) async {
-        guard unsent, !sending, watch.loader?.loader != nil else { return }
+        guard unsent, !sending, watch.loader?.loader != nil, !FirmwareModel.shared.ownLoader else { return }
         sending = true
         defer { sending = false }
         let fw = FirmwareModel.shared
