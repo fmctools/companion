@@ -1,0 +1,684 @@
+[
+  {
+    "name": "Vibration Lab",
+    "slug": "vibration-lab",
+    "summary": "Tune the motor: strength, frequency, patterns",
+    "description": "A test bench for the vibration motor. Set the strength and frequency, pick a pattern — long, tick, double or a pulse of your own length — and press **PLAY** to feel it.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the watch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "UI Gallery",
+    "slug": "ui-gallery",
+    "summary": "The watch's own widgets, in the stock look",
+    "description": "A tour of the stock firmware's LVGL widgets as an app can use them: lists, buttons, switches, gauges, a time picker, the built-in fonts, text modes, the vertical and horizontal pagers and the Exercise-style cards. Tap a section to open it, tap its title or **Back** to return; the crown scrolls.\n\nMostly a reference for people writing their own apps.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the watch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Sky Hop",
+    "slug": "sky-hop",
+    "summary": "Tap to hop through the pipes. One-touch arcade game",
+    "description": "A one-touch arcade game. Tap the screen or turn the crown to hop, fall back with gravity, and slip through the gaps\nbetween the pipes. Every pair you pass is a point; the pipes speed up and the gaps narrow as the score grows. Touch a\npipe, the ground or the edge of the screen and the run is over: tap to go again. Your best score is kept on the watch.\n\nPress the crown or swipe right to leave.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the\nwatch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Orbit",
+    "slug": "orbit",
+    "summary": "Round-screen Pong: turn the crown to keep the ball inside the ring",
+    "description": "Pong for a round screen. A ball bounces around inside the watch face, and your paddle rides the ring at its edge.\nTurn the crown to slide the paddle round and keep the ball in, or tap the side of the screen you want the paddle to\nhead for. Where the ball lands on the paddle tilts the bounce, so you can aim it.\n\nEvery bounce is a point. The ball speeds up and the paddle gets shorter as the score climbs. Let the ball slip past and\nthe run is over: tap to go again. Your best score is kept on the watch.\n\nPress the crown or swipe right to leave.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the\nwatch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Calendar",
+    "slug": "calendar",
+    "summary": "A month with your phone's events as dots, a page next to the watch face and a widget",
+    "description": "A month calendar for the wrist. Today sits in an accent pill, and each day of the coming week with events gets a dot\nin its calendar's colour (up to three per day). Tap **<** and **>** to change the month; tap the\nmonth's name to come back to today. Tap a day with dots to see its events: time, calendar colour and title; tap an event for its whole title; swipe right to come back.\n\nIt can also live next to the watch face: long-press **Calendar** in Apps and choose **Add page** for today's events under this\nweek (tap a day of the week for its events, the crown scrolls them), or **Add widget** for a card with the date and today's event count.\n\nThe events come from your phone: the watch asks when you open the app and every 5 minutes while it runs, and keeps the\nlast answer. The phone sends the next 7 days, so days further on have no dots.\n\nTitles stay on the phone by default and the watch shows \"busy\". To see them, turn on \"Show text on the watch\" for\nCalendar in FMC Companion: anyone near enough to the watch's Bluetooth could read them too.\n\nThe first time, the watch says \"allow on your phone\": allow Calendar in FMC Companion's Permissions screen.\n\n## Requirements\n\n- The [patched firmware](/firmware) with the channel key (2026-11-13 or later) and the [App Loader](/firmware)\n  (2026-11-15 or later for the widget and the page).\n- **FMC Companion** on the phone the watch is paired with (iOS or Android), with calendar access allowed.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Vela Nav",
+    "slug": "vela-nav",
+    "summary": "Turn-by-turn directions from the Vela maps app on your phone: next turn, route map, arrival time",
+    "description": "Shows the drive that **Vela** on your phone is navigating: the next turn big at the bottom with its distance, a\nheading-up map of the route over the streets around you, which fade out away from it (turn the crown to zoom), the speed limit, the road and your arrival time\nwith the distance and time left, and an arc along the edge that fills as the drive goes. The screen stays on while a\nroute is active.\n\nWithout a drive, the app shows **Home** and **Work** buttons: a tap asks Vela on the phone to start the drive there\nfrom where you are, with your avoid settings and voice. Vela tells the watch only which of the two are set, never\nwhere they are.\n\nWhat goes over Bluetooth is the turn, the road name, and the route, the streets around you and your position in\nmetres from the start of the route: never latitude and longitude, and never the destination's name. The watch's app channel can be read by\nany device in Bluetooth range, so a nearby listener could still see the shape of the drive and the road names.\n\n## Requirements\n\n- The [patched firmware](/firmware) (`fw-wp2.bin` from 2026-11-13 or later) and the [App Loader](/firmware)\n  (2026-11-13 or later).\n- Vela for Android with the watch link, [APK on GitHub](https://github.com/arunk140/esp32-vela/releases/latest)\n  ([source](https://github.com/arunk140/esp32-vela)), on the phone that is paired with the watch in Nothing X. In\n  Vela: Settings > Nav device > CMF watch test, pick the watch, turn on **Show navigation on the watch**.\n\nOpen it from the **Apps** row at the end of the watch's app list before you start driving.\n",
+    "expect": {
+      "category": "navigation-transit",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Haptic Metronome",
+    "slug": "metronome",
+    "summary": "Tactile vibration metronome with Tap Tempo, time signatures, and adjustable pulse strength.",
+    "description": "Silent tactile metronome for CMF Watch Pro 2 with a native LVGL interface.\n\n### Features\n- **Tactile Rhythm:** Distinct vibration accent on the first beat of every bar.\n- **Tap Tempo:** Tap the beat directly on screen to match any song's tempo.\n- **Crown & Touch Control:** Adjust BPM with the crown (`±1`) or quick `±5` pills.\n- **Customizable:** Configure time signatures (`1/4` to `8/4`) and vibration strength (`20%` to `100%`).\n- **Always-On Session:** Keeps the screen and motor active during practice.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware).\n",
+    "expect": {
+      "category": "media-audio",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "2048",
+    "slug": "twenty48",
+    "summary": "Move vertically with the crown and sideways with screen buttons",
+    "description": "Turn the crown up or down to move vertically. Tap the large left and right buttons beside the board to move sideways. Tap **RESET** above the board to start over. Press the crown or swipe right to exit.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the watch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Mood",
+    "slug": "mood",
+    "summary": "A month of days as a grid of squares: tap to log how it went, crown to flip months",
+    "description": "A year of days as a grid of squares, in black and white.\n\n- **Tap a day** to cycle its level: clear, low, ok, good, great. The square fills in four steps up to white, so a month reads at a glance.\n- **Crown** flips between the months of the current year.\n- A whole year of levels fits in the app's storage, so the grid is still there next time.\n\nNothing leaves the watch and no phone is needed. It needs the clock, so set the time (the phone app syncs it) before\nthe first launch.\n",
+    "expect": {
+      "category": "health-fitness",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Focus",
+    "slug": "focus-timer",
+    "summary": "An adjustable focus timer: crown for minutes, one tap to start, three buzzes when it ends",
+    "description": "A focus session timer in black and white.\n\n- **Crown** sets the length: one click is one minute, 1 to 99.\n- **Tap Start** to begin. The white ring empties as the session runs and the countdown sits in the middle.\n- **Tap Pause** to stop; what is left is kept, so the next tap resumes from there.\n- **Three motor pulses** (250 ms each) mark the end. The button then reads **Restart**.\n\nThe chosen length is saved, so it is still there the next time the app opens. Nothing else is stored and nothing\nleaves the watch; it needs no phone.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Reminders",
+    "slug": "reminders",
+    "summary": "Your iPhone's reminders lists on the wrist: overdue, today and later, tick them off with a tap",
+    "description": "Your iPhone's open reminders on the watch, list by list as in Reminders on the iPhone: the app opens on your lists,\neach with its colour and how many are open, and **All** on top. In a list, overdue ones come first in red, then\ntoday's, then the next days and the ones without a date, each with its list's colour as a dot. The crown scrolls.\nTap one and confirm **Done** to tick it off on the phone: the watch buzzes once and the row goes.\n\nLong-press **Reminders** in Apps and choose **Add widget** for a card next to the watch face with how many are due\ntoday and the next one.\n\nThe watch asks the phone when you open the app and every 3 minutes while it's open, and keeps the last list, so it\nopens at once without the phone. A reminder ticked off while the phone is away is sent when it's back.\n\nTitles and list names stay on the phone by default and the watch shows \"Reminder\", \"List\" and the time. To see them,\nturn on \"Show text on the watch\" for Reminders in FMC Companion: anyone near enough to the watch's Bluetooth could\nread them too.\n\nThe first time, the watch says \"Allow Reminders in FMC Companion on your phone\": open FMC Companion, Apps,\nReminders, and allow it (iOS then asks for access to your reminders).\n\n## Requirements\n\n- An **iPhone** with **FMC Companion**, paired with the watch. An older FMC Companion has no lists: the app then\n  opens on all your reminders in one list. Android has no system reminders other apps can read, so on Android the\n  app only says \"Reminders need an iPhone\".\n- The [patched firmware](/firmware) with the channel key (2026-11-13 or later) and the [App Loader](/firmware)\n  (2026-11-15 or later for the widget).\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Home Assistant",
+    "slug": "ha-remote",
+    "summary": "Control up to ten Home Assistant entities from your watch, with brightness sliders",
+    "description": "Control up to ten Home Assistant entities from the wrist: lights, switches, fans, plugs, anything that turns on and off. The Android companion lists every entity in your Home Assistant; you pick each control's kind, short watch name and section, and the watch shows them grouped and centered.\n\n- **Stock cards**, one per control, with the icon in the watch face's accent color while it is on.\n- **Tap a card to turn it on or off.** A light comes back at its last brightness.\n- **Dimmers have a brightness slider in their card**: drag left or right, the level is sent when you let go. A long press opens the full-screen dimmer page, where the crown sets the level once it stops turning.\n- **The newest command wins**: commands go out one at a time, in order, and a tap made while one is running replaces anything still waiting.\n- **Choose a Material icon for each control** in the Android app, or leave it on Auto to match the control name.\n- **Up to five favorites** live on the page next to the watch face and the widget card; everything else stays in the Apps row.\n- **Inactive** appears when Home Assistant has no data for a device (it lost power): the row greys out instead of failing, and comes back when the device does.\n\nThe phone is the only Home Assistant client: it sends commands over the encrypted app channel and reports the confirmed state, including changes made from other apps.\n\n## Requirements\n\n- FMC patched firmware/App Loader with channel key K support (2026-11-13 or later). The optional page and widget need firmware stub v4+ and a loader from 2026-11-15 or later.\n- The Home Assistant companion app v0.3.0 or later on the same phone as Nothing X: <https://github.com/krtkygpta/ha-remote/releases>. It connects to the watch's existing bonded BLE identity without rebinding and sends commands through the encrypted app channel.\n- A Home Assistant instance configured in the companion app.\n\nThe BLE app channel is readable by any nearby BLE client that can obtain the pairing secret. Do not send credentials or personal data over it. The app protocol carries slot indexes, short labels, states and generic error codes only.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Music Controller",
+    "slug": "music-controller",
+    "summary": "Track artwork, details, and music controls",
+    "description": "Show the current song, artist, and notification artwork on the watch, then control playback and the phone's music-stream volume from large full-screen controls.\n\nThe standalone Android **Music Companion** app sends the current title, artist, and a low-resolution copy of the matching notification artwork to the watch. Album names and notification text stay on the phone. The watch keeps the transferred values in memory only and hides stale artwork while a replacement transfers. The watch's Bluetooth channel is not private: a nearby client that knows the watch pairing key can observe the transferred song information and artwork and can inject messages into the watch-facing channel.\n\n## Requirements\n\n- The [patched firmware](/firmware) with the channel key and the [App Loader](/firmware).\n- The standalone [Android Music Companion](https://github.com/boxmol71-gif/music-companion) app. [Download the v0.2.0 companion APK](https://github.com/boxmol71-gif/music-companion/releases/download/v0.2.0/MusicCompanion-0.2.0-debug.apk), then enable its watch bridge and grant notification-listener access. Music Companion 0.1.1 remains a compatibility fallback, but it cannot show track text or artwork.\n",
+    "expect": {
+      "category": "media-audio",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Tetris",
+    "slug": "tetris",
+    "summary": "Falling blocks. Crown moves, tap turns, hold drops",
+    "description": "Falling blocks on your wrist. Pieces drop into a 10 by 20 well: fill a row and it clears. Clear ten rows and the\npieces fall faster. A faint outline shows where the piece will land. Your best score is kept on the watch.\n\n- **Turn the crown** to move the piece left and right.\n- **Tap** the screen to turn it.\n- **Hold** your finger on the screen to drop it faster.\n\nPress the crown or swipe right to leave.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the\nwatch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Storage",
+    "slug": "storage",
+    "summary": "View free space, installed app sizes, watch faces and the watch storage layout",
+    "description": "Storage shows the writable space available on the watch, with a segmented usage bar and sizes for installed\napps, the App Loader, watch faces and other files. System storage lists firmware and resource reservations\nseparately from free file space.\n\nTap a category for details. The crown scrolls, the crown button goes back, and Refresh scans again. The app is\nread-only: it does not delete files, remove apps or change firmware. File sizes are logical lengths;\nfilesystem allocation and metadata can make occupied space larger. Incomplete scans are labelled rather than\npresented as complete totals.\n\n## Requirements\n\nCMF Watch Pro 2 or Watch 3 Pro running compatible patched firmware and an App Loader providing\nstorage-inspection service v1 and model-correct stock fonts. Use the current loader for the watch model.\nNo phone connection is needed. The same app uses each model's live partition table and writable-volume statistics.\n\nThe overview covers the SDK's `/NAND:` app/file volume. The WP3 recording volume (`res_f`, mounted at `/NAND2:`) has its own live used/free breakdown when the loader supports volume queries. Older loaders show its reserved capacity and an update message. Recording contents are never read, and this free space is not added to app storage.\n\nProfile capacities are shown only for\nexactly matched reference layouts and do not identify the NAND manufacturer. Unknown layouts retain live\npartition reservations without an inferred chip size.\n\nWP3 partition and filesystem research includes physical-device dumps contributed by\n[ypx13](https://github.com/ypx13). The app does not embed that device's files or usage values.\n\nWatch 3 Pro requires a loader with model-specific LVGL font paths and the WP3 storage-inspection backend enabled. Earlier WP3 loaders return an unsupported-service response. No separate app package is required for the two models; the app does not call stock firmware addresses directly.\n\nOn the verified WP3 1.0.1.77 reference layout, System storage also identifies factory,\nfactory-writable and user settings, panic logs, runtime logs and crash storage separately.\nHealth & records opens a four-page list of the 15 stock binary-record groups, including\nhealth, GPS, motion, schedules, tracking and AI-coach course records. Group details show\nreserved capacity, slot geometry and offsets. They do not read personal history or report\nrecords in use. The 128 KiB outside the configured record table is not presented as free space.\n\nReference-specific details are hidden on layouts that do not exactly match the verified\npartition boundaries. This does not identify the flash manufacturer or establish physical\nrecovery behavior. No additional filesystem or raw-flash API is required.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "V-maps",
+    "slug": "v-maps",
+    "summary": "A live map of your route and the streets around you, with the next turn and the time left, from the Vela maps app on your phone",
+    "description": "A Google Maps-inspired navigation app for the Nothing CMF Watch Pro 2 that brings your route, nearby streets, and turn-by-turn directions directly to your wrist over Bluetooth.\n\nThe live map fills the screen and smoothly tracks your GPS movement with phone orientation in real time. You can switch between two map orientations: one where the center indicator rotates to match your direction while the map stays fixed, and another where the entire map rotates around you as you move. You can also save Home and Work locations for quick access.\n\n## Requirements\n\n- The [patched firmware](/firmware) (`fw-wp2.bin` from 2026-11-13 or later) and the [App Loader](/firmware)(2026-11-13 or later).\n\n- Vela for Android with the watch link, [APK on GitHub](https://github.com/abdalrahmanmamdouh2004-svg/V-Maps/releases/tag/V-Maps), on the phone that is paired with the watch in Nothing X. In\n\n- Vela: Settings > Nav device > CMF watch test, pick the watch, turn on **Show navigation on the watch**.\n",
+    "expect": {
+      "category": "navigation-transit",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Weather",
+    "slug": "weather",
+    "summary": "Now, the next hours and the week ahead where you are, with a page next to the watch face and a widget card",
+    "description": "The weather where your phone is, in three pages you turn with the crown or a swipe:\n\n- **Now**: the place, the temperature, the condition, today's high and low, wind and humidity.\n- **Hours**: the next 12 hours with the temperature and, when it is likely, the chance of rain or snow.\n- **Days**: the week ahead, each day with its low, its high and a bar that shows where they sit in the week.\n\nLong-press **Weather** in Apps and choose **Add page** to keep the Now screen one swipe from the watch face, or\n**Add widget** for a card by the hour: now and the next three hours, each with its icon (a moon at night) and\ntemperature. On patched firmware from before stub 10 the card shows the temperature, the condition and today's high\nand low in text instead. The app brings the card up to date while it runs.\n\nThe watch asks the phone when you open the app and every 15 minutes while it's shown, and keeps the last answer, so\nit opens at once without the phone and says how old the weather is.\n\nTemperatures are in °C. To show °F, scroll to the end of the Days page and tap **Units**; tap it again for °C. The\nwatch keeps the choice, and the card by the hour follows it too.\n\nThe first time, the watch says \"Allow Weather in FMC Companion on your phone\": open FMC Companion, Apps, Weather, and\nallow it (the phone then asks for your location). The watch gets the weather and the name of the place, never where\nyou are.\n\n## Requirements\n\n- A phone with **FMC Companion** (iOS or Android), paired with the watch. The hours need FMC Companion from\n  2026-11-20 or later; with an older one the Hours page asks you to update it and the rest works.\n- The [patched firmware](/firmware) with the channel key (2026-11-13 or later) and the [App Loader](/firmware)\n  (2026-11-15 or later for the page and the widget). The card by the hour needs the patched firmware's stub 10 and\n  the App Loader that comes with it.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Snake",
+    "slug": "snake",
+    "summary": "Classic Snake game. Eat food, grow and avoid collisions",
+    "description": "A classic Snake game for CMF Watch Pro 2.\n\n- Turn the crown to steer the snake.\n- Eat food to grow and increase your score.\n- Avoid hitting walls and yourself.\n- Press the button to exit.\n- Turn the crown after game over to restart.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Dot Tic-Tac-Toe",
+    "slug": "tic-tac-toe",
+    "summary": "Nothing dot-matrix style Tic-Tac-Toe against a smart bot",
+    "description": "Play classic Tic-Tac-Toe styled in the signature Nothing / CMF dot-matrix aesthetic with smooth grid intro animations and a Minimax AI bot.\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Metrolist",
+    "slug": "metrolist",
+    "summary": "Browse and play your Metrolist library from the watch, and control the phone's playback",
+    "description": "# Metrolist\n\nCategory: Media & Audio\nCompanion: Companion Needed\nCompanion link: https://github.com/krtkygpta/metrolist/releases/latest\n\nYour Metrolist library on the watch: the categories the phone actually has content for, a list of songs for each, and\na player that controls what the phone plays. Picking a song starts a queue from that song; the audio plays on the\nphone, or on the watch's own speaker once you pick the watch under **Output**. Empty shelves such as Quick picks stay off the watch until Metrolist has something to show there.\n\nThe phone half is the open-source Metrolist app with the watch link added: download the APK from\n<https://github.com/krtkygpta/metrolist/releases/latest>, no Play Store and no account beyond your own YouTube Music.\n\nWhat lives in the app:\n\n- **Controller** — the phone's current track and its artist above the play button (a title too long for the row\n  scrolls round as a marquee), previous / play-pause / next around the centre, and a bottom row with Volume and Queue icons and an **Output**\n  pill. The sleeve's dominant colour glows behind it (concentric bands: the watch's LVGL has no gradient),\n  the phone sends that one 16-bit value with the track, and the progress ring takes it too. The controls carry Google's\n  Material Icons — play, pause, skip back, skip forward, volume and queue — drawn from bitmaps in the package, each on\n  a black control of its own so the glow reads around it. The volume button opens its own screen: a tall white vertical\n  slider, or the crown, steps the phone's own media volume through the watch's media keys, and the Back arrow sits in\n  the top-left corner. The Queue button opens the phone's queue (up to 20 songs, the playing one filled); tap an entry to jump to\n  it in the same queue, and the Back arrow in the top-left corner returns to the player.\n- **Output** — the pill under the player opens \"Play on\": this phone, the Bluetooth and wired earphones the phone\n  has, the Cast receivers Metrolist found, and the watch itself, with the one in use filled. Picking a row moves the\n  sound there. Picking the watch streams the song to the watch's speaker, the phone decoding and its own output muted;\n  the crown then sets the stream's level, and leaving the app stops it and puts the phone's volume back.\n- **Start screen** — Search, Metrolist and Controller, a stock focus list that scrolls round the screen with the crown\n  or a drag, the row in the middle of the face carrying the only plate; the arrow in the top-left corner leaves the app.\n- **Widget** — long press its row in Apps → Add widget and a card left of the watch face shows the track the phone\n  plays; a tap on the card opens the app. The card is written only when the track changes.\n- **Page** — long press its row in Apps → Add page and the player sits next to the watch face, a swipe away, with no\n  browsing around it.\n- **Metrolist** — the YouTube Music categories the phone's Metrolist app offers: Quick picks (the app's own shelf), Listen\n  again, Downloads, Library, Explore and the home shelves, including the ones that are shelves of albums. An album opens\n  its own track list, and a song tapped there plays the album from that song with the rest queued behind it. Downloads\n  and Library open their own sub-categories; Back walks up one step.\n- **Search** — a keyboard on the watch (its own QWERTY grid, not the phone's, filling the bottom of the screen): type\n  a name, tap Search, and the phone answers with its five best matches. Choose one and it plays, with the rest of the\n  matches queued behind it; the Player and Queue screens are the same ones a browse tap leads to. Names arrive as\n  printable ASCII — typographic quotes and dashes become plain ones, accents are folded away and emoji are dropped —\n  because the watch's stock fonts have no glyph for anything else.\n\nNothing personal crosses the watch's Bluetooth link: the account, the sign-in and the library stay in Metrolist on the\nphone, and the watch only names a category, an item number, a search word and a play / pause / next command.\n\n## Requirements\n\n- **[Metrolist with the watch link](https://github.com/krtkygpta/metrolist/releases/latest)** on the phone: download\n  the APK (the release page also has the source, the `.wp2app` and the build instructions), install it next to your\n  existing Metrolist — the debug build is `com.metrolist.music.debug`, so nothing is overwritten — then open\n  **Settings → Watch** and turn the watch link on. Sign in to YouTube Music there; the watch has no account of its own.\n- FMC patched firmware with the channel key and **the App Loader of 2026-11-30** — `loader-2026-11-30-b1128d6.wp2app`,\n  built from cmf-watch-sdk `b1128d6`. FMC still lists that loader under **Experimental**; install it from there. This app\n  needs exactly that one or newer: it owns Back, pages the controller sideways, draws with the stock LVGL widgets,\n  shows its icons from bitmap assets in the package, and plays the streamed audio through the loader's speaker record,\n  which older loaders do not have.\n  Nothing re-pairs and Nothing X keeps working.\n- Settings → Watch also installs the bundled Metrolist watch package over that same link: **Install Metrolist on\n  watch**. Keep the watch awake during the upload; no separate installer or second pairing is used.\n- The watch and the phone on the same Bluetooth link: one central at a time, so no second device (a Mac, say) while\n  the phone is connected.\n",
+    "expect": {
+      "category": "media-audio",
+      "companion": "companion-needed",
+      "companionUrl": "https://github.com/krtkygpta/metrolist/releases/latest"
+    }
+  },
+  {
+    "name": "Watch Remote",
+    "slug": "watch-remote",
+    "summary": "Use your watch as a remote for your PC or Google TV: arrows, OK, media keys and volume",
+    "description": "Watch Remote turns your watch into a remote for your laptop, PC or Google TV. The watch talks to your phone, and\nyour phone shows up on the PC or TV as a Bluetooth keyboard and media remote. No app is needed on the PC or TV.\n\n**Page 1** is a D-pad: up, down, left and right, with OK (Enter) in the middle. Use it to move around menus,\nslides or a TV home screen. Hold a button and it keeps going, like holding a key on a keyboard.\n\n**Page 2** has Back, Home, Previous, Play/Pause, Next, Mute and Volume. Tap the speaker icon and turn the crown to\nchange the volume. It switches off by itself after a second.\n\nTurn the crown or tap the dots at the bottom to switch pages. Press the crown to leave.\n\nYou can change what every button does in the phone app.\n\n## Requirements\n\n- The [**Watch Menu**](https://github.com/abdalrahmanmamdouh2004-svg/watch-menu/releases/tag/1.0.0) phone app (Android 9 or newer).\n  Turn on Watch Remote there, then pair your PC or TV with the phone over Bluetooth once.\n- The watch paired with the **Nothing X** app first, then connected in Watch Menu.\n- The patched firmware with the channel key (2026-11-13 or later) and the App Loader.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Telegram",
+    "slug": "telegram",
+    "summary": "Telegram client in Apple Watch style with touchpad keyboard",
+    "description": "A lightweight Telegram client for CMF Watch Pro 2 inspired by Apple Watch.\n\n### Features\n- View all your chats and unread counters\n- Read message bubbles in chat view\n- Type replies freely using the built-in Touchpad keyboard or the digital crown\n",
+    "expect": {
+      "category": "communication-assistants",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Vault Rush",
+    "slug": "vault-rush",
+    "summary": "Crack a steel safe with the crown in Classic, Heist (timed win), and Blitz modes",
+    "description": "Crack a steel safe using the rotating crown and tactile vibration feedback on your wrist.\n\n- **Classic:** Endless streak of safes with 3 lives. Alternate turn directions for each pin, feel the lock click when you hit the slot, and crack open the vault door to claim the gold inside.\n- **Heist (10s–60s):** Pick your time limit (`10s`, `20s`, `30s`, `40s`, `50s`, or `60s`), fly into the bank, and crack the safe before the police sirens sound in the final 5 seconds. Win to see the door swing open with gold; run out of time and land behind bars.\n- **Blitz (60s):** Endless speed arcade. Spin either way to crack as many single-pin locks as possible before time runs out.\n\nBest scores and fastest Heist clear times are saved on the watch and shown on the optional widget card left of the watch face.\n\nPress the crown or swipe right to exit.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the watch's app list (list style, not waterfall).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Blocks",
+    "slug": "blocks",
+    "summary": "A block puzzle with combos, streaks and themes",
+    "description": "An 8×8 block puzzle. Three pieces wait in the tray; tap one, tap the board to aim a ghost, then tap the same cell again\nto place it. Complete a row or a column and it clears one block at a time, starting from the piece that finished the\nline.\n\nConsecutive clears raise a score multiplier from x1 up to x10. The multiplier survives two placements without a clear;\na third one resets it. Bigger pieces and more lines score more, and the best score stays on the watch.\n\nThree themes — dark, light and pastel — plus a single-colour mode that paints every piece in one of eight colours or a\nrandom colour for each game. The crown steps through the tray, and a tap on the tray picks a piece directly.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Sketch",
+    "slug": "sketch",
+    "summary": "Draw on the watch screen with your finger",
+    "description": "# Sketch\n\nA simple drawing pad. Touch the screen where a line should start and lift your finger where it should end: the app draws a straight line between the two. A tap draws a dot.\n\n- Turn the crown to change the color.\n- Tap the grey bar at the bottom to clear the screen.\n- Press the button to exit.\n\n## Requirements\n\n- The patched firmware\n- The App Loader\n\nBoth are on the store's firmware shelf.",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Site Calculator",
+    "slug": "site-calc",
+    "summary": "A calculator with site unit conversions: m/ft, mm/in, m2/ft2, m3/L/yd3, kg/lb, L/gal",
+    "description": "A big-digit calculator for the site. Tap the keys for **+ - x /**, **C** clears, **<-** deletes the last digit. Values use four decimals.\n\nTap **CONV** for Convert mode: type a value, turn the crown to pick the conversion, and the result shows under the number. Conversions: m to ft, ft to m, mm to in, in to mm, m2 to ft2, ft2 to m2, m3 to L, L to m3, m3 to yd3, kg to lb, lb to kg, L to gal. Tap **CALC** to go back.\n\nPress the crown or swipe right to exit.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the watch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Connect Four",
+    "slug": "connect-four",
+    "summary": "Drop discs, line up four. Play a negamax bot on three levels",
+    "description": "Connect Four against a bot. Drop your red discs into the seven columns and get four in a row — across, up or\ndiagonally — before the bot's yellow ones do.\n\nTap a column to drop a disc into it. You can also turn the crown to move the disc waiting above the board, then tap\nanywhere outside the board to drop it there. The last disc played carries a small dot, and when someone wins, the four\nlight up and the watch buzzes.\n\nThree levels, picked on the start screen together with who goes first:\n\n- **Easy** looks two moves ahead and plays loosely, but never misses a win in one or an obvious block.\n- **Medium** looks six moves ahead.\n- **Hard** searches as deep as it can in about a second and a half (negamax with alpha-beta pruning, iterative\n  deepening and a transposition table), and knows which rows win the endgame.\n\nWins, losses and draws are counted per level and kept on the watch, with your level and who starts. Press the crown or\nswipe right to leave.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the\nwatch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Markets",
+    "slug": "markets",
+    "summary": "Stock indices and crypto prices from your phone, with a page next to the watch face and a widget card",
+    "description": "Stock indices and crypto prices on the wrist: the S&P 500, Nasdaq, Dow Jones, DAX, FTSE 100 and Nikkei 225, and\nBitcoin, Ethereum and Solana in US dollars. Each row has the price and the change since the last close (24 hours for\nthe coins), green up and red down. Turn the crown to scroll, tap **Refresh** to ask again now.\n\nTap a row to pin it. Long-press **Markets** in Apps and choose **Add page** for the pinned one in big type with four\nothers under it, one swipe from the watch face (tap one of them to pin it instead), or **Add widget** for a card with\nthe pinned one's price and change and Bitcoin's (the S&P 500's when Bitcoin is pinned).\n\nThe watch asks the phone when you open the app or the page and every 5 minutes while it's shown, and keeps the last\nprices, so it opens at once without the phone and shows when they're from (\"Stale\" after half an hour). The prices\ndon't refresh while the app is closed: the widget card shows the last ones the app or its page got. Index prices come\nfrom Yahoo Finance and can be delayed by the exchange; coin prices come from CoinGecko.\n\nThe first time, the watch says \"Allow on phone\": open FMC Companion, Apps, Markets, and allow both web sites it asks\nfor. The watch only fetches public prices; nothing about you goes over Bluetooth.\n\n## Requirements\n\n- A phone with **FMC Companion** (iOS or Android, [github.com/fmctools/companion](https://github.com/fmctools/companion)),\n  paired with the watch. In its Apps tab, allow Markets to reach `http:query1.finance.yahoo.com` (indices) and\n  `http:api.coingecko.com` (coins).\n- The [patched firmware](/firmware) with the channel key (2026-11-13 or later) and the [App Loader](/firmware)\n  (2026-11-13 or later; 2026-11-15 or later for the page and the widget).\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Lake Cast",
+    "slug": "lake-cast",
+    "summary": "Stand on the sandy shore, cast anywhere on the water ahead, and track fish on the vertical bar",
+    "description": "Stand on the sunny sandy beach, cast your rod anywhere onto the open water ahead, and battle fish on the vertical catch bar.\n\n- **Cast anywhere on the water:** Tap shallow shore water or deep blue water ahead to swing your rod from the sand and land your bobber right there.\n- **Live fish underwater:** Watch 6 distinct fish species glide across the lake, cast near them, and react to the nibble tap and `HOOK!` splash alert.\n- **Vertical bar duel:** When a fish bites, use the crown up and down to keep it inside the green catch zone on the left bar as it darts up and down.\n- **Modes, Difficulty & Trophies:** Choose **Easy** (classic gentle bar), **Medium** (`50/50` balanced pace), or **Hard** (fast fish, narrow bar) before starting **Relax** or **Derby 90s**, and unlock all 6 species in **Trophies** with weight records synced to the widget card.\n\nPress the crown or swipe right to exit.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the watch's app list (list style, not waterfall).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Trip Computer",
+    "slug": "trip-computer",
+    "summary": "A GPS speedometer and trip computer on the watch's own GPS, with a page next to the face and a widget",
+    "description": "A speedometer and trip computer on the watch's own GPS. Open it outdoors, wait a moment for the satellites, and go:\n\n- **Speed screen**: your speed in big dot-matrix digits, the GPS status, the trip distance and moving time, and the average\n  (while moving) and top speed. Before the first fix it says **Waiting for GPS** with the number of satellites in\n  use; if the fix drops it says **GPS signal lost** and the speed shows `--`.\n- **Details**: turn the crown or tap the speed screen. Altitude, ascent, elapsed time, moving time, average and top\n  speed. **Units** switches between km and miles; **Reset** starts a new trip after you confirm. Turn the crown back\n  or tap the title to return.\n\nIt can also live next to the watch face: long-press **Trip Computer** in Apps and choose **Add page** for the compact\nspeed screen one swipe from the face, or **Add widget** for a card with the trip distance, moving time, average and\ntop speed.\n\nThe watch's GPS gives positions only, so the speed is worked out from successive fixes and smoothed over a few\nseconds. Readings without a proper fix, sudden jumps (over 300 km/h) and the drift of a receiver standing still\nare left out, and nothing counts while the app is closed or the page is swiped away: the GPS is off then. The trip\nrecords while the app is open, also with the screen dark. The receiver costs battery while it runs.\n\nThe trip totals and the unit are kept on the watch. The app stores no positions and sends nothing anywhere. Like\nduring a workout, the watch's own firmware keeps track points of its own while the GPS has a fix.\n\n## Requirements\n\n- The [patched firmware](/firmware) and the [App Loader](/firmware) **from 2026-11-19 or later** for the GPS (an\n  older App Loader shows \"GPS unavailable\"). The page and the widget need the App Loader from 2026-11-15 or later.\n- Open it from the **Apps** row at the end of the watch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "health-fitness",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Wrist Doom",
+    "slug": "wrist-doom",
+    "summary": "A Doom-style first-person shooter: crown to turn, tap to walk and shoot",
+    "description": "A small first-person shooter for the CMF Watch Pro 2, in the style of the 1993 classics: a ray-cast 3D view, imps that chase and claw you, health and ammo pickups, and a green exit to find. One level, about two minutes. The app remembers your best time.\n\nThis is **not** id Software's Doom and contains none of its code, levels or art. It is an original, tiny engine written for the watch's limits.\n\n## Controls\n\n- **Crown**: turn left and right\n- **Tap the top** of the screen: walk forward. **Tap the bottom**: step back\n- **Tap the left or right side**: strafe\n- **Tap the middle**: fire the pistol\n- **Crown press or right swipe**: leave the game\n\nThe watch only reports taps (no dragging), so each tap queues a short walk. Tap again to keep going.\n\n## Requirements\n\n- A CMF Watch Pro 2 with the patched firmware and the App Loader, both on the store's [firmware shelf](/firmware)\n- No companion app and no phone connection\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Gemini AI",
+    "slug": "gemini-watch",
+    "summary": "Ask questions and receive Google Gemini responses via a host BLE bridge",
+    "description": "# Gemini AI\n\nInteract with Google Gemini AI directly from your wrist. Select quick prompts using the touch screen or watch crown and view AI-generated answers on your watch display.\n\n## How It Works\nThe CMF Watch Pro 2 sends the selected prompt over the watch's BLE app message channel. A companion bridge running on your phone, PC, Mac, or local gateway receives the message, calls Google Gemini's API, and streams the formatted response back to the watch display in chunks.\n\n## Requirements\n* **Patched firmware & App Loader** installed on your CMF Watch Pro 2.\n* **Host Companion Bridge**: Because the watch has no standalone Wi-Fi/LTE network hardware and cannot make direct HTTPS POST requests with an API key, an external companion bridge (such as the provided Python BLE script or companion daemon) must be running on your connected computer, phone, or local gateway.\n* **Google Gemini API Key**: Configured in the companion bridge daemon.\n* **Security Notice**: Communication across the BLE channel travels unencrypted within local radio range; avoid transmitting sensitive personal credentials.\n",
+    "expect": {
+      "category": "communication-assistants",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Tech News",
+    "slug": "tech-news",
+    "summary": "The Hacker News front page from your phone, with a page next to the watch face and a widget card",
+    "description": "The top 8 stories on the Hacker News front page, on the wrist. Each headline is wrapped to up to three lines, with\nits points, comments and age under it in grey. Turn the crown to scroll, tap **Refresh** to ask again now. Tap a\nheadline to read the whole title with its points, comments and how long ago it was posted; turn the crown there to\nstep through the stories, tap or go back to return to the list.\n\nLong-press **Tech News** in Apps and choose **Add page** for the top three headlines one swipe from the watch face\n(tap it for the next three), or **Add widget** for a card with the top story's points and headline.\n\nThe watch asks the phone when you open the app or the page and every 15 minutes while it's shown, and keeps the last\nheadlines, so it opens at once without the phone and shows when they're from (\"Stale\" after an hour). Headlines\nrefresh only while the app or its page is open: the widget card shows the last ones the app or its page got. They\ncome from the public Hacker News search API at hn.algolia.com. Accents and typographic punctuation are shown as plain\nletters, quotes and dashes; characters the watch can't draw (emoji, other scripts) are left out.\n\nThe first time, the watch says \"Allow on phone\": open FMC Companion, Apps, Tech News, and allow\n`http:hn.algolia.com`. The phone's prompt says the app wants to \"read and change data\" on that site because the\nrequest's address is too long for the read-only web method, so it goes through the general one (`http.request`); the\napp only ever sends a GET and reads the answer. Nothing about you goes over Bluetooth.\n\n## Requirements\n\n- A phone with **FMC Companion** (iOS or Android, [github.com/fmctools/companion](https://github.com/fmctools/companion)),\n  paired with the watch. In its Apps tab, allow Tech News to reach `http:hn.algolia.com`.\n- The [patched firmware](/firmware) with the channel key (2026-11-13 or later) and the [App Loader](/firmware)\n  (2026-11-13 or later; 2026-11-15 or later for the page and the widget).\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Spin & Decide",
+    "slug": "spin-decide",
+    "summary": "8 animated decision & party games: coin, wheels, dice, roulette, 8-ball, RNG",
+    "description": "Quick animated decisions on your wrist:\n\n- **Coin:** 3D-style flipping coin (`HEADS` / `TAILS`).\n- **Yes / No & Truth / Dare:** Decision wheels with haptic sector ticks.\n- **1 Dice & 2 Dice:** Tumbling animated dice with instant sum.\n- **Roulette:** Russian roulette revolver cylinder with configurable bullets (`1..5`).\n- **8-Ball:** Shakeable Magic 8-Ball with classic answers.\n- **Random #:** Random number generator with selectable range (`1..10`, `20`, `50`, `100`).\n\nTap the center arena or bottom button to roll, tap the option pill to cycle bullets or max range, and turn the crown or tap `<` / `>` to switch modes.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Blackjack",
+    "slug": "blackjack",
+    "summary": "Animated green-felt Blackjack 21 with card dealing, flips, Hit & Stand",
+    "description": "Classic Blackjack (21) on a green casino felt table for your wrist:\n\n- **Smooth Animations:** Cards slide out of the deck into your hand and the dealer's hand, and the dealer's hole card flips in 3D when you stand.\n- **Ergonomic Table Layout:** Your cards sit bottom-left, **HIT** and **STAND** buttons sit bottom-right under your thumb, and the dealer's cards sit top-right.\n- **Pure Classic Rules:** Soft Aces (`11` / `1`), dealer stands on `17`, and a `W / L` session counter.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Watch Music",
+    "slug": "watch-music",
+    "summary": "Music, podcasts and media controls on your watch: save songs with a heart, double-tap to skip 5s. REQUIRES Watch Menu 2 companion App",
+    "description": "Requires the **Watch Menu 2** Android app. Watch Music brings your phone's music, podcasts and media controls to your watch.\n\n- **Control media**: control whatever is playing on the phone, from music apps to video apps and podcast players.\n  Artist, title, play / pause, previous, next and a progress ring.\n- **Music**: browse your song list with the crown or by dragging. Tap a song to play it on your phone.\n- **Podcasts**: every podcast you add in Watch Menu 2 is a row. Tap one to open its episode player, and use previous\n  and next to move between episodes. **Only YouTube Music is supported.**\n- **Custom**: run the shortcuts you saved on the phone straight from the watch.\n\n## Player\n\n- **Heart to save a song.** Tap the heart to save what is playing, from any app.\n- **Double-tap to skip forward 5 seconds.** Double-tap the right side of the player to jump forward 5 seconds.\n- **Volume.** Press the speaker icon, then turn the crown to increase or decrease the volume.\n- **Progress ring.** One smooth ring around play / pause shows how far into the song you are.\n- **Long-press to go back.** Press and hold anywhere on the player to return to the list.\n- **Add it as a page.** Long-press Watch Music in Apps and choose Add page to keep the player a swipe away from the\n  watch face.\n\n- **Adding Music**\nShare a Spotify or YouTube Music playlist or individual song to the Watch Menu 2 app to add it to your music list.\nYou can also copy a song's link, open a music group in Watch Menu 2, tap +, and paste the link as a new item.\n\n- **Adding Podcasts**\n**Only YouTube Music is supported.** Copy the podcast's share link, open the Music group in Watch Menu 2, tap +,\nand paste the link in Podcasts. Use the show's or playlist's share link, not a link to a single episode.\n\n## Requirements\n\n- The **Watch Menu 2** Android app (version 1.2.0 or newer) is required. Watch Music is its watch app: the phone\n  app provides your songs, podcasts, custom actions and the active media session, and carries every command back to\n  your phone. [Download Watch Menu 2](https://github.com/abdalrahmanmamdouh2004-svg/watch-menu/releases/tag/1.2.0).\n  Open it once and grant the notification access it asks for, so it can see what is playing.\n- The latest patched firmware batch (November 30, 2026 or newer) and the latest App Loader\n  (November 30, 2026 or newer): [firmware and App Loader instructions](/firmware).\n- The watch connected to your phone through Watch Menu 2, over the same Bluetooth link as Nothing X.\n",
+    "expect": {
+      "category": "media-audio",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Watch Replies",
+    "slug": "watch-replies",
+    "summary": "Read your messages on the watch and answer them with an on-screen keyboard or with speech to text. REQUIRES Watch Menu 2 companion App",
+    "description": "Watch Replies requires the [Watch Menu 2 Android app](https://github.com/abdalrahmanmamdouh2004-svg/watch-menu/releases/tag/1.2.0) on your phone. It brings messages from supported chat apps to your CMF Watch Pro 2 and lets you reply from your wrist.\n\nRead incoming messages, open a conversation, and reply using the watch's on-screen keyboard. You can also dictate a reply with the watch's built-in microphone: your speech is sent to the phone, converted to text, and placed in the reply box so you can review it before sending.\n\n## Features\n\n- **Six supported chat apps:** WhatsApp, Messenger, Telegram, Instagram, X, and Discord.\n- **Up to six recent conversations** in the watch inbox, with the newest activity shown first.\n- **Pin conversations** to keep important chats in the inbox when newer messages arrive.\n- **Type or dictate replies** in English, Arabic, or Hindi.\n- **Conversation history:** see recent incoming messages and replies you sent from the watch.\n- **Quick replies:** use saved replies.\n\n## Privacy and message storage\n\nWatch Replies sends sender details, message text, replies, and dictated audio over the watch's Bluetooth app channel. The current watch app channel does not provide reliable privacy from other compatible Bluetooth Low Energy (BLE) clients in range: another client may be able to read or send app-channel data. Do not use Watch Replies for sensitive or confidential conversations.\n\nWatch Replies is not a permanent message archive or a backup of your chat apps. It keeps a limited, recent inbox of up to six conversations; entries and conversation history may disappear when they are dismissed or the app session is reset. Do not rely on it to preserve messages.\n\n## Requirements\n\n- The **Watch Menu Android app** must be installed on your phone: [Download Watch Menu 1.2.0](https://github.com/abdalrahmanmamdouh2004-svg/watch-menu/releases/tag/1.2.0).\n- A CMF Watch Pro 2 with the latest compatible patched firmware batch.\n- The App Loader update dated **November 30, 2026, or newer**.\n",
+    "expect": {
+      "category": "communication-assistants",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Word Guess",
+    "slug": "word-guess",
+    "summary": "Guess the hidden five-letter word in six tries. A new word every day, and practice",
+    "description": "Find the hidden five-letter word in six tries. Type a guess on the keyboard and tap **Enter**: every letter of it is\nmarked.\n\n- A **solid square**: the letter is in the word, in this place.\n- A **ring**: the letter is in the word, somewhere else.\n- **No tile**, the letter dimmed: it is not in the word (or not as many times as you typed it).\n\nThe keys of the keyboard wear the same marks, so you can see at a glance which letters are left. The marks differ in\nshape as well as colour, so they read without telling colours apart. A guess has to be a real word: anything else is\nturned away with \"Not in word list\" and a short buzz, and costs you nothing. **Del** (or a turn of the crown) takes the\nlast letter back.\n\n**Daily**: one word per day, the same for everyone on that date, a new one at midnight. You get one game a day; leave\nin the middle and it picks up where you were. When it is done, you see how long until the next word.\n\n**Practice**: as many random words as you like. They are counted on their own and never touch your daily streak.\n\n**Statistics**: games played, the share you solved, your current and best daily streaks, and how many guesses your\nwins took. Everything, the game in progress included, is kept on the watch. A key tick can be turned off under\n**How to play**. Press the crown or swipe right to leave.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the\nwatch's app list (list style, not the waterfall).\n\n## Word lists\n\n1,890 hidden words, the common five-letter head words of Alan Beale's 12dicts (public domain), and 8,636 words you may\nguess, from the ENABLE word list (public domain). Details in\n[WORDS.md](https://github.com/fmctools/apps/blob/main/apps/word-guess/WORDS.md).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Notes",
+    "slug": "notes",
+    "summary": "A Notes application for the CMF Watch Pro 2",
+    "description": "A \"sticky\" Notes application for the CMF Watch Pro 2, completely standalone.\n\n## Features\n- **Notes and checklists** Create text notes, or checklists, Convert notes into checklists or vice-versa\n- **Templates** Start from built-in templates, or save one.\n- **Customization** Change the accent colors, or switch to the blinding-light mode!!\n- **Page and Widget card** Add pages and widget for an easy access.\n\n## Requirements\n\nThe patched firmware and the App Loader.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Prayer Times",
+    "slug": "prayer-times",
+    "summary": "The five daily prayers worked out on the watch from your phone's location, with a countdown, a page next to the face and a widget",
+    "description": "Islamic prayer times, worked out on the watch itself. The location comes from your phone through FMC Companion and\nis refreshed about once a day; from it the app computes Fajr, sunrise, Dhuhr, Asr, Maghrib and Isha for every day from\nthe sun's position, so the times keep working without the phone nearby.\n\n- **Main screen**: the next prayer with a big dot-matrix countdown (`1:12`), then the day's six times: the ones that\n  have passed dimmed, the next one highlighted. After Isha it shows tomorrow's times, counting down to Fajr. Below:\n  the Hijri date, the date and your town with the day the phone gave it (`Cairo · 5 Mar`).\n- **Settings**: turn the crown or tap the main screen. The calculation **method** (Egyptian by default, Muslim World\n  League, Umm al-Qura, ISNA, Karachi), the **Asr** school (Shafi'i or Hanafi), the **high-latitude** rule for places\n  where twilight lasts all night in summer (angle-based, a seventh of the night, or the middle of the night), the\n  **Hijri** date moved by up to two days to match your local sighting, a ± minute adjustment for each time, the\n  location, its town and when it was updated, and **Update location** to ask the phone now. Tap the title or turn\n  the crown back to return.\n- **First start**: the app asks FMC Companion for your location. The first time, the phone shows a notification:\n  open FMC Companion, **Apps**, **Prayer Times** and allow **location**. The watch says what it is waiting for\n  (\"Allow on your phone\", \"Off in Companion\", \"No phone\") and has a **Retry**.\n\nThe app asks the phone again when its location is a day old, when you open it or come back to its page. If you have\nmoved 0.2° (about 20 km) or more, the new location and its town are saved and the times change. When the phone\ndoesn't answer, the times keep coming from the saved location (\"Cairo · no phone\").\n\nIt can also live next to the watch face: long-press **Prayer Times** in Apps and choose **Add page** for the next\nprayer, the countdown and the day's remaining times one swipe from the face, or **Add widget** for a card with the\nnext prayer and the two after it (for example `Asr 15:26`, then `Maghrib 17:57` and `Isha 19:14`).\n\nWhile the app or its page is on screen, the watch gives one short buzz when a prayer time comes. **There is no\nprayer-time alert otherwise:** a watch app can't wake itself up, so the times show when you open the app or its page.\nThe widget card is brought up to date whenever the app or its page runs.\n\nThe times follow the method of PrayTimes.org and Aladhan; tested against Aladhan for ten cities over the year, they\nagree to the minute (Asr within a minute; two in London and Oslo). Local mosques and printed timetables may add a few minutes\nof caution: use the per-prayer adjustment for that. The Hijri date is the tabular (arithmetic) calendar.\n\nYour location: the phone sends it rounded to 0.1° (about 10 km) with the town's name, and both stay on the watch;\nthe watch sends nothing about you. The name is shown in the watch's Latin letters (Zürich as Zurich); a name written\nonly in another script (Cyrillic, Arabic, Chinese) isn't shown, and the line says \"From phone\" instead. Like any FMC\nCompanion answer, the location travels over Bluetooth readable by devices nearby, which is why it is rounded.\n\n## Requirements\n\n- A phone with **FMC Companion** (iOS or Android, [github.com/fmctools/companion](https://github.com/fmctools/companion)),\n  paired with the watch. In its Apps tab, allow **location** for Prayer Times.\n- The [patched firmware](/firmware) with the channel key (2026-11-13 or later) and the [App Loader](/firmware)\n  (2026-11-13 or later; 2026-11-15 or later for the page and the widget).\n- The watch's time zone, which it gets when it syncs with the Nothing X app on your phone. Until then the app asks\n  you to set it.\n- Open it from the **Apps** row at the end of the watch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Glitch",
+    "slug": "glitch",
+    "summary": "Nine round-screen games in one app: Dino, Snake, Bottle, Dice, 2048, Tic Tac Toe, Flappy Duck, Chess, Sudoku",
+    "description": "Nine small games in one app, drawn in a monochrome dot-matrix style with red accents and laid out for the round screen. Open it, tap a game, play, press the crown (or swipe right) to come back to the list.\n\n- **Dino Runner**: the Chrome offline T-Rex. Tap to jump, turn the crown to duck (or to drop faster in the air). Cacti and pterodactyls at three heights, speed climbing the longer you last, a milestone click every 100 points.\n- **Snake**: tap the left or right half of the screen to turn (or turn the crown). The board is the whole round face and has no walls: leave one edge and you come back on the opposite side. Each food adds one segment, and biting yourself is the only way to lose.\n- **Spin the Bottle**: tap (or turn the crown) to spin a bottle of white squares. It clicks past each notch, slows down, and the screen turns red with TRUTH or DARE, the neck pointing where it landed.\n- **Dice**: tap or turn the crown to roll two tilted dice. They tumble and land on random faces, with the total underneath.\n- **2048**: swipe to slide, or turn the crown for up and down.\n- **Tic Tac Toe**: two players share the watch, taking turns as the white X and the red O (X goes first). Tap a cell to place your mark, a win gets a red line, tap to play again.\n\n- **Flappy Duck**: tap to flap, glide through the gaps between the pipes, one point per pipe. A shaded duck, pipes, hills and a scrolling ground.\n- **Chess**: two players share the watch, white pieces against black. Tap a piece and every legal square lights up: a red dot for a move, a red square under a piece you can take. Full rules: check, checkmate, castling, en passant, promotion with a piece picker (queen, rook, bishop or knight), and draws by stalemate, threefold repetition, the fifty-move rule or not enough material.\n- **Sudoku**: a 6x6 puzzle with big touch cells and one solution. Tap a cell to step its digit, turn the crown to step the other way. The row, column and box of the selected cell light up, matching digits glow, clashes turn red.\n\nThe list scrolls with the crown.\n\nPer-game high scores are kept on the watch. Feedback is a short haptic click, with no sound.\n\nThe T-Rex and its obstacles are the sprites from Chromium's offline game, used under the Chromium BSD-3-Clause licence (see NOTICE-CHROMIUM in the repository). Everything else is original.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the watch's app list (list style, not the waterfall).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Nocturne",
+    "slug": "nocturne",
+    "summary": "Control Nocturne Music playback, library, search, queue, volume, likes, and Play Anywhere devices from your wrist",
+    "description": "# Nocturne\n\nA native CMF Watch Pro 2 companion for **[Nocturne Music](https://github.com/Neo-XD/nocturne-mobile/releases/latest)** — requires **Nocturne Mobile** (`v0.5.4` or newer) on your Android phone to work.\n\nControl your phone's playback (and your linked Nocturne PC via **Play Anywhere**), browse your library, and search for songs straight from your wrist:\n\n- **Start Menu** — Stock focus list with **Controller**, **Library**, **Search**, and **Play Anywhere**.\n- **Controller** — Monochrome AMOLED player with marquee track title, artist, live audio quality badge (`HIRES`, `LOSSLESS`, `OPUS HIGH`, etc.), circular progress ring around Play/Pause, Previous/Next, Like toggle, and a **right-edge curved volume meter** controlled by the digital crown.\n- **Library** — Browse **Quick picks**, **Listen again**, **Liked songs**, **Playlists** (drill into any playlist's track list), and **Offline** songs; tapping a song starts playback from that track and queues the rest behind it.\n- **Search** — Built-in on-watch QWERTY keyboard to search songs through Nocturne Mobile and play results directly.\n- **Queue** — View up to 20 upcoming tracks with the active track highlighted; tap any entry to jump straight to it.\n- **Play Anywhere** — Switch active playback between `This Phone` and linked Nocturne PCs with a single tap.\n- **Page & Widget** — Add Nocturne as a full player page next to your watch face (opens straight into the Controller) or as a live widget card showing the current track.\n\nNothing personal crosses the watch's Bluetooth link: accounts, credentials, and sign-ins stay on the phone.\n\n## Requirements\n\n- **[Nocturne Mobile](https://github.com/Neo-XD/nocturne-mobile/releases/latest)** (`v0.5.4` or newer) installed on your Android phone with **Settings -> Watch -> CMF Watch Pro 2** enabled (Nocturne Mobile also includes a 1-tap watch installer over the same shared link).\n- FMC [patched firmware](/firmware) with channel key `K` and the [App Loader](/firmware) of `2026-11-27` or newer.\n- Works alongside Nothing X without re-pairing.\n",
+    "expect": {
+      "category": "games",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Authenticator",
+    "slug": "authenticator",
+    "summary": "Offline verification codes with on-watch editing and browser imports",
+    "description": "Category: Productivity & Utilities\nCompanion: Standalone\n\nGenerate verification codes offline on your Watch Pro 2. Add and edit accounts on the watch, or import Ente Auth backups, Google Authenticator QR codes and setup links through the [Authenticator website](https://cmf.arnv.dev/authenticator/).\n\nTurn the crown to switch accounts, swipe back to the list, and hold a code to edit, reorder or delete its account. A countdown ring shows when the next code arrives.\n\n## Requirements\n\n- Watch Pro 2 with FMC patched firmware and the App Loader.\n- Up to 20 accounts with a loader supporting the memory service. Older loaders support six.\n- Browser imports require Chrome or Edge with Web Bluetooth. Approve the browser once on the watch. After reopening Authenticator, unlock it with your PIN to reconnect.\n\nThe vault uses a four-digit PIN. Someone with a copy of the encrypted vault can try PINs offline. Keep a backup in your original authenticator.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Chess",
+    "slug": "chess",
+    "summary": "Play chess against the watch on three levels: tap a piece, tap where it goes",
+    "description": "Chess against the watch. You play white; tap a piece to see where it can go, then tap the square to move it.\n\nThe board fills the round screen. Pieces you capture show in the brown area around it: yours above, the watch's below.\nPieces slide when they move, and the frame turns gold while the watch is thinking. When a pawn reaches the last row, a\nsmall popup lets you pick a queen, rook, bishop or knight. The result shows over the board when the game ends.\n\nPick a level on the start screen:\n\n- **Easy** looks one move ahead and makes mistakes on purpose.\n- **Medium** looks about three moves ahead, up to 1.5 seconds per move.\n- **Hard** searches as deep as it can in about 4 seconds (alpha-beta with a transposition table, null-move pruning and\n  quiescence search).\n\nAll rules are in: castling, en passant, promotion, check, checkmate, stalemate, threefold repetition, the 50-move rule\nand insufficient material.\n\nThe game is saved after every move; **Continue** on the start screen picks it up. Hold your finger on the board for\nabout a second, or press the crown, to go back to the start screen.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware). Open it from the **Apps** row at the end of the\nwatch's app list.\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Reader",
+    "slug": "reader",
+    "summary": "Read text and Markdown, search documents, save bookmarks and check off tasks offline.",
+    "description": "Read books, lecture notes and shopping lists on your CMF Watch Pro 2, even when your phone is at home.\n\n- Open plain text and Markdown files. Turn the crown or swipe to scroll.\n- Search with the on-screen keyboard, follow links and check off tasks.\n- Adjust the font size and add bookmarks. Reader remembers your place in each document.\n\n## Requirements\n\n- CMF Watch Pro 2 (JX402) with [patched firmware and App Loader](/firmware). Reader uses the system font and firmware functions specific to **1.0.0.73**. The loader must support Direct Display, Memory, FILE and channel K (SDK 1.4).\n- To send documents, use the [Android app](https://github.com/lavafrai/fmc-reader/releases) or [reader.fmc.lavafrai.id](https://reader.fmc.lavafrai.id) in a browser with Web Bluetooth.\n\nOpen **reader** on your watch. Connect, compare the six-digit codes and approve the connection on your watch. The connected device can access your entire library. Avoid sensitive documents.\n\n**Upgrading from `Reader` or `fmc-reader`?** Export your documents before removing the old app. Bookmarks and reading positions stay in the old app.\n\n[Source code](https://github.com/lavafrai/fmc-reader)\n[GPLv3 license](https://github.com/lavafrai/fmc-reader/blob/main/LICENSE)\n",
+    "expect": {
+      "category": "navigation-transit",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Guitar chords",
+    "slug": "guitar-chords",
+    "summary": "Finger charts for 20 open and barre chords: turn the crown to flip through them",
+    "description": "Finger charts for 20 guitar chords: C, D, E, F, G, A, B, Am, Bm, Dm, Em, Fm, F#m, A7, B7, C7, D7, E7, F7 and G7.\n\nEach chart shows where the fingers go, which finger to use (1 is the index finger, 4 the little finger), barres, open\nstrings and the strings you don't play. The low E string is on the left.\n\nTurn the crown to go through the chords, or tap the left or right half of the screen. The screen stays on for two\nminutes after your last turn or tap, and the app opens on the chord you left it on. It works without a phone.\n\nPress the crown to leave.\n\n## Requirements\n\nThe [patched firmware](/firmware) and the [App Loader](/firmware).\n",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Before I Go",
+    "slug": "before-i-go",
+    "summary": "Keys, wallet, phone, charger: a checklist for the door that starts over once it's done",
+    "description": "A checklist for walking out the door: keys, wallet, phone, charger, or whatever you always forget. Tap a thing to tick\nit; tap it again if you ticked it by mistake. When the last one is ticked the watch buzzes and says **All set**, and the\nnext tap clears the list for the next time you leave.\n\nThe ticks are kept if the screen goes off or you leave the app, so you can come back to it. A list left half done for\nthree hours starts over on its own.\n\nFor now the app uses its built-in list: Keys, Wallet, Phone and Charger. Your own list (up to 6 things) will come from\nyour phone, never typed on the watch, once FMC Companion gets a list editor; the app already asks for it each time it\nopens and keeps the last one it got.\n\nPress the crown to leave.\n\n## Requirements\n\n- The [patched firmware](/firmware) with the channel key (2026-11-13 or later) and the [App Loader](/firmware).\n- Your own list needs **FMC Companion** with a list editor, which it doesn't have yet. Until then the built-in list\n  is used.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Hand wash",
+    "slug": "handwash",
+    "summary": "A 20-second hand-washing timer that starts when it feels you scrub",
+    "description": "A 20-second hand-washing timer.\n\nOpen it and start scrubbing. The watch feels the quick back-and-forth of your hands and the ring starts counting\ndown from 20. Stop scrubbing and it holds; start again and it goes on. When the ring is empty the watch buzzes three\ntimes and the wash is counted.\n\nTap the screen to start the timer by hand, for example with the watch on the hand that stays still. A tap while it\nruns pauses it, and the next tap goes on.\n\nThe bottom line shows how many washes you finished today; it starts over at midnight. Nothing leaves the watch and it\nneeds no phone.\n\nPress the crown to leave.\n\n## Requirements\n\nThe [patched firmware](/firmware) and an [App Loader](/firmware) with motion sensors for apps. Without it, the timer\nworks by tap only.\n",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Level",
+    "slug": "level",
+    "summary": "A bubble level: lay the watch flat or stand it on an edge, and it buzzes when level",
+    "description": "A bubble level on the watch's motion sensor. The bubble floats to the high side, and the angle under it is in\ndegrees, to a tenth.\n\nLay the watch on a surface for the round level: it shows the tilt in any direction. Stand it on an edge, against a\nshelf or a frame, for the tube level, which measures along that edge only. It switches between the two by itself.\n\nWithin half a degree of level the bubble and the angle turn green and the watch buzzes once.\n\nTap the screen to zero the level against the surface it is on, for a watch that does not sit square on its back or a\nsurface you want to match. The zero is kept for the next time. Reset, under the angle, goes back to the sensor's own\nzero.\n\nThe screen stays on while you move the watch and for a minute after. Press the crown to leave.\n\n## Requirements\n\nThe [patched firmware](/firmware) and an [App Loader](/firmware) with motion sensors. Without it the app asks you to\nupdate the App Loader.\n",
+    "expect": {
+      "category": "navigation-transit",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Reps",
+    "slug": "reps",
+    "summary": "Counts squats, curls, push-ups and jumping jacks from the motion sensor and buzzes on each rep",
+    "description": "Counts your reps from the watch's motion sensor: squats, curls, push-ups and jumping jacks.\n\nTurn the crown to pick the exercise, tap the number and turn the crown to set how many reps a set has, then tap\nStart. The watch buzzes once for every rep and three times when the set is done, and a ring of dots round the\nedge fills as you go. Tap Next set to go again; the app keeps count of your sets until you pick another exercise.\nEnd set stops a set early.\n\nIt counts one full swing of your arm as a rep and ignores shaking the watch and movements closer together than a\nrep can be. Wear the watch on the arm that moves: for push-ups, on the wrist, the count comes from your forearm\ntilting, so keep the watch hand on the floor.\n\nThe screen stays on while a set runs. It works without a phone. Press the crown to leave.\n\n## Requirements\n\nThe [patched firmware](/firmware) and an [App Loader](/firmware) with motion sensors (cmf-watch-sdk #62).\n",
+    "expect": {
+      "category": "navigation-transit",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Did I Already?",
+    "slug": "did-i-already",
+    "summary": "Took meds, fed the cat, locked the door: one tap marks it done today, with the time",
+    "description": "For the daily things you do on autopilot and then wonder about: took your meds, fed the cat, locked the door, turned\nthe stove off. Each one gets a screen with a big **Yes** or **No**. Tap it when you've done it and the watch keeps the\ntime, so later it says \"Yes, 8:14 AM\" instead of leaving you guessing. Everything starts over at midnight; a thing not\ndone today still shows when you last did it.\n\nTurn the crown to go through the list. Tapping a Yes asks \"Undo?\" first, so a stray tap can't take it back; tap again\nto undo, or turn the crown to keep it.\n\nFor now the app uses its built-in list: Took meds, Fed the cat, Locked the door and Stove off. Your own list (up to 10\nthings) will come from your phone, never typed on the watch, once FMC Companion gets a list editor; the app already\nasks for it each time it opens and keeps the last one it got.\n\nPress the crown to leave.\n\n## Requirements\n\n- The [patched firmware](/firmware) with the channel key (2026-11-13 or later) and the [App Loader](/firmware).\n- Your own list needs **FMC Companion** with a list editor, which it doesn't have yet. Until then the built-in list\n  is used.\n",
+    "expect": {
+      "category": "navigation-transit",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Workout",
+    "slug": "workout",
+    "summary": "Heart rate with its zone, elapsed time, and on outdoor runs distance and pace from the watch's GPS",
+    "description": "A workout screen for runs, rides and the gym: your heart rate in big figures, colored by its zone, and the time\nsince you started. On an outdoor run it adds the distance and your pace from the watch's own GPS.\n\nPick **Run outside** or **Indoor** and press the crown to start. Press it again to pause; then turn the crown to\n**Resume** or **End** and press. At the end you see the time, distance, average pace, average and highest heart rate,\nand how long you spent in each zone.\n\nThe watch buzzes when you move into another zone: two short pulses going up, one longer pulse going down. A ring\naround the edge shows the zone's color.\n\nZones come from your maximum heart rate, worked out as 220 minus your age. Set your age on the first screen: select\n**Age**, press, turn the crown, press again.\n\n| Zone | Share of maximum |\n|---|---|\n| 1 | 50 to 59 % |\n| 2 | 60 to 69 % |\n| 3 | 70 to 79 % |\n| 4 | 80 to 89 % |\n| 5 | 90 % and up |\n\nThe app keeps your age and unit choice on the watch. Heart rate and positions stay in memory while the workout runs\nand are gone when you leave the app; nothing is sent anywhere. Like during a stock workout, the watch's own firmware\nkeeps track points of its own while the GPS has a fix.\n\n## Requirements\n\n- The [patched firmware](/firmware) and the [App Loader](/firmware) from 2026-11-19 or later. On a watch whose App\n  Loader has no heart rate for apps the app says so and closes.\n- Tried in the emulator on the Watch 3 Pro.\n",
+    "expect": {
+      "category": "navigation-transit",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Snake",
+    "slug": "snake",
+    "summary": "",
+    "description": "Intro.\n\nCategory: Health & Fitness\nCompanion: FMC Companion",
+    "expect": {
+      "category": "health-fitness",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Tetris",
+    "slug": "tetris",
+    "summary": "",
+    "description": "- Category = music\n- companion: none",
+    "expect": {
+      "category": "media-audio",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Weather",
+    "slug": "weather",
+    "summary": "",
+    "description": "## Category: Navigation\nCompanion: custom\nCompanion link: <https://example.com/app>",
+    "expect": {
+      "category": "navigation-transit",
+      "companion": "companion-needed",
+      "companionUrl": "https://example.com/app"
+    }
+  },
+  {
+    "name": "Odd",
+    "slug": "odd",
+    "summary": "",
+    "description": "Category: Cooking\nCompanion: maybe",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Dot Tic-Tac-Toe",
+    "slug": "ttt-2",
+    "summary": "",
+    "description": "",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Home Assistant",
+    "slug": "ha",
+    "summary": "",
+    "description": "",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Pong",
+    "slug": "pong",
+    "summary": "An arcade game for two",
+    "description": "",
+    "expect": {
+      "category": "games",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Beat",
+    "slug": "beat",
+    "summary": "A podcast player",
+    "description": "",
+    "expect": {
+      "category": "media-audio",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Way",
+    "slug": "way",
+    "summary": "Turn-by-turn route on the wrist",
+    "description": "",
+    "expect": {
+      "category": "navigation-transit",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Talk",
+    "slug": "talk",
+    "summary": "Reply to a message",
+    "description": "",
+    "expect": {
+      "category": "communication-assistants",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Steps",
+    "slug": "steps",
+    "summary": "Sleep and workout log",
+    "description": "",
+    "expect": {
+      "category": "health-fitness",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Clock",
+    "slug": "clock",
+    "summary": "A stopwatch",
+    "description": "",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Bridge",
+    "slug": "bridge",
+    "summary": "Needs the phone app",
+    "description": "Install the Android app first.",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "companion-needed"
+    }
+  },
+  {
+    "name": "Ask",
+    "slug": "ask",
+    "summary": "Weather from FMC Companion",
+    "description": "",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "fmc-companion"
+    }
+  },
+  {
+    "name": "Displayed",
+    "slug": "displayed",
+    "summary": "Shows the day",
+    "description": "",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  },
+  {
+    "name": "Gameplay",
+    "slug": "gameplay",
+    "summary": "Gameplay tips",
+    "description": "",
+    "expect": {
+      "category": "productivity-utilities",
+      "companion": "standalone"
+    }
+  }
+]

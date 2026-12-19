@@ -404,4 +404,39 @@
         <item quantity="many">Доступно %1$d обновлений</item>
         <item quantity="other">Доступно %1$d обновления</item>
     </plurals>
+    <string name="filters">Фильтры</string>
+    <string name="show">Показать</string>
+    <string name="show_not_installed">Не установленные</string>
+    <string name="sort_updated">Недавно обновлённые</string>
+    <string name="sort_name">Название А–Я</string>
+    <string name="category">Категория</string>
+    <string name="companion">Компаньон</string>
+    <string name="any_companion">Любой компаньон</string>
+    <string name="companion_standalone">Автономное</string>
+    <string name="companion_fmc">FMC Companion</string>
+    <string name="companion_needed">Нужен компаньон</string>
+    <string name="get_companion">Скачать компаньон</string>
+    <string name="cat_health_fitness">Здоровье и спорт</string>
+    <string name="cat_media_audio">Медиа и аудио</string>
+    <string name="cat_navigation_transit">Навигация и транспорт</string>
+    <string name="cat_communication_assistants">Общение и ассистенты</string>
+    <string name="cat_productivity_utilities">Продуктивность и утилиты</string>
+    <string name="cat_games">Игры</string>
+    <string name="apps_of_count">%1$d из %2$d приложений</string>
+    <string name="no_apps_match">Нет приложений с такими фильтрами.</string>
+    <string name="clear_filters">Сбросить фильтры</string>
+    <string name="reset_filters">Сбросить фильтры</string>
+    <string name="store_new">Новые</string>
+    <string name="works_with_fmc">Работают с FMC Companion</string>
+    <string name="updates_for_watch">Для приложений на часах</string>
+    <string name="see_all">Все</string>
+    <string name="categories">Категории</string>
+    <string name="all_apps">Все приложения</string>
+    <string name="all_categories">Все категории</string>
+    <plurals name="apps_count">
+        <item quantity="one">%1$d приложение</item>
+        <item quantity="few">%1$d приложения</item>
+        <item quantity="many">%1$d приложений</item>
+        <item quantity="other">%1$d приложения</item>
+    </plurals>
 </resources>

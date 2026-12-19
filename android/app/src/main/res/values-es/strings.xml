@@ -396,4 +396,37 @@
         <item quantity="many">%1$d actualizaciones disponibles</item>
         <item quantity="other">%1$d actualizaciones disponibles</item>
     </plurals>
+    <string name="filters">Filtros</string>
+    <string name="show">Mostrar</string>
+    <string name="show_not_installed">No instaladas</string>
+    <string name="sort_updated">Actualizadas recientemente</string>
+    <string name="sort_name">Nombre A–Z</string>
+    <string name="category">Categoría</string>
+    <string name="companion">Compañero</string>
+    <string name="any_companion">Cualquier compañero</string>
+    <string name="companion_standalone">Autónoma</string>
+    <string name="companion_fmc">FMC Companion</string>
+    <string name="companion_needed">Necesita compañero</string>
+    <string name="get_companion">Obtener el compañero</string>
+    <string name="cat_health_fitness">Salud y forma física</string>
+    <string name="cat_media_audio">Multimedia y audio</string>
+    <string name="cat_navigation_transit">Navegación y transporte</string>
+    <string name="cat_communication_assistants">Comunicación y asistentes</string>
+    <string name="cat_productivity_utilities">Productividad y utilidades</string>
+    <string name="cat_games">Juegos</string>
+    <string name="apps_of_count">%1$d de %2$d apps</string>
+    <string name="no_apps_match">Ninguna app coincide con estos filtros.</string>
+    <string name="clear_filters">Quitar filtros</string>
+    <string name="reset_filters">Restablecer filtros</string>
+    <string name="store_new">Nuevas</string>
+    <string name="works_with_fmc">Funciona con FMC Companion</string>
+    <string name="updates_for_watch">Para las apps de tu reloj</string>
+    <string name="see_all">Ver todo</string>
+    <string name="categories">Categorías</string>
+    <string name="all_apps">Todas las apps</string>
+    <string name="all_categories">Todas las categorías</string>
+    <plurals name="apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
 </resources>
