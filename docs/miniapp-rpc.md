@@ -326,7 +326,8 @@ is ignored, and so is a value that looks like a token (`Bearer …` or a JSON We
 in Headers. The same keys can be typed on the app's page: it lists, under Settings, every key the app has read and
 never written. A watch app that needs a value from the user just reads its key; nothing to declare. iOS only so far. The watch app
 `accent` gets a color picker on its page instead of a text field for its key `accent` (the watch-wide accent color,
-cmf-watch-sdk docs/accent-color.md); it stores the color's name, as a link or the text field would.
+cmf-watch-sdk docs/accent-color.md); it stores the color's name, as a link or the text field would, or for a color of the
+user's own `#RRGGBB` (the system color picker or a typed hex value; the watch needs a loader with accent setting version 2 for it).
 
 ### `0x51 notify`
 
