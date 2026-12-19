@@ -1075,6 +1075,10 @@ private struct InfoStrip: View {
 struct SettingField: View {
     let package: String, key: String
     @State private var text = ""
+    /// What the store holds, as shown: only a change from it is saved.
+    @State private var loaded = ""
+    /// False for a value that isn't text (the app's own data, written before keys were kept): never touched.
+    @State private var editable = true
     @State private var problem: String?
     @FocusState private var focused: Bool
 
@@ -1087,16 +1091,26 @@ struct SettingField: View {
                 .submitLabel(.done)
                 .focused($focused)
                 .onSubmit(save)
+                .disabled(!editable)
             if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
         }
         .onAppear {
-            let stored = PhoneServices.storage.get(package, key).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let data = PhoneServices.storage.get(package, key)
+            guard let stored = data.map({ String(data: $0, encoding: .utf8) }) ?? "" else {
+                editable = false
+                problem = String(localized: "Holds data the app saved itself.")
+                return
+            }
+            editable = true
             // one saved before tokens were refused: never shown, gone before the watch reads it again
             if looksSecret(stored) {
                 PhoneServices.storage.delete(package, key)
                 problem = String(localized: "A token was saved here and has been deleted. Put it in Headers instead, and if it was shared anywhere, make a new one.")
+                text = ""
+                loaded = ""
             } else {
                 text = stored
+                loaded = stored
             }
         }
         .onChange(of: focused) { if !$1 { save() } }
@@ -1104,9 +1118,11 @@ struct SettingField: View {
     }
 
     private func save() {
+        guard editable, text != loaded else { return }
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty {
             PhoneServices.storage.delete(package, key)
+            loaded = text
             problem = nil
             return
         }
@@ -1120,6 +1136,7 @@ struct SettingField: View {
         }
         do {
             try PhoneServices.storage.put(package, key, value)
+            loaded = text
             problem = nil
         } catch {
             problem = String(localized: "Not saved: the app's storage on this phone is full.")
