@@ -14,6 +14,8 @@ struct FMCCompanionApp: App {
     @State private var path: [String] = []
     /// A `fmc://set` link waiting for the user's yes.
     @State private var setting: SettingLink?
+    /// An `fmc://set` link with a token in it: refused.
+    @State private var secretLink = false
 
     init() {
         Analytics.start()
@@ -47,6 +49,11 @@ struct FMCCompanionApp: App {
             } message: { s in
                 Text("\(s.key): \(String(decoding: s.value, as: UTF8.self))\n\nOnly save it if you made this link or code yourself.")
             }
+            .alert("This link has a token in it", isPresented: $secretLink) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Nothing was saved. A token goes in Headers on the app's page, never in a link or QR code. If this link was shared or saved anywhere, delete that token and make a new one.")
+            }
             .onChange(of: Permissions.shared.open) { if $1 != nil { tab = 2 } }
             .environment(account)
             .environment(watch)
@@ -68,6 +75,10 @@ struct FMCCompanionApp: App {
 
 extension FMCCompanionApp {
     func open(_ url: URL) {
+        if SettingLink.isSecret(url) {
+            secretLink = true
+            return
+        }
         if let s = SettingLink.parse(url) {
             setting = s
             return

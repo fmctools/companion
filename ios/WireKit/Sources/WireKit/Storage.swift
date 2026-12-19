@@ -49,7 +49,41 @@ public final class KeyValueStore: @unchecked Sendable {
     }
 
     /// Delete from the Watch.
-    public func clear(_ package: String) { try? FileManager.default.removeItem(at: dir(package)) }
+    public func clear(_ package: String) {
+        try? FileManager.default.removeItem(at: dir(package))
+        try? FileManager.default.removeItem(at: seenFile(package))
+    }
+
+    // Settings: the keys an app reads with `storage.get` and never writes itself are what the user gives it (a
+    // server's address, a card). The app's page shows them as fields. Kept next to the package's folder, not in it,
+    // so they don't count against its quota.
+    struct Seen: Codable { var read: Set<String> = [], written: Set<String> = [] }
+
+    func seenFile(_ package: String) -> URL { dir(package).appendingPathExtension("keys") }
+
+    func seen(_ package: String) -> Seen {
+        (try? Data(contentsOf: seenFile(package))).flatMap { try? JSONDecoder().decode(Seen.self, from: $0) } ?? Seen()
+    }
+
+    func remember(_ package: String, _ change: (inout Seen) -> Void) {
+        var s = seen(package)
+        let before = s
+        change(&s)
+        guard s.read != before.read || s.written != before.written else { return }
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try? JSONEncoder().encode(s).write(to: seenFile(package), options: .atomic)
+    }
+
+    /// The app asked for `key` (`storage.get`).
+    public func noteRead(_ package: String, _ key: String) { remember(package) { $0.read.insert(key) } }
+    /// The app wrote `key` itself (`storage.put`): its own data, not a setting.
+    public func noteWritten(_ package: String, _ key: String) { remember(package) { $0.written.insert(key) } }
+
+    /// Keys the app reads and never writes, sorted.
+    public func settings(_ package: String) -> [String] {
+        let s = seen(package)
+        return s.read.subtracting(s.written).sorted()
+    }
 
     /// Bytes of keys and values the package holds.
     public func used(_ package: String) -> Int {
@@ -66,8 +100,7 @@ public struct SettingLink: Equatable, Sendable {
     public let package, key: String
     public let value: Data
 
-    /// nil for any other link, an odd package name, a bad key, a value that is empty, not UTF-8 or over
-    /// `valueMax` bytes, or a value with control characters.
+    /// nil for any other link, an odd package name, a bad key, or a value `settingValue` refuses.
     public static func parse(_ url: URL) -> SettingLink? {
         guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.scheme?.lowercased() == "fmc",
               c.host == "set", c.path.isEmpty || c.path == "/" else { return nil }
@@ -78,9 +111,35 @@ public struct SettingLink: Equatable, Sendable {
         guard let package = one("app"), (1...32).contains(package.utf8.count),
               package.utf8.allSatisfy({ b in (0x61...0x7A).contains(b) || (0x30...0x39).contains(b) || [0x2D, 0x5F, 0x2E].contains(b) }),
               let k = one("key"), let key = try? storageKey(Data(k.utf8)),
-              let v = one("value"), (1...valueMax).contains(v.utf8.count),
-              !v.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
+              let v = one("value"), let value = settingValue(v)
         else { return nil }
-        return SettingLink(package: package, key: key, value: Data(v.utf8))
+        return SettingLink(package: package, key: key, value: value)
     }
+
+    /// A link whose value looks like a token: refused, and the app says where a token goes instead.
+    public static func isSecret(_ url: URL) -> Bool {
+        guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.scheme?.lowercased() == "fmc",
+              c.host == "set" else { return false }
+        return (c.queryItems ?? []).contains { $0.name == "value" && looksSecret($0.value ?? "") }
+    }
+}
+
+/// A value that is a token rather than a setting: `Bearer …`, or a JSON Web Token (three base64url parts, the first
+/// starting `eyJ`, as Home Assistant's long-lived tokens do). A token belongs in an app's headers, in the Keychain:
+/// a setting goes to the watch, over Bluetooth anyone nearby can read.
+public func looksSecret(_ value: String) -> Bool {
+    let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    if v.lowercased().hasPrefix("bearer ") { return true }
+    let parts = v.split(separator: ".", omittingEmptySubsequences: false)
+    let b64url = { (p: Substring) in !p.isEmpty && p.unicodeScalars.allSatisfy {
+        CharacterSet.alphanumerics.contains($0) && $0.isASCII || $0 == "-" || $0 == "_" } }
+    return parts.count == 3 && parts[0].hasPrefix("eyJ") && parts.allSatisfy(b64url)
+}
+
+/// What a setting field or link may hold: 1–`SettingLink.valueMax` bytes of UTF-8, no control characters, no token.
+public func settingValue(_ text: String) -> Data? {
+    guard (1...SettingLink.valueMax).contains(text.utf8.count),
+          !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }), !looksSecret(text)
+    else { return nil }
+    return Data(text.utf8)
 }
