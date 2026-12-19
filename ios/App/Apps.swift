@@ -897,6 +897,16 @@ struct AppView: View {
             if listing != nil {
                 Section { NavigationLink("View in the Store", value: "store:\(name)") }
             }
+            let settings = PhoneServices.storage.settings(name)
+            if !settings.isEmpty {
+                Section {
+                    ForEach(settings, id: \.self) { SettingField(package: name, key: $0) }
+                } header: {
+                    Text("Settings")
+                } footer: {
+                    Text("\(app.title) reads these from your phone. They go to the watch over Bluetooth, so a password or token goes in Headers instead.")
+                }
+            }
             let jobs = Jobs.shared.of(name)
             if !jobs.isEmpty {
                 Section {
@@ -1064,12 +1074,88 @@ private struct InfoStrip: View {
     }
 }
 
+/// One value a watch app reads from its store and never writes itself (a server's address, a card): typed here, or
+/// set by an `fmc://set` link. Saved when the field loses focus or the page closes; cleared, it's deleted.
+struct SettingField: View {
+    let package: String, key: String
+    @State private var text = ""
+    /// What the store holds, as shown: only a change from it is saved.
+    @State private var loaded = ""
+    /// False for a value that isn't text (the app's own data, written before keys were kept): never touched.
+    @State private var editable = true
+    @State private var problem: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(key).font(.footnote.monospaced()).foregroundStyle(.secondary)
+            TextField("Not set", text: $text)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .focused($focused)
+                .onSubmit(save)
+                .disabled(!editable)
+            if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+        }
+        .onAppear {
+            let data = PhoneServices.storage.get(package, key)
+            guard let stored = data.map({ String(data: $0, encoding: .utf8) }) ?? "" else {
+                editable = false
+                problem = String(localized: "Holds data the app saved itself.")
+                return
+            }
+            editable = true
+            // one saved before tokens were refused: never shown, gone before the watch reads it again
+            if looksSecret(stored) {
+                PhoneServices.storage.delete(package, key)
+                problem = String(localized: "A token was saved here and has been deleted. Put it in Headers instead, and if it was shared anywhere, make a new one.")
+                text = ""
+                loaded = ""
+            } else {
+                text = stored
+                loaded = stored
+            }
+        }
+        .onChange(of: focused) { if !$1 { save() } }
+        .onDisappear(perform: save)
+    }
+
+    private func save() {
+        guard editable, text != loaded else { return }
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty {
+            PhoneServices.storage.delete(package, key)
+            loaded = text
+            problem = nil
+            return
+        }
+        if looksSecret(t) {
+            problem = String(localized: "That looks like a token, so it wasn't saved. Put it in Headers for the app's server.")
+            return
+        }
+        guard let value = settingValue(t) else {
+            problem = String(localized: "Not saved: too long, or it has a line break.")
+            return
+        }
+        do {
+            try PhoneServices.storage.put(package, key, value)
+            loaded = text
+            problem = nil
+        } catch {
+            problem = String(localized: "Not saved: the app's storage on this phone is full.")
+        }
+    }
+}
+
 /// Name/value pairs an app's requests to one host carry (an API key, `Authorization: Bearer …`). In the Keychain,
 /// never sent to the watch; saved as typed.
 struct HeadersView: View {
     let package: String, host: String
     private struct Row: Identifiable, Equatable { let id = UUID(); var name = "", value = "" }
     @State private var rows: [Row] = []
+    @State private var token = ""
+    @State private var askingToken = false
 
     var body: some View {
         List {
@@ -1078,12 +1164,18 @@ struct HeadersView: View {
                     VStack(spacing: 8) {
                         TextField("Name", text: $row.name)
                         Divider()
-                        TextField("Value", text: $row.value)
+                        // a token isn't shown once it's in
+                        if row.name.caseInsensitiveCompare("Authorization") == .orderedSame {
+                            SecureField("Value", text: $row.value)
+                        } else {
+                            TextField("Value", text: $row.value)
+                        }
                     }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 }
                 .onDelete { rows.remove(atOffsets: $0) }
+                Button("Add Bearer Token") { askingToken = true }
                 Button("Add Header") { rows.append(Row()) }
             } header: {
                 Text(host)
@@ -1093,6 +1185,13 @@ struct HeadersView: View {
         }
         .navigationTitle("Headers")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("Bearer Token", isPresented: $askingToken) {
+            SecureField("Token", text: $token)
+            Button("Add") { addToken() }
+            Button("Cancel", role: .cancel) { token = "" }
+        } message: {
+            Text("Sent as \"Authorization: Bearer …\" with every request to \(host). It replaces an Authorization header already here.")
+        }
         .toolbar { if !rows.isEmpty { EditButton() } }
         .onAppear {
             rows = Permissions.shared.headers(package, host).map { Row(name: $0.name, value: $0.value) }
@@ -1101,6 +1200,18 @@ struct HeadersView: View {
             Permissions.shared.setHeaders(package, host, rows.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }
                 .map { HTTPHeader(name: $0.name, value: $0.value) })
         }
+    }
+}
+
+extension HeadersView {
+    /// A pasted "Bearer …" is taken as is.
+    fileprivate func addToken() {
+        var t = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        token = ""
+        if t.lowercased().hasPrefix("bearer ") { t = String(t.dropFirst(7)).trimmingCharacters(in: .whitespaces) }
+        guard !t.isEmpty else { return }
+        rows.removeAll { $0.name.caseInsensitiveCompare("Authorization") == .orderedSame }
+        rows.append(Row(name: "Authorization", value: "Bearer \(t)"))
     }
 }
 

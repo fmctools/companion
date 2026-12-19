@@ -129,6 +129,12 @@ as a `columns` record pushed to stub 10 or later. The record, the icon order and
 - `storage` (0x60–0x62): one file per key, iOS `Application Support/storage` excluded from backup, Android
   `noBackupFilesDir/storage`; `KeyValueStore` in WireKit and the wire. Delete from the Watch clears it, Reset
   permissions doesn't (it is the app's data, not an answer of the user's).
+- Settings: the keys an app reads with `storage.get` and never writes with `storage.put` are values the user gives it
+  (a server's address, a card). The app's page lists them under Settings as text fields, saved into the same store;
+  iOS keeps which keys were read and written in `<package as hex>.keys` next to the package's folder, outside its
+  quota. A value that looks like a token (`Bearer …`, or a JSON Web Token) is refused there and in an `fmc://set` link
+  (`looksSecret`), since a setting goes to the watch: a token goes in Headers, where "Add Bearer Token" writes
+  `Authorization: Bearer …` and the value stays masked. iOS only so far.
 - Background jobs (0x90): `Jobs` (UserDefaults "rpc-jobs" / prefs "jobs"), run by `RPCListener` / `RpcService` while
   the link is up, delivered with the stub's `PUSH` (stub 8+, cmf-watch-sdk `docs/widget-push.md`) into the app's
   widget card or start blob. Reset permissions and Delete from the Watch clear them.
