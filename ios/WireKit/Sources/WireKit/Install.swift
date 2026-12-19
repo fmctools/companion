@@ -39,9 +39,12 @@ public struct PackageHeader: Equatable, Sendable {
     public var version: UInt32
     /// CRC-32 of the image: tells two builds with the same version apart (the loader's version stays 1).
     public var crc: UInt32
+    /// Image bytes (header offset 36): the app order changes the CRC but never the size, so two loaders of
+    /// different sizes are different builds.
+    public var size: UInt32
 
-    public init(kind: Int, name: String, version: UInt32, crc: UInt32 = 0) {
-        (self.kind, self.name, self.version, self.crc) = (kind, name, version, crc)
+    public init(kind: Int, name: String, version: UInt32, crc: UInt32 = 0, size: UInt32 = 0) {
+        (self.kind, self.name, self.version, self.crc, self.size) = (kind, name, version, crc, size)
     }
 }
 
@@ -71,7 +74,8 @@ public func parseHeader(_ d: Data) -> PackageHeader? {
     guard d.count >= headerSize, d.prefix(4) == Data("WP2A".utf8) else { return nil }
     let name = d[d.startIndex + 8..<d.startIndex + 32].prefix { $0 != 0 }
     return PackageHeader(kind: Int(d[d.startIndex + 6]), name: String(decoding: name, as: UTF8.self),
-                         version: d.le(UInt32.self, at: 32), crc: d.le(UInt32.self, at: 48))
+                         version: d.le(UInt32.self, at: 32), crc: d.le(UInt32.self, at: 48),
+                         size: d.le(UInt32.self, at: 36))
 }
 
 /// The store `device`s an app package runs on (cmf-watch-sdk docs/abi-1.4.md, "Watch models"): byte 5 of its
