@@ -893,7 +893,16 @@ struct AppView: View {
             if listing != nil {
                 Section { NavigationLink("View in the Store", value: "store:\(name)") }
             }
-            let settings = PhoneServices.storage.settings(name)
+            if name == Accent.package {
+                Section {
+                    AccentPicker()
+                } header: {
+                    Text("Accent color")
+                } footer: {
+                    Text("The watch takes it the next time Accent opens.")
+                }
+            }
+            let settings = PhoneServices.storage.settings(name).filter { !(name == Accent.package && $0 == Accent.key) }
             if !settings.isEmpty {
                 Section {
                     ForEach(settings, id: \.self) { SettingField(package: name, key: $0) }
@@ -1067,6 +1076,66 @@ private struct InfoStrip: View {
         }
         .frame(width: 104, alignment: .top)
         .overlay(alignment: .trailing) { Divider().frame(height: 36).frame(maxHeight: .infinity) }
+    }
+}
+
+/// The watch-wide accent color (watch app `accent`): Follow face or one of eight colors, saved in that app's store
+/// under `accent`, where the watch app reads it.
+struct AccentPicker: View {
+    @State private var chosen: Int?
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 12) {
+                ForEach(Accent.choices.indices, id: \.self) { i in
+                    Button { pick(i) } label: { swatch(i) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Accent.choices[i].name)
+                        .accessibilityAddTraits(chosen == i ? .isSelected : [])
+                }
+            }
+            if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+        }
+        .padding(.vertical, 6)
+        .onAppear {
+            chosen = PhoneServices.storage.get(Accent.package, Accent.key)
+                .flatMap { String(data: $0, encoding: .utf8) }
+                .flatMap(Accent.choice)
+        }
+    }
+
+    private func swatch(_ i: Int) -> some View {
+        let c = Accent.choices[i]
+        let color = c.rgb.map { Color(red: Double($0 >> 16 & 0xFF) / 255, green: Double($0 >> 8 & 0xFF) / 255, blue: Double($0 & 0xFF) / 255) }
+        return VStack(spacing: 6) {
+            ZStack {
+                if let color {
+                    Circle().fill(color)
+                } else {
+                    Circle().strokeBorder(Color.secondary, lineWidth: 6)
+                }
+                if chosen == i {
+                    Circle().strokeBorder(Color.primary, lineWidth: 3).padding(-6)
+                }
+            }
+            .frame(width: 40, height: 40)
+            .padding(6)
+            Text(c.name).font(.caption).foregroundStyle(chosen == i ? .primary : .secondary).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func pick(_ i: Int) {
+        guard let value = Accent.value(i) else { return }
+        do {
+            try PhoneServices.storage.put(Accent.package, Accent.key, value)
+            chosen = i
+            problem = nil
+        } catch {
+            problem = String(localized: "Not saved: the app's storage on this phone is full.")
+        }
     }
 }
 
