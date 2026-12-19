@@ -104,6 +104,13 @@ struct WatchApp: Identifiable {
             status = String(localized: "Couldn't load the App Loader from fmc.tools to send the order. Pull to refresh to try again.")
             return
         }
+        // the order rides in the fmc.tools loader: on a watch running another build (one installed from a file), sending
+        // it would replace that build, so the order waits on the phone
+        if let mine = watch.loader?.loader, let store = parseHeader(loader), mine.size != store.size {
+            status = String(localized: "Your watch has a different App Loader than fmc.tools. Sending the order would replace it, so the order stays on this phone.")
+            DevLog.shared.log("app order held: watch loader \(mine.size) B, fmc.tools loader \(store.size) B")
+            return
+        }
         do {
             try await FirmwareModel.install(try setOrder(loader, names: Array(names.prefix(16)))) { _ in }
             DevLog.shared.log("app order sent: \(names.joined(separator: ", "))")
