@@ -164,6 +164,9 @@ object FirmwareModel {
      */
     var installedLine by mutableStateOf(prefs.getString("firmware-line", null))
         private set
+    /** The version last installed from here: a custom line's builds share a stub, so only this tells them apart. */
+    var installedVersion by mutableStateOf(prefs.getString("firmware-version", null))
+        private set
     val line: String? get() = installedLine ?: check?.firmwares?.firstOrNull { it.kind == "patched" }?.line
     /** The newest release of that line: the only one Update offers. */
     val firmware: Release? get() = check?.firmwares?.firstOrNull { it.line == line }
@@ -182,10 +185,12 @@ object FirmwareModel {
         return state != null && state.loader?.crc != want.crc
     }
 
-    /** The installed line has a newer stub than the watch. */
+    /** The installed line has a newer stub than the watch, or a custom line a newer build of the same stub. */
     fun firmwareUpdate(state: LoaderState?): Boolean {
         val fw = firmware?.takeIf { it.kind != "stock" } ?: return false
-        return state != null && fw.stub > state.stub.version
+        if (state == null) return false
+        val stub = state.stub.version
+        return fw.stub > stub || fw.kind == "custom" && fw.stub == stub && installedVersion != null && installedVersion != fw.version
     }
 
     /**
@@ -196,7 +201,9 @@ object FirmwareModel {
         val notes = fw.changelog
         if (state == null || fw.line != line) return notes.take(1)
         val stub = state.stub.version
-        return if (firmwareUpdate(state)) notes.filter { (it.stub ?: 0) > stub } else notes.filter { it.stub == stub }
+        if (!firmwareUpdate(state)) return notes.filter { it.stub == stub }
+        val newer = notes.filter { (it.stub ?: 0) > stub }
+        return newer.ifEmpty { notes.takeWhile { it.version != installedVersion } }
     }
 
     /**
@@ -277,7 +284,8 @@ object FirmwareModel {
         DevLog.log(context, "Firmware sent: ${fw.line} ${fw.version}")
         Analytics.track("firmware_installed", mapOf("kind" to fw.kind))
         installedLine = fw.line
-        prefs.edit().putString("firmware-line", fw.line).apply()
+        installedVersion = fw.version
+        prefs.edit().putString("firmware-line", fw.line).putString("firmware-version", fw.version).apply()
         // stub 0: stock, the wait ends on a read with no loader
         waitForRestart(context, model, fw.stub)
     }
