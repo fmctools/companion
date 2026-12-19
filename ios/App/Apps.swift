@@ -162,12 +162,14 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
     struct Listing {
         let id, slug, name: String
         let icon, package: URL?
-        var summary = "", description = "", author = "", version = "", abi = "", source = "", updated = ""
+        var summary = "", description = "", author = "", version = "", abi = "", source = "", updated = "", created = ""
         /// The one watch it runs on ("watch_pro_2", "watch_3_pro"), "" = every watch (cmf-watch-sdk docs/abi-1.4.md,
         /// "Watch models"; the store reads it from the package)
         var device = ""
         var downloads = 0
         var screenshots: [URL] = []
+        /// Its category and companion kind, as the Apps shelf on fmc.tools has them.
+        var catalog = AppCatalogEntry(category: .productivityUtilities, companion: .standalone)
         var page: URL { Account.base.appending(path: "apps/\(id)") }
         /// The download hook: counts the install as a download and redirects to the package.
         var download: URL { Account.base.appending(path: "api/apps/\(id)/download") }
@@ -188,13 +190,13 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
         struct Page: Decodable { var items: [Record] }
         struct Record: Decodable {
             var id, collectionId, slug, name, icon: String
-            var package, summary, description, author, version, abi, source, updated, device: String?
+            var package, summary, description, author, version, abi, source, updated, created, device: String?
             var downloads: Int?
             var screenshots: [String]?
         }
         var url = Account.base.appending(path: "api/collections/apps/records")
         url.append(queryItems: [.init(name: "filter", value: "published = true"), .init(name: "perPage", value: "200"),
-                                .init(name: "fields", value: "id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,updated,device,downloads,screenshots")])
+                                .init(name: "fields", value: "id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,updated,created,device,downloads,screenshots")])
         // past URLCache: an app hidden or shown in the store shows here on the next refresh
         guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)),
               let page = try? JSONDecoder().decode(Page.self, from: data) else { return }
@@ -207,9 +209,10 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
             let package = r.package.flatMap { $0.isEmpty ? nil : files.appending(path: $0) }
             let l = Listing(id: r.id, slug: r.slug, name: r.name, icon: icon, package: package, summary: r.summary ?? "",
                             description: r.description ?? "", author: r.author ?? "", version: r.version ?? "",
-                            abi: r.abi ?? "", source: r.source ?? "", updated: r.updated ?? "", device: r.device ?? "",
+                            abi: r.abi ?? "", source: r.source ?? "", updated: r.updated ?? "", created: r.created ?? "", device: r.device ?? "",
                             downloads: r.downloads ?? 0,
-                            screenshots: (r.screenshots ?? []).map { files.appending(path: $0) })
+                            screenshots: (r.screenshots ?? []).map { files.appending(path: $0) },
+                            catalog: resolveCatalog(name: r.name, slug: r.slug, summary: r.summary ?? "", description: r.description ?? ""))
             byKey[r.slug.lowercased()] = l
             byKey[r.name.lowercased()] = l
             all.append(l)
@@ -281,6 +284,7 @@ struct AppsTab: View {
                     // "store:<name>" from All: the store page; a bare name: the app's settings
                     // "headers:<name>|<host>": the headers its requests to that host carry
                     if value == "firmware" { FirmwareView() }
+                    else if value.hasPrefix("list:") { StoreListView(kind: String(value.dropFirst(5))) }
                     else if value.hasPrefix("store:") { AppView(name: String(value.dropFirst(6)), store: true) }
                     else if value.hasPrefix("headers:") {
                         let p = value.dropFirst(8).split(separator: "|", maxSplits: 1).map(String.init)
@@ -288,6 +292,7 @@ struct AppsTab: View {
                     } else { AppView(name: value) }
                 }
         }
+        .environment(\.push) { path.append($0) }
         .alert(AppUpdates.shared.error?.title ?? "", isPresented: Binding { AppUpdates.shared.error != nil } set: { if !$0 { AppUpdates.shared.error = nil } },
                presenting: AppUpdates.shared.error) { e in
             if let name = e.retry {
@@ -456,9 +461,12 @@ struct AppsView: View {
         // Installed is the watch's list: nothing until it is read, not the apps that only asked for something
         let loader = watch.listedLoader
         let all = showAll ? WatchApp.store(loader, perms) : loader == nil ? [] : WatchApp.all(loader, perms).filter { $0.slot != nil }
-        let apps = query.isEmpty ? all : all.filter { matches($0, query) }
+        let searched = query.isEmpty ? all : all.filter { matches($0, query) }
+        let apps = searched
         // first load: placeholder rows; a refresh keeps the rows it has
         let loading = all.isEmpty && (showAll ? !StoreApps.shared.loaded : watch.isChecking)
+        // the Store's front page goes edge to edge: an inset grouped List clips its rows to the inset
+        let storefront = showAll && query.isEmpty && !loading
         List {
             Section {
                 Picker("Show", selection: $showAll) {
@@ -466,14 +474,17 @@ struct AppsView: View {
                     Text("Store").tag(true)
                 }
                 .pickerStyle(.segmented)
+                .padding(.horizontal, storefront ? 20 : 0)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
             if loading {
                 placeholders
             } else if showAll {
-                if !apps.isEmpty {
-                    Section { ForEach(apps) { storeRow($0) } } footer: { Text("Apps in the FMC store.") }
+                if query.isEmpty {
+                    StoreHome(apps: all)
+                } else if !apps.isEmpty {
+                    Section { ForEach(apps) { StoreRow(app: $0) } }
                 }
             } else {
                 if query.isEmpty, !editMode.isEditing { hero(loader, all) }
@@ -481,10 +492,12 @@ struct AppsView: View {
                 installed(apps)
             }
         }
+        .contentMargins(.horizontal, storefront ? 0 : nil, for: .scrollContent)
+        .listSectionSpacing(storefront ? .custom(0) : .default)
         .overlay {
             if showAll, all.isEmpty, !loading {
                 ContentUnavailableView("No apps", systemImage: "square.grid.2x2", description: Text("Couldn't load the FMC store."))
-            } else if !query.isEmpty, apps.isEmpty, !loading {
+            } else if !query.isEmpty, searched.isEmpty, !loading {
                 ContentUnavailableView.search(text: query)
             }
         }
@@ -727,29 +740,6 @@ struct AppsView: View {
             }
         }
     }
-
-    /// The App Store's row: a bigger icon, the summary, Get.
-    private func storeRow(_ app: WatchApp) -> some View {
-        let listing = StoreApps.shared.listing(app.name)
-        return NavigationLink(value: "store:\(app.name)") {
-            HStack(spacing: 12) {
-                AppIcon(name: app.name, side: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(app.title).font(.body.weight(.medium)).lineLimit(1)
-                    Text(listing?.summary.isEmpty == false ? listing!.summary : app.detail)
-                        .font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-                }
-                Spacer(minLength: 8)
-                if app.update != nil || (app.slot == nil && listing?.package != nil) {
-                    GetButton(app: app)
-                } else if app.slot != nil {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.fmcSuccess)
-                        .accessibilityLabel("Installed")
-                }
-            }
-            .padding(.vertical, 2)
-        }
-    }
 }
 
 /// The watch's app slots, one tick each: taken in the accent, free ones faint.
@@ -855,6 +845,11 @@ struct AppView: View {
                     }
                 }
                 Section("Information") {
+                    LabeledContent("Category", value: listing.catalog.category.title)
+                    LabeledContent("Companion", value: listing.catalog.companion.title)
+                    if let url = listing.catalog.companionURL.flatMap(URL.init(string:)) {
+                        Link(destination: url) { LabeledContent("Get the Companion") { Image(systemName: "arrow.up.right.square") } }
+                    }
                     if !listing.author.isEmpty { LabeledContent("Developer", value: listing.author) }
                     if !listing.version.isEmpty { LabeledContent("Version", value: listing.version) }
                     if let h = app.header, let slot = app.slot {
@@ -1131,7 +1126,7 @@ enum AppsDemo {
         Task {
             await StoreApps.shared.load()
             let names = ["weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "tetris", "reminders"]
-            let behind: Set = state == "updates" || state == "asks" ? ["weather", "calendar", "ha-remote"] : []
+            let behind: Set = state == "updates" || state == "asks" || state == "store" ? ["weather", "calendar", "ha-remote"] : []
             var apps: [Int: PackageHeader] = [:]
             for i in 0..<(state == "full" ? 16 : names.count) {
                 let name = i < names.count ? names[i] : "app\(i)"
@@ -1142,4 +1137,88 @@ enum AppsDemo {
         }
     }
     #endif
+}
+
+/// The Store's filters: the Apps shelf's on fmc.tools (category, companion, sort), and what's on this watch.
+struct StoreFilter: Equatable {
+    enum Show: CaseIterable { case all, notInstalled, installed, updates }
+    enum Sort: CaseIterable { case newest, updated, downloads, name }
+    var category: AppCategory?
+    var companion: AppCompanion?
+    var show = Show.all
+    var sort = Sort.newest
+
+    @MainActor func apply(_ apps: [WatchApp]) -> [WatchApp] {
+        let store = StoreApps.shared
+        return apps.filter { a in
+            let l = store.listing(a.name)
+            if let category, l?.catalog.category != category { return false }
+            if let companion, l?.catalog.companion != companion { return false }
+            switch show {
+            case .all: return true
+            case .notInstalled: return a.slot == nil
+            case .installed: return a.slot != nil
+            case .updates: return a.update != nil
+            }
+        }
+        .map { (app: $0, l: store.listing($0.name)) }
+        .sorted { x, y in
+            // as the shelf: newest by `created`, ties by name
+            let order: ComparisonResult = switch sort {
+            case .newest: (y.l?.created ?? "").compare(x.l?.created ?? "")
+            case .updated: (y.l?.updated ?? "").compare(x.l?.updated ?? "")
+            case .downloads: (y.l?.downloads ?? 0) == (x.l?.downloads ?? 0) ? .orderedSame
+                : (y.l?.downloads ?? 0) < (x.l?.downloads ?? 0) ? .orderedAscending : .orderedDescending
+            case .name: .orderedSame
+            }
+            return order == .orderedSame ? x.app.title.localizedStandardCompare(y.app.title) == .orderedAscending : order == .orderedAscending
+        }
+        .map(\.app)
+    }
+}
+
+extension StoreFilter.Show {
+    var title: String {
+        switch self {
+        case .all: String(localized: "All")
+        case .notInstalled: String(localized: "Not Installed")
+        case .installed: String(localized: "Installed")
+        case .updates: String(localized: "Updates")
+        }
+    }
+}
+
+extension StoreFilter.Sort {
+    var title: String {
+        switch self {
+        case .newest: String(localized: "Newest")
+        case .updated: String(localized: "Recently Updated")
+        case .downloads: String(localized: "Most Downloaded")
+        case .name: String(localized: "Name A–Z")
+        }
+    }
+}
+
+extension AppCategory {
+    /// The shelf's names on fmc.tools.
+    var title: String {
+        switch self {
+        case .healthFitness: String(localized: "Health & Fitness")
+        case .mediaAudio: String(localized: "Media & Audio")
+        case .navigationTransit: String(localized: "Navigation & Transit")
+        case .communicationAssistants: String(localized: "Communication & Assistants")
+        case .productivityUtilities: String(localized: "Productivity & Utilities")
+        case .games: String(localized: "Games")
+        }
+    }
+}
+
+extension AppCompanion {
+    var title: String {
+        switch self {
+        case .standalone: String(localized: "Standalone")
+        case .fmcCompanion: String(localized: "FMC Companion")
+        case .companionNeeded: String(localized: "Companion Needed")
+        }
+    }
 }

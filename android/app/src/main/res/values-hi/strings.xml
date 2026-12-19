@@ -390,4 +390,37 @@
         <item quantity="one">%1$d अपडेट उपलब्ध</item>
         <item quantity="other">%1$d अपडेट उपलब्ध</item>
     </plurals>
+    <string name="filters">फ़िल्टर</string>
+    <string name="show">दिखाएँ</string>
+    <string name="show_not_installed">इंस्टॉल नहीं</string>
+    <string name="sort_updated">हाल में अपडेट</string>
+    <string name="sort_name">नाम A–Z</string>
+    <string name="category">श्रेणी</string>
+    <string name="companion">कम्पैनियन</string>
+    <string name="any_companion">कोई भी कम्पैनियन</string>
+    <string name="companion_standalone">स्टैंडअलोन</string>
+    <string name="companion_fmc">FMC Companion</string>
+    <string name="companion_needed">कम्पैनियन चाहिए</string>
+    <string name="get_companion">कम्पैनियन पाएँ</string>
+    <string name="cat_health_fitness">स्वास्थ्य और फ़िटनेस</string>
+    <string name="cat_media_audio">मीडिया और ऑडियो</string>
+    <string name="cat_navigation_transit">नेविगेशन और ट्रांज़िट</string>
+    <string name="cat_communication_assistants">संवाद और सहायक</string>
+    <string name="cat_productivity_utilities">प्रोडक्टिविटी और उपयोगिताएं</string>
+    <string name="cat_games">गेम्स</string>
+    <string name="apps_of_count">%2$d में से %1$d ऐप</string>
+    <string name="no_apps_match">इन फ़िल्टर से कोई ऐप मेल नहीं खाता।</string>
+    <string name="clear_filters">फ़िल्टर हटाएँ</string>
+    <string name="reset_filters">फ़िल्टर रीसेट करें</string>
+    <string name="store_new">नए</string>
+    <string name="works_with_fmc">FMC Companion के साथ चलते हैं</string>
+    <string name="updates_for_watch">आपकी घड़ी के ऐप्स के लिए</string>
+    <string name="see_all">सभी देखें</string>
+    <string name="categories">श्रेणियाँ</string>
+    <string name="all_apps">सभी ऐप्स</string>
+    <string name="all_categories">सभी श्रेणियाँ</string>
+    <plurals name="apps_count">
+        <item quantity="one">%1$d ऐप</item>
+        <item quantity="other">%1$d ऐप्स</item>
+    </plurals>
 </resources>

@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
@@ -90,6 +91,10 @@ import org.json.JSONObject
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.PackageHeader
 import tools.fmc.companion.wire.Stub
+import tools.fmc.companion.wire.AppCatalogEntry
+import tools.fmc.companion.wire.AppCategory
+import tools.fmc.companion.wire.AppCompanion
+import tools.fmc.companion.wire.resolveCatalog
 import tools.fmc.companion.wire.packageDevices
 import tools.fmc.companion.wire.parseHeader
 import kotlinx.coroutines.async
@@ -145,7 +150,9 @@ object StoreApps {
                   val abi: String = "", val source: String = "", val downloads: Int = 0, val screenshots: List<String> = emptyList(),
                   /** The one watch it runs on ("watch_pro_2", "watch_3_pro"), "" = every watch (cmf-watch-sdk
                    *  docs/abi-1.4.md, "Watch models"; the store reads it from the package) */
-                  val device: String = "") {
+                  val device: String = "", val created: String = "", val updated: String = "",
+                  /** Its category and companion kind, as the Apps shelf on fmc.tools has them. */
+                  val catalog: AppCatalogEntry = AppCatalogEntry(AppCategory.PRODUCTIVITY_UTILITIES, AppCompanion.STANDALONE)) {
         val page get() = "$FMC/apps/$id"
         /** The download hook: counts the install as a download and redirects to the package. */
         val download get() = "$FMC/api/apps/$id/download"
@@ -167,7 +174,7 @@ object StoreApps {
         if (loaded) return
         val filter = URLEncoder.encode("published = true", "UTF-8")
         val body = runCatching {
-            http("GET", "$FMC/api/collections/apps/records?filter=$filter&perPage=200&fields=id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,device,downloads,screenshots")
+            http("GET", "$FMC/api/collections/apps/records?filter=$filter&perPage=200&fields=id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,device,created,updated,downloads,screenshots")
         }.getOrNull() ?: return
         byKey = parse(body)
         loaded = true
@@ -193,7 +200,8 @@ object StoreApps {
             val shots = r.optJSONArray("screenshots")?.let { a -> (0 until a.length()).map { "$files/${a.getString(it)}" } }.orEmpty()
             val l = Listing(r.getString("id"), r.getString("slug"), r.getString("name"), url, pkg, r.optString("summary"),
                 r.optString("description"), r.optString("author"), r.optString("version"), r.optString("abi"),
-                r.optString("source"), r.optInt("downloads"), shots, r.optString("device"))
+                r.optString("source"), r.optInt("downloads"), shots, r.optString("device"), r.optString("created"), r.optString("updated"),
+                resolveCatalog(r.getString("name"), r.getString("slug"), r.optString("summary"), r.optString("description")))
             out[r.getString("slug").lowercase()] = l
             out[r.getString("name").lowercase()] = l
         }
@@ -347,10 +355,12 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
     // Installed is the watch's list: nothing until it is read, not the apps that only asked for something
     val loader = model.listedLoader
     val all = if (showAll) WatchApp.store(loader, grants) else if (loader == null) emptyList() else WatchApp.all(loader, grants).filter { it.slot != null }
-    val apps = if (query.isBlank()) all else all.filter { a ->
+    val searched = if (query.isBlank()) all else all.filter { a ->
         val l = StoreApps.listing(a.name)
         listOf(a.title, a.name, l?.summary.orEmpty(), l?.author.orEmpty()).any { it.contains(query.trim(), ignoreCase = true) }
     }
+    // the Store: the front page (Store.kt) until a search, then what it finds by name
+    val apps = if (showAll) StoreFilter(sort = StoreFilter.Sort.DOWNLOADS).apply(searched) else searched
     // first load: placeholder rows; a refresh keeps the rows it has
     val loading = all.isEmpty() && if (showAll) !StoreApps.loaded else model.isChecking
     val on = AppOrder.sorted(apps.filter { it.slot != null }, order)
@@ -419,7 +429,7 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                 }
             }
             val (updates, current) = on.partition { it.update != null }
-            if (showAll) { if (apps.isNotEmpty()) group(null, apps, str(R.string.fmc_store)) }
+            if (showAll) { if (query.isBlank()) { if (!loading) storeHome(model, all, open) } else if (apps.isNotEmpty()) group(null, apps) }
             else {
                 // one list while editing: the order is of every app on the watch
                 if (editing) item("order") {
@@ -469,8 +479,11 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                 Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.no_apps), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(if (query.isNotBlank()) stringResource(R.string.no_results, query.trim()) else stringResource(R.string.store_load_failed),
-                        color = Fmc.secondary, textAlign = TextAlign.Center)
+                    Text(when {
+                        query.isNotBlank() && searched.isEmpty() -> stringResource(R.string.no_results, query.trim())
+                        all.isEmpty() -> stringResource(R.string.store_load_failed)
+                        else -> stringResource(R.string.no_apps_match)
+                    }, color = Fmc.secondary, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -549,23 +562,6 @@ private fun AppsHero(model: AppModel, loader: LoaderState?, apps: List<WatchApp>
     }
 }
 
-/** The App Store's row: a bigger icon, the summary, Get. */
-@Composable
-private fun StoreRow(model: AppModel, app: WatchApp, onClick: () -> Unit) {
-    val listing = StoreApps.listing(app.name)
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        AppIcon(app.name, 48.dp)
-        Column(Modifier.weight(1f)) {
-            Text(app.title, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(listing?.summary?.takeIf { it.isNotEmpty() } ?: app.detail, style = MaterialTheme.typography.bodyMedium,
-                color = Fmc.secondary, maxLines = 2)
-        }
-        if (app.update != null || (app.slot == null && listing?.pkg != null)) GetButton(model, app)
-        else if (app.slot != null) Icon(Icons.Default.CheckCircle, stringResource(R.string.installed), tint = Fmc.success)
-    }
-}
-
 /** Allow on a cap also asks for the Android permission it needs, or opens the listener settings for notifications. */
 @Composable
 fun rememberAskOs(): (String) -> Unit {
@@ -590,6 +586,8 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
         val (pkg, host) = value.removePrefix("headers:").split("|", limit = 2)
         return HeadersScreen(pkg, host, back)
     }
+    // "list:<kind>": See all or a category of the Store (Store.kt)
+    if (value.startsWith("list:")) return StoreListScreen(model, value.removePrefix("list:"), open, back)
     // "store:<name>" from All: the store page; a bare name: the app's settings (permissions, Update, Delete)
     val store = value.startsWith("store:")
     val name = value.removePrefix("store:")
@@ -648,6 +646,8 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                 item {
                     Section(stringResource(R.string.information)) {
                         val rows = buildList {
+                            add(stringResource(R.string.category) to categoryTitle(listing.catalog.category))
+                            add(stringResource(R.string.companion) to companionTitle(listing.catalog.companion))
                             if (listing.author.isNotEmpty()) add(stringResource(R.string.app_developer) to listing.author)
                             if (listing.version.isNotEmpty()) add(stringResource(R.string.version) to listing.version)
                             app.header?.let { h -> add(stringResource(R.string.on_the_watch) to stringResource(R.string.slot_value, versionText(h.version), app.slot ?: 0)) }
@@ -656,6 +656,14 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                         rows.forEachIndexed { i, (k, v) ->
                             if (i > 0) HorizontalDivider()
                             Row { Text(k, Modifier.weight(1f)); Text(v, color = Fmc.secondary) }
+                        }
+                        listing.catalog.companionUrl?.let { url ->
+                            HorizontalDivider()
+                            Row(Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.get_companion), Modifier.weight(1f))
+                                Icon(painterResource(R.drawable.ic_open_in_new), null, tint = Fmc.secondary)
+                            }
                         }
                         if (listing.source.isNotEmpty()) {
                             if (rows.isNotEmpty()) HorizontalDivider()
@@ -1031,7 +1039,7 @@ object AppsDemo {
 
     suspend fun start(context: Context, model: AppModel, state: String) {
         store = state == "store"
-        if (state == "none" || state == "store") return
+        if (state == "none") return
         val loader = PackageHeader(1, "loader", 1, 0x11223344)
         fun show(apps: Map<Int, PackageHeader>) {
             model.demo(Phase.Checked(if (state == "stock") null else LoaderState(Stub(10, 4), loader, apps)))
@@ -1045,7 +1053,7 @@ object AppsDemo {
         // the store's own builds, so names, icons and versions are real; a release behind for `updates` and `asks`
         StoreApps.load()
         val names = listOf("weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "tetris", "reminders")
-        val behind = if (state == "updates" || state == "asks") setOf("weather", "calendar", "ha-remote") else emptySet()
+        val behind = if (state == "updates" || state == "asks" || state == "store") setOf("weather", "calendar", "ha-remote") else emptySet()
         show((0 until if (state == "full") 16 else names.size).associateWith { i ->
             val name = names.getOrElse(i) { "app$i" }
             val v = StoreApps.latest(name)?.version ?: 1
@@ -1053,3 +1061,43 @@ object AppsDemo {
         })
     }
 }
+
+/** The Store's filters: the Apps shelf's on fmc.tools (category, companion, sort), and what's on this watch. */
+data class StoreFilter(val category: AppCategory? = null, val companion: AppCompanion? = null,
+                       val show: Show = Show.ALL, val sort: Sort = Sort.NEWEST) {
+    enum class Show(val title: Int) { ALL(R.string.shelf_all), NOT_INSTALLED(R.string.show_not_installed), INSTALLED(R.string.installed), UPDATES(R.string.updates) }
+    enum class Sort(val title: Int) { NEWEST(R.string.sort_newest), UPDATED(R.string.sort_updated), DOWNLOADS(R.string.sort_most_downloaded), NAME(R.string.sort_name) }
+
+    fun apply(apps: List<WatchApp>): List<WatchApp> = apps.filter { a ->
+        val l = StoreApps.listing(a.name)
+        (category == null || l?.catalog?.category == category) && (companion == null || l?.catalog?.companion == companion) &&
+            when (show) {
+                Show.ALL -> true
+                Show.NOT_INSTALLED -> a.slot == null
+                Show.INSTALLED -> a.slot != null
+                Show.UPDATES -> a.update != null
+            }
+    }.sortedWith(when (sort) {
+        // as the shelf: newest by `created`, ties by name
+        Sort.NEWEST -> compareByDescending { StoreApps.listing(it.name)?.created.orEmpty() }
+        Sort.UPDATED -> compareByDescending { StoreApps.listing(it.name)?.updated.orEmpty() }
+        Sort.DOWNLOADS -> compareByDescending { StoreApps.listing(it.name)?.downloads ?: 0 }
+        Sort.NAME -> Comparator<WatchApp> { _, _ -> 0 }
+    }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+}
+
+/** The shelf's names on fmc.tools. */
+fun categoryTitle(c: AppCategory) = str(when (c) {
+    AppCategory.HEALTH_FITNESS -> R.string.cat_health_fitness
+    AppCategory.MEDIA_AUDIO -> R.string.cat_media_audio
+    AppCategory.NAVIGATION_TRANSIT -> R.string.cat_navigation_transit
+    AppCategory.COMMUNICATION_ASSISTANTS -> R.string.cat_communication_assistants
+    AppCategory.PRODUCTIVITY_UTILITIES -> R.string.cat_productivity_utilities
+    AppCategory.GAMES -> R.string.cat_games
+})
+
+fun companionTitle(c: AppCompanion) = str(when (c) {
+    AppCompanion.STANDALONE -> R.string.companion_standalone
+    AppCompanion.FMC_COMPANION -> R.string.companion_fmc
+    AppCompanion.COMPANION_NEEDED -> R.string.companion_needed
+})
