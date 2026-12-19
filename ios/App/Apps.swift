@@ -1,5 +1,6 @@
 import MarkdownUI
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 import WireKit
 
@@ -893,6 +894,25 @@ struct AppView: View {
             if listing != nil {
                 Section { NavigationLink("View in the Store", value: "store:\(name)") }
             }
+            if name == Accent.package {
+                Section {
+                    AccentPicker()
+                } header: {
+                    Text("Accent color")
+                } footer: {
+                    Text("The watch takes it the next time Accent opens.")
+                }
+            }
+            let settings = PhoneServices.storage.settings(name).filter { !(name == Accent.package && $0 == Accent.key) }
+            if !settings.isEmpty {
+                Section {
+                    ForEach(settings, id: \.self) { SettingField(package: name, key: $0) }
+                } header: {
+                    Text("Settings")
+                } footer: {
+                    Text("\(app.title) reads these from your phone. They go to the watch over Bluetooth, so a password or token goes in Headers instead.")
+                }
+            }
             let jobs = Jobs.shared.of(name)
             if !jobs.isEmpty {
                 Section {
@@ -1060,12 +1080,211 @@ private struct InfoStrip: View {
     }
 }
 
+/// The watch-wide accent color (watch app `accent`): Follow face or one of eight colors, saved in that app's store
+/// under `accent`, where the watch app reads it.
+struct AccentPicker: View {
+    /// A palette index, or `custom` for the user's own color.
+    @State private var chosen: Int?
+    @State private var problem: String?
+    /// The user's own color, sRGB.
+    @State private var own: UInt32?
+    @State private var hexText = ""
+    @FocusState private var typing: Bool
+    private static let custom = -1
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 12) {
+                ForEach(Accent.choices.indices, id: \.self) { i in
+                    Button { pick(i) } label: { swatch(i) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Accent.choices[i].name)
+                        .accessibilityAddTraits(chosen == i ? .isSelected : [])
+                }
+            }
+            Divider().padding(.vertical, 4)
+            HStack(spacing: 12) {
+                ColorPicker(selection: Binding(get: { Self.color(own ?? 0xFF4419) },
+                                               set: { if let v = Self.rgb($0) { setOwn(v) } }),
+                            supportsOpacity: false) {
+                    HStack(spacing: 10) {
+                        ZStack {
+                            Circle().fill(Self.color(own ?? 0x808080))
+                            if chosen == Self.custom {
+                                Circle().strokeBorder(Color.primary, lineWidth: 3).padding(-6)
+                            }
+                        }
+                        .frame(width: 28, height: 28)
+                        .padding(6)
+                        Text("Custom")
+                    }
+                }
+            }
+            TextField("Hex, like #22CFE0", text: $hexText)
+                .font(.body.monospaced())
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .focused($typing)
+                .onSubmit(typed)
+                .onChange(of: typing) { _, now in if !now { typed() } }
+            if let own {
+                let shown = Accent.onWatch(own)
+                let ratio = Accent.contrastOnBlack(shown)
+                Text(String(format: String(localized: "The watch shows #%06X, contrast %.1f:1 on its black screen."), shown, ratio))
+                    .font(.footnote).foregroundStyle(.secondary)
+                if ratio < 3 {
+                    Text("Too dark to read as text on the watch.").font(.footnote).foregroundStyle(.orange)
+                }
+            }
+            if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+        }
+        .padding(.vertical, 6)
+        .onAppear {
+            let stored = PhoneServices.storage.get(Accent.package, Accent.key).flatMap { String(data: $0, encoding: .utf8) }
+            if let v = stored.flatMap(Accent.hex) {
+                own = v
+                hexText = String(format: "#%06X", v)
+                chosen = Self.custom
+            } else {
+                chosen = stored.flatMap(Accent.choice)
+            }
+        }
+    }
+
+    private static func color(_ rgb: UInt32) -> Color {
+        Color(red: Double(rgb >> 16 & 0xFF) / 255, green: Double(rgb >> 8 & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
+    }
+
+    /// sRGB of a picked color; a wide-gamut pick is clamped to sRGB.
+    private static func rgb(_ color: Color) -> UInt32? {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a) else { return nil }
+        func byte(_ v: CGFloat) -> UInt32 { UInt32((min(max(v, 0), 1) * 255).rounded()) }
+        return byte(r) << 16 | byte(g) << 8 | byte(b)
+    }
+
+    private func typed() {
+        let t = hexText.trimmingCharacters(in: .whitespaces)
+        if t.isEmpty { return }
+        guard let v = Accent.hex(t.hasPrefix("#") ? t : "#" + t) else {
+            problem = String(localized: "Not a hex color. Use six digits, like #22CFE0.")
+            return
+        }
+        setOwn(v)
+    }
+
+    private func setOwn(_ v: UInt32) {
+        do {
+            try PhoneServices.storage.put(Accent.package, Accent.key, Accent.value(rgb: v))
+            own = v
+            hexText = String(format: "#%06X", v)
+            chosen = Self.custom
+            problem = nil
+        } catch {
+            problem = String(localized: "Not saved: the app's storage on this phone is full.")
+        }
+    }
+
+    private func swatch(_ i: Int) -> some View {
+        let c = Accent.choices[i]
+        let color = c.rgb.map(Self.color)
+        return VStack(spacing: 6) {
+            ZStack {
+                if let color {
+                    Circle().fill(color)
+                } else {
+                    Circle().strokeBorder(Color.secondary, lineWidth: 6)
+                }
+                if chosen == i {
+                    Circle().strokeBorder(Color.primary, lineWidth: 3).padding(-6)
+                }
+            }
+            .frame(width: 40, height: 40)
+            .padding(6)
+            Text(c.name).font(.caption).foregroundStyle(chosen == i ? .primary : .secondary).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func pick(_ i: Int) {
+        guard let value = Accent.value(i) else { return }
+        do {
+            try PhoneServices.storage.put(Accent.package, Accent.key, value)
+            chosen = i
+            problem = nil
+        } catch {
+            problem = String(localized: "Not saved: the app's storage on this phone is full.")
+        }
+    }
+}
+
+/// One value a watch app reads from its store and never writes itself (a server's address, a card): typed here, or
+/// set by an `fmc://set` link. Saved when the field loses focus or the page closes; cleared, it's deleted.
+struct SettingField: View {
+    let package: String, key: String
+    @State private var text = ""
+    @State private var problem: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(key).font(.footnote.monospaced()).foregroundStyle(.secondary)
+            TextField("Not set", text: $text)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .focused($focused)
+                .onSubmit(save)
+            if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+        }
+        .onAppear {
+            let stored = PhoneServices.storage.get(package, key).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            // one saved before tokens were refused: never shown, gone before the watch reads it again
+            if looksSecret(stored) {
+                PhoneServices.storage.delete(package, key)
+                problem = String(localized: "A token was saved here and has been deleted. Put it in Headers instead, and if it was shared anywhere, make a new one.")
+            } else {
+                text = stored
+            }
+        }
+        .onChange(of: focused) { if !$1 { save() } }
+        .onDisappear(perform: save)
+    }
+
+    private func save() {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty {
+            PhoneServices.storage.delete(package, key)
+            problem = nil
+            return
+        }
+        if looksSecret(t) {
+            problem = String(localized: "That looks like a token, so it wasn't saved. Put it in Headers for the app's server.")
+            return
+        }
+        guard let value = settingValue(t) else {
+            problem = String(localized: "Not saved: too long, or it has a line break.")
+            return
+        }
+        do {
+            try PhoneServices.storage.put(package, key, value)
+            problem = nil
+        } catch {
+            problem = String(localized: "Not saved: the app's storage on this phone is full.")
+        }
+    }
+}
+
 /// Name/value pairs an app's requests to one host carry (an API key, `Authorization: Bearer …`). In the Keychain,
 /// never sent to the watch; saved as typed.
 struct HeadersView: View {
     let package: String, host: String
     private struct Row: Identifiable, Equatable { let id = UUID(); var name = "", value = "" }
     @State private var rows: [Row] = []
+    @State private var token = ""
+    @State private var askingToken = false
 
     var body: some View {
         List {
@@ -1074,12 +1293,18 @@ struct HeadersView: View {
                     VStack(spacing: 8) {
                         TextField("Name", text: $row.name)
                         Divider()
-                        TextField("Value", text: $row.value)
+                        // a token isn't shown once it's in
+                        if row.name.caseInsensitiveCompare("Authorization") == .orderedSame {
+                            SecureField("Value", text: $row.value)
+                        } else {
+                            TextField("Value", text: $row.value)
+                        }
                     }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 }
                 .onDelete { rows.remove(atOffsets: $0) }
+                Button("Add Bearer Token") { askingToken = true }
                 Button("Add Header") { rows.append(Row()) }
             } header: {
                 Text(host)
@@ -1089,6 +1314,13 @@ struct HeadersView: View {
         }
         .navigationTitle("Headers")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("Bearer Token", isPresented: $askingToken) {
+            SecureField("Token", text: $token)
+            Button("Add") { addToken() }
+            Button("Cancel", role: .cancel) { token = "" }
+        } message: {
+            Text("Sent as \"Authorization: Bearer …\" with every request to \(host). It replaces an Authorization header already here.")
+        }
         .toolbar { if !rows.isEmpty { EditButton() } }
         .onAppear {
             rows = Permissions.shared.headers(package, host).map { Row(name: $0.name, value: $0.value) }
@@ -1097,6 +1329,18 @@ struct HeadersView: View {
             Permissions.shared.setHeaders(package, host, rows.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }
                 .map { HTTPHeader(name: $0.name, value: $0.value) })
         }
+    }
+}
+
+extension HeadersView {
+    /// A pasted "Bearer …" is taken as is.
+    fileprivate func addToken() {
+        var t = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        token = ""
+        if t.lowercased().hasPrefix("bearer ") { t = String(t.dropFirst(7)).trimmingCharacters(in: .whitespaces) }
+        guard !t.isEmpty else { return }
+        rows.removeAll { $0.name.caseInsensitiveCompare("Authorization") == .orderedSame }
+        rows.append(Row(name: "Authorization", value: "Bearer \(t)"))
     }
 }
 

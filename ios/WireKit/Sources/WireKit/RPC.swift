@@ -538,13 +538,16 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
         return try httpRecords(code: r.code, body: r.body)
     case RPCMethod.storageGet:
         let key = try storageKey(args)
+        host.state.storage.noteRead(package, key)
         guard let value = host.state.storage.get(package, key) else { return [] }
         return valueRecords(value)
     case RPCMethod.storagePut:
         guard let joined = try host.state.parts.add(package, id: id, method: method, args: args) else { return nil }
         let j = [UInt8](joined)
         guard let n = j.first, j.count >= 1 + Int(n) else { throw RPCStatus.badRequest }
-        try host.state.storage.put(package, try storageKey(Data(j[1..<1 + Int(n)])), Data(j[(1 + Int(n))...]))
+        let key = try storageKey(Data(j[1..<1 + Int(n)]))
+        try host.state.storage.put(package, key, Data(j[(1 + Int(n))...]))
+        host.state.storage.noteWritten(package, key)
         return []
     case RPCMethod.storageDelete:
         host.state.storage.delete(package, try storageKey(args))
