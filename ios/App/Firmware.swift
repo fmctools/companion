@@ -99,6 +99,8 @@ import WireKit
     /// and only the stub number goes over BLE. None yet: the patched line, FMC, as before the choice.
     /// ponytail: one for every watch; per watch id if someone keeps two watches on different lines
     private(set) var installedLine = UserDefaults.standard.string(forKey: "firmware-line")
+    /// The version last installed from here: a custom line's builds share a stub, so only this tells them apart.
+    private(set) var installedVersion = UserDefaults.standard.string(forKey: "firmware-version")
     var line: String? { installedLine ?? check?.firmwares.first { $0.kind == "patched" }?.line }
     /// The newest release of that line: the only one Update offers.
     var firmware: Release? { check?.firmwares.first { $0.line == line } }
@@ -115,10 +117,11 @@ import WireKit
         return state.loader?.crc != want.crc
     }
 
-    /// The installed line has a newer stub than the watch.
+    /// The installed line has a newer stub than the watch, or a custom line a newer build of the same stub.
     func firmwareUpdate(_ state: LoaderState?) -> Bool {
         guard let state, let fw = firmware, fw.kind != "stock" else { return false }
-        return fw.stub > Int(state.stub.version)
+        let stub = Int(state.stub.version)
+        return fw.stub > stub || fw.kind == "custom" && fw.stub == stub && installedVersion.map { $0 != fw.version } == true
     }
 
     /// For the installed line, what the firmware update brings (the entries newer than the watch's stub), or with none
@@ -127,7 +130,9 @@ import WireKit
         let notes = fw.changelog
         guard let state, fw.line == line else { return Array(notes.prefix(1)) }
         let stub = Int(state.stub.version)
-        return firmwareUpdate(state) ? notes.filter { ($0.stub ?? 0) > stub } : notes.filter { $0.stub == stub }
+        guard firmwareUpdate(state) else { return notes.filter { $0.stub == stub } }
+        let newer = notes.filter { ($0.stub ?? 0) > stub }
+        return newer.isEmpty ? Array(notes.prefix { $0.version != installedVersion }) : newer
     }
 
     /// What a move to another line costs, ahead of the checklist: the stock apps under custom firmware, a restart loop
@@ -220,6 +225,8 @@ import WireKit
         Analytics.track("firmware_installed", ["kind": fw.kind])
         installedLine = fw.line
         UserDefaults.standard.set(fw.line, forKey: "firmware-line")
+        installedVersion = fw.version
+        UserDefaults.standard.set(fw.version, forKey: "firmware-version")
         // stub 0: stock, the wait ends on a read with no loader
         await waitForRestart(watch, stub: UInt32(fw.stub))
     }
