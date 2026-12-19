@@ -607,9 +607,11 @@ struct AppsView: View {
         if loader != nil, !apps.isEmpty {
             let icons = AppOrder.shared.sorted(apps).prefix(7).map(\.name)
             // 2-3-2 rows fill the round screen
+            // prefix/dropFirst, not ranges: 2..<min(5, n) traps when n is 1 or 4
+            let rows = [Array(icons.prefix(2)), Array(icons.dropFirst(2).prefix(3)), Array(icons.dropFirst(5).prefix(2))].filter { !$0.isEmpty }
             VStack(spacing: 4) {
-                ForEach([0..<min(2, icons.count), 2..<min(5, icons.count), 5..<min(7, icons.count)].filter { !$0.isEmpty }, id: \.self) { r in
-                    HStack(spacing: 4) { ForEach(icons[r], id: \.self) { AppIcon(name: $0, side: 22) } }
+                ForEach(rows.indices, id: \.self) { i in
+                    HStack(spacing: 4) { ForEach(rows[i], id: \.self) { AppIcon(name: $0, side: 22) } }
                 }
             }
         } else {
