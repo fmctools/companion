@@ -390,6 +390,15 @@
     <string name="couldnt_delete_app">Не удалось удалить %1$s</string>
     <string name="not_a_watch_app">Это не приложение для часов</string>
     <string name="apps_need_patched_install">Приложениям нужна пропатченная прошивка на часах. Сначала установите её на странице «Прошивка».</string>
+    <!-- figOS -->
+    <string name="requirements">Требования</string>
+    <string name="needs_figos">Нужна прошивка figOS</string>
+    <string name="needs_figos_install">Этому приложению нужна прошивка figOS на часах.</string>
+    <string name="figos_only">На этих часах figOS, а она принимает только приложения figOS.</string>
+    <string name="figos_too_big">Приложение больше 128 КБ — больше, чем принимает figOS.</string>
+    <string name="figos_refused">Ответ figOS: %1$s</string>
+    <string name="figos_running">Работает figOS</string>
+    <string name="figos_list_failed">figOS не прислала список приложений. Подключитесь ещё раз, чтобы повторить.</string>
     <string name="connect_failed_install">Не удалось подключиться к часам. Держите их рядом с телефоном и попробуйте снова.</string>
     <string name="delete_to_make_room">Удалите ненужное приложение и попробуйте снова.</string>
     <plurals name="apps_on_watch">
