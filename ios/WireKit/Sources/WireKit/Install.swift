@@ -55,6 +55,10 @@ public enum InstallError: Error, Equatable {
     case refused(UInt8)
     /// A loader built for the other watch model (header byte 0x38).
     case wrongModel
+    /// A figOS app (kind 3) for a watch that doesn't run figOS.
+    case needsFigos
+    /// A native app or loader (kind 0, 1) for a watch that runs figOS: it takes figOS apps only.
+    case figosOnly
 }
 
 /// The first stub that takes a package's widget icon trailer ("WP2W", cmf-watch-sdk docs/app-icons.md).
@@ -105,16 +109,22 @@ public func installed(_ s: Requester, slots: Int) async throws -> [Int: PackageH
     return out
 }
 
-/// Installs an app package into the slot of the same name, else the first free one, and a loader package
-/// (kind 1) into slot L; returns the slot. `busy` while that app (or the loader's menu) runs on the watch.
+/// Installs an app package into the slot of the same name, else the first free one, a loader package
+/// (kind 1) into slot L, and a figOS app (kind 3) into 0xFB (`figosInstall` waits for figOS's outcome); returns the slot. `busy` while that app (or the loader's menu) runs on the watch.
 /// An app's widget icon trailer goes to stub 10 as it is (the stub checks it and drops a broken one); an older stub
 /// gets the package without it.
 public func install(_ s: Requester, package: Data, progress: @Sendable (Double) -> Void) async throws -> Int {
-    guard let pkg = parseHeader(package), pkg.kind == 0 || pkg.kind == 1 else { throw InstallError.notAPackage }
+    guard let pkg = parseHeader(package), [0, 1, kindWasm].contains(pkg.kind) else { throw InstallError.notAPackage }
     let slot: Int
     var file = package
+    // figOS takes its own apps only, and only figOS takes them (said here, not left to the stub's INVALID)
+    guard try await isFigos(s) == (pkg.kind == kindWasm) else {
+        throw pkg.kind == kindWasm ? InstallError.needsFigos : InstallError.figosOnly
+    }
     let info = try await stubInfo(s)
-    if pkg.kind == 1 {
+    if pkg.kind == kindWasm {
+        slot = figosInstallSlot
+    } else if pkg.kind == 1 {
         guard package[package.startIndex + loaderModelOffset] == loaderModel(info.model) else { throw InstallError.wrongModel }
         slot = loaderSlot
     } else {
