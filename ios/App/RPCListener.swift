@@ -103,6 +103,8 @@ actor KLock {
             if self.link === link { self.session = session }
             // the watch is back (a restart, a reconnect): the Watch tab and Firmware page read it again
             WatchModel.shared.linkCameBack()
+            // a restart put the watch's own ring back
+            await RingtoneModel.shared.connected(state) { try await self.shell($0) }
             _ = try await KLock.shared.run { try await session.ping() } // registers: the stub sends us EVENTs
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
             DevLog.shared.log("listening")
@@ -213,7 +215,24 @@ actor KLock {
         }
     }
 
+    /// Lines for the watch's debug shell (Ringtone's switch), one at a time; no reply is read.
+    func shell(_ lines: [String]) async throws {
+        guard let link else { throw Ringtone.Failure(message: String(localized: "The watch isn't connected. Keep it next to the phone, then try again.")) }
+        for line in lines {
+            try await link.write(Uuid.shellWrite, Data((line + "\r\n").utf8))
+            try await Task.sleep(for: .milliseconds(300))
+        }
+    }
+
     private func handle(_ message: Data, slot: Int, _ session: KSession) async {
+        // the Ringtone watch app's word on whether the watch rings with the owner's sound
+        if message.starts(with: Data("r1".utf8)) {
+            if apps[slot] == nil, let state = try? await KLock.shared.run({ try await readLoader(session) }) {
+                apps = state.apps.mapValues(\.name)
+            }
+            if apps[slot] == Ringtone.package { RingtoneModel.shared.received(message) }
+            return
+        }
         guard message.starts(with: rpcPrefix) else { return }
         // the ~10 s a BLE wake gives, kept until the reply is out
         let bg = UIApplication.shared.beginBackgroundTask(withName: "rpc")

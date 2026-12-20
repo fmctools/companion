@@ -127,7 +127,7 @@ struct ContentView: View {
     /// One path for every page the Watch tab pushes: links by value only, mixed link styles push twice.
     @State private var path: [Route] = Self.launchPath
 
-    enum Route: Hashable { case widgets, firmware, rescue, developer, wakeProbe, signIn }
+    enum Route: Hashable { case widgets, firmware, ringtone, rescue, developer, wakeProbe, signIn }
 
     // DEBUG screenshots: `-widgets <device>` opens Widgets, `-signin` Sign in, `-firmware <state>` Firmware
     private static var launchPath: [Route] {
@@ -174,6 +174,15 @@ struct ContentView: View {
                                 }
                                 Spacer()
                                 CountBadge(count: FirmwareModel.shared.updates(watch.loader))
+                            }
+                        }
+                        // a Watch 3 Pro's own call ringtone (RingtoneView)
+                        if watch.device == "watch_3_pro" {
+                            NavigationLink(value: Route.ringtone) {
+                                HStack(spacing: 12) {
+                                    SettingsIcon(symbol: "bell.fill", color: .orange)
+                                    Text("Ringtone")
+                                }
                             }
                         }
                     }
@@ -239,6 +248,7 @@ struct ContentView: View {
                 switch route {
                 case .widgets: WidgetsView()
                 case .firmware: FirmwareView()
+                case .ringtone: RingtoneView()
                 case .rescue: RescueView()
                 case .developer: DeveloperView()
                 case .wakeProbe:
