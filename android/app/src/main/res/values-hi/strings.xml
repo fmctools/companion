@@ -380,6 +380,15 @@
     <string name="couldnt_delete_app">%1$s हटाया नहीं जा सका</string>
     <string name="not_a_watch_app">यह घड़ी का ऐप नहीं है</string>
     <string name="apps_need_patched_install">ऐप्स के लिए घड़ी पर पैच्ड फ़र्मवेयर चाहिए। पहले इसे फ़र्मवेयर पेज पर इंस्टॉल करें।</string>
+    <!-- figOS -->
+    <string name="requirements">ज़रूरतें</string>
+    <string name="needs_figos">figOS फ़र्मवेयर चाहिए</string>
+    <string name="needs_figos_install">इस ऐप के लिए घड़ी पर figOS फ़र्मवेयर चाहिए।</string>
+    <string name="figos_only">यह घड़ी figOS चलाती है, जो सिर्फ़ figOS ऐप्स लेता है।</string>
+    <string name="figos_too_big">ऐप 128 KB से बड़ा है, figOS इतना बड़ा नहीं लेता।</string>
+    <string name="figos_refused">figOS ने कहा: %1$s</string>
+    <string name="figos_running">figOS चल रहा है</string>
+    <string name="figos_list_failed">figOS ने अपने ऐप्स की सूची नहीं भेजी। दोबारा कोशिश के लिए फिर से कनेक्ट करें।</string>
     <string name="connect_failed_install">घड़ी से कनेक्ट नहीं हो सका। उसे फ़ोन के पास रखें, फिर दोबारा कोशिश करें।</string>
     <string name="delete_to_make_room">कोई ऐसा ऐप हटाएँ जो आप इस्तेमाल नहीं करते, फिर दोबारा कोशिश करें।</string>
     <plurals name="apps_on_watch">

@@ -390,6 +390,15 @@
     <string name="couldnt_delete_app">Не вдалося видалити %1$s</string>
     <string name="not_a_watch_app">Це не застосунок для годинника</string>
     <string name="apps_need_patched_install">Застосункам потрібна пропатчена прошивка на годиннику. Спершу встановіть її на сторінці «Прошивка».</string>
+    <!-- figOS -->
+    <string name="requirements">Вимоги</string>
+    <string name="needs_figos">Потрібна прошивка figOS</string>
+    <string name="needs_figos_install">Цьому застосунку потрібна прошивка figOS на годиннику.</string>
+    <string name="figos_only">На цьому годиннику figOS, а вона приймає лише застосунки figOS.</string>
+    <string name="figos_too_big">Застосунок більший за 128 КБ — більше, ніж приймає figOS.</string>
+    <string name="figos_refused">Відповідь figOS: %1$s</string>
+    <string name="figos_running">Працює figOS</string>
+    <string name="figos_list_failed">figOS не надіслала список застосунків. Підключіться ще раз, щоб повторити.</string>
     <string name="connect_failed_install">Не вдалося підключитися до годинника. Тримайте його поруч із телефоном і спробуйте ще раз.</string>
     <string name="delete_to_make_room">Видаліть непотрібний застосунок і спробуйте ще раз.</string>
     <plurals name="apps_on_watch">
