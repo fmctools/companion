@@ -49,6 +49,8 @@ targets:
         NSRemindersFullAccessUsageDescription: Watch apps you allow show your reminders on the watch and mark them done.
         NSLocationWhenInUseUsageDescription: Watch apps you allow get the weather and your town, rounded to about 10 km. Directions follow your route while a drive is on, also with the phone locked, to show each turn on the watch.
         NSSpeechRecognitionUsageDescription: Watch apps you allow transcribe your voice recordings on this iPhone.
+        NSLocationTemporaryUsageDescriptionDictionary:
+          Directions: Directions need your precise location to tell you when to turn.
         ITSAppUsesNonExemptEncryption: false
         # fmc://install?url=… from the Install button on fmc.tools (FaceLink in Catalog.swift)
         CFBundleURLTypes:
