@@ -980,7 +980,18 @@ struct AppView: View {
             if listing != nil {
                 Section { NavigationLink("View in the Store", value: "store:\(name)") }
             }
-            let settings = PhoneServices.storage.settings(name)
+            // declared on its store page (or built in): shown from install, checked as the watch takes them
+            let declared = declaredSettings(package: name, description: listing?.description)
+            if name == HomeAssistantSetup.package, let spec = declared.first(where: { $0.key == "ha.url" }) {
+                HomeAssistantSetup(title: app.title, spec: spec)
+                let rest = declared.filter { $0.key != spec.key }
+                if !rest.isEmpty { DeclaredSettings(package: name, title: app.title, specs: rest) }
+            } else if !declared.isEmpty {
+                DeclaredSettings(package: name, title: app.title, specs: declared)
+            }
+            // an app that declares none: the keys it reads and never writes
+            let settings = declared.isEmpty
+                ? PhoneServices.storage.settings(name) : []
             if !settings.isEmpty {
                 Section {
                     ForEach(settings, id: \.self) { SettingField(package: name, key: $0) }
@@ -1002,6 +1013,8 @@ struct AppView: View {
                     Text("\(app.title) asked the phone to fetch these on its own, for its widget or page on the watch. They run while the phone is connected to the watch.")
                 }
             }
+            let addressCaps = Set(declared.compactMap { spec in spec.host(PhoneServices.storage.get(name, spec.key)).map { "http:\($0)" } })
+            let otherCaps = caps.filter { !addressCaps.contains($0) }
             if app.figos {
                 // figOS's apps call no phone services
             } else if caps.isEmpty {
@@ -1009,8 +1022,9 @@ struct AppView: View {
                     Text("\(app.title) hasn't asked for anything on your phone.").foregroundStyle(.secondary)
                 }
             } else {
+                if !otherCaps.isEmpty {
                 Section {
-                    ForEach(caps, id: \.self) { cap in
+                    ForEach(otherCaps, id: \.self) { cap in
                         Toggle(isOn: Binding(get: { perms.grants(name)[cap] == true },
                                              set: { perms.set(name, cap, $0) })) {
                             HStack(spacing: 12) {
@@ -1050,6 +1064,7 @@ struct AppView: View {
                         Text("Some of these are off for FMC Companion in iOS Settings. [Open Settings](app-settings:)\n")
                     }
                     Text("Anyone nearby with a Bluetooth scanner could read what goes to the watch, location included (rounded to about 10 km).")
+                }
                 }
                 Section {
                     Button("Reset permissions", role: .destructive) { resetting = true }
@@ -1227,6 +1242,7 @@ struct SettingField: View {
         }
         do {
             try PhoneServices.storage.put(package, key, value)
+            PhoneServices.storage.noteSaved(package, key)
             loaded = text
             problem = nil
         } catch {

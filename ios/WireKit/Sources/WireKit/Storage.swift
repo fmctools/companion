@@ -55,9 +55,12 @@ public final class KeyValueStore: @unchecked Sendable {
     }
 
     // Settings: the keys an app reads with `storage.get` and never writes itself are what the user gives it (a
-    // server's address, a card). The app's page shows them as fields. Kept next to the package's folder, not in it,
-    // so they don't count against its quota.
-    struct Seen: Codable { var read: Set<String> = [], written: Set<String> = [] }
+    // server's address, a card). The app's page shows them as fields, with when the app last read each and when the
+    // user last saved it. Kept next to the package's folder, not in it, so they don't count against its quota.
+    struct Seen: Codable {
+        var read: Set<String> = [], written: Set<String> = []
+        var readAt: [String: Date]? = nil, savedAt: [String: Date]? = nil
+    }
 
     func seenFile(_ package: String) -> URL { dir(package).appendingPathExtension("keys") }
 
@@ -69,20 +72,36 @@ public final class KeyValueStore: @unchecked Sendable {
         var s = seen(package)
         let before = s
         change(&s)
-        guard s.read != before.read || s.written != before.written else { return }
+        guard s.read != before.read || s.written != before.written || s.readAt != before.readAt
+                || s.savedAt != before.savedAt else { return }
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try? JSONEncoder().encode(s).write(to: seenFile(package), options: .atomic)
     }
 
     /// The app asked for `key` (`storage.get`).
-    public func noteRead(_ package: String, _ key: String) { remember(package) { $0.read.insert(key) } }
+    public func noteRead(_ package: String, _ key: String, at: Date = .now) {
+        remember(package) { $0.read.insert(key); $0.readAt = ($0.readAt ?? [:]).merging([key: at]) { _, n in n } }
+    }
+
+    /// The user saved or cleared `key` on the phone (the app's page, a link).
+    public func noteSaved(_ package: String, _ key: String, at: Date = .now) {
+        remember(package) { $0.savedAt = ($0.savedAt ?? [:]).merging([key: at]) { _, n in n } }
+    }
+
+    /// Whether the app has read `key` since the user last saved it; nil before either.
+    public func watchHas(_ package: String, _ key: String) -> Bool? {
+        let s = seen(package)
+        guard let saved = s.savedAt?[key] else { return nil }
+        return (s.readAt?[key]).map { $0 >= saved } ?? false
+    }
     /// The app wrote `key` itself (`storage.put`): its own data, not a setting.
     public func noteWritten(_ package: String, _ key: String) { remember(package) { $0.written.insert(key) } }
 
-    /// Keys the app reads and never writes, sorted.
+    /// For an app that declares no settings: the keys it reads or the user gave it (a link), minus those it writes.
     public func settings(_ package: String) -> [String] {
         let s = seen(package)
-        return s.read.subtracting(s.written).sorted()
+        let stored = (try? FileManager.default.contentsOfDirectory(atPath: dir(package).path)) ?? []
+        return s.read.union(stored.filter { (try? storageKey(Data($0.utf8))) != nil }).subtracting(s.written).sorted()
     }
 
     /// Bytes of keys and values the package holds.
@@ -101,19 +120,43 @@ public struct SettingLink: Equatable, Sendable {
     public let value: Data
 
     /// nil for any other link, an odd package name, a bad key, or a value `settingValue` refuses.
-    public static func parse(_ url: URL) -> SettingLink? {
-        guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.scheme?.lowercased() == "fmc",
-              c.host == "set", c.path.isEmpty || c.path == "/" else { return nil }
+    public static func parse(_ url: URL) -> SettingLink? { try? check(url).get() }
+
+    /// Whether `url` is a setting link at all (`fmc://set`), whatever is wrong with it.
+    public static func isSettingLink(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "fmc" && URLComponents(url: url, resolvingAgainstBaseURL: false)?.host == "set"
+    }
+
+    public enum Problem: Error, Equatable, Sendable {
+        case notALink, app, key, value, token
+
+        public var message: String {
+            switch self {
+            case .notALink: "This isn't a setting link."
+            case .app: "The link doesn't name a watch app this phone can set."
+            case .key: "The link doesn't name a setting the app can read."
+            case .value: "The link's value is missing, longer than 512 characters, or has characters a setting can't hold."
+            case .token: "The link carries a token. A token goes in the app's Headers, which stay on this phone, not in a link."
+            }
+        }
+    }
+
+    /// The link, or why it can't be saved. A value may hold line breaks: a list, one item per line.
+    public static func check(_ url: URL) -> Result<SettingLink, Problem> {
+        guard isSettingLink(url), let c = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              c.path.isEmpty || c.path == "/" else { return .failure(.notALink) }
         func one(_ name: String) -> String? {
             let v = (c.queryItems ?? []).filter { $0.name == name }
             return v.count == 1 ? v[0].value : nil
         }
         guard let package = one("app"), (1...32).contains(package.utf8.count),
-              package.utf8.allSatisfy({ b in (0x61...0x7A).contains(b) || (0x30...0x39).contains(b) || [0x2D, 0x5F, 0x2E].contains(b) }),
-              let k = one("key"), let key = try? storageKey(Data(k.utf8)),
-              let v = one("value"), let value = settingValue(v)
-        else { return nil }
-        return SettingLink(package: package, key: key, value: value)
+              package.utf8.allSatisfy({ b in (0x61...0x7A).contains(b) || (0x30...0x39).contains(b) || [0x2D, 0x5F, 0x2E].contains(b) })
+        else { return .failure(.app) }
+        guard let k = one("key"), let key = try? storageKey(Data(k.utf8)) else { return .failure(.key) }
+        guard let v = one("value") else { return .failure(.value) }
+        if looksSecret(v) { return .failure(.token) }
+        guard let value = settingValue(v, lines: true) else { return .failure(.value) }
+        return .success(SettingLink(package: package, key: key, value: value))
     }
 
     /// A link whose value looks like a token: refused, and the app says where a token goes instead.
@@ -136,10 +179,12 @@ public func looksSecret(_ value: String) -> Bool {
     return parts.count == 3 && parts[0].hasPrefix("eyJ") && parts.allSatisfy(b64url)
 }
 
-/// What a setting field or link may hold: 1–`SettingLink.valueMax` bytes of UTF-8, no control characters, no token.
-public func settingValue(_ text: String) -> Data? {
+/// What a setting field or link may hold: 1–`SettingLink.valueMax` bytes of UTF-8, no control characters (`lines`:
+/// but line breaks, a list's), no token.
+public func settingValue(_ text: String, lines: Bool = false) -> Data? {
     guard (1...SettingLink.valueMax).contains(text.utf8.count),
-          !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }), !looksSecret(text)
+          !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control && !(lines && $0 == "\n") }),
+          !looksSecret(text)
     else { return nil }
     return Data(text.utf8)
 }

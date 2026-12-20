@@ -129,12 +129,26 @@ as a `columns` record pushed to stub 10 or later. The record, the icon order and
 - `storage` (0x60–0x62): one file per key, iOS `Application Support/storage` excluded from backup, Android
   `noBackupFilesDir/storage`; `KeyValueStore` in WireKit and the wire. Delete from the Watch clears it, Reset
   permissions doesn't (it is the app's data, not an answer of the user's).
-- Settings: the keys an app reads with `storage.get` and never writes with `storage.put` are values the user gives it
-  (a server's address, a card). The app's page lists them under Settings as text fields, saved into the same store;
-  iOS keeps which keys were read and written in `<package as hex>.keys` next to the package's folder, outside its
-  quota. A value that looks like a token (`Bearer …`, or a JSON Web Token) is refused there and in an `fmc://set` link
-  (`looksSecret`), since a setting goes to the watch: a token goes in Headers, where "Add Bearer Token" writes
-  `Authorization: Bearer …` and the value stays masked. iOS only so far.
+- Settings: an app declares the values the user gives it (a server's address, a list) on its store page, in a
+  `## Settings` section of its `store.md`, one bullet per key:
+  `` - **Label** (`key`, kind, limits): hint ``. Kind is `https address`, `list` (`list of up to N`, one item per line)
+  or anything else for text; `up to N characters` is the watch's limit (per item for a list). A bullet may wrap onto
+  indented lines. The store record carries `store.md` as its description, so no new store field is needed;
+  `SettingSpec.parse` reads it, and `builtInSettings` (AppSettings.swift) is a copy for apps whose live store page
+  doesn't have the section yet: the store page wins once it does. The app's page shows each declared key from
+  install, with the label, the hint, the check the watch makes (`SettingSpec.check`: an `http://` address and an
+  address or item over the limit each say why), and whether the watch has read the saved value since
+  (`noteRead`/`noteSaved`, `watchHas`). A list gets rows to add, delete and reorder; empty deletes the key, and the
+  app falls back to its built-in list. An address brings up its host's `http:<host>` switch and Headers right under
+  it. `ha-remote` gets a Home Assistant section: the address, the token (saved as `Authorization: Bearer …` for the
+  host), Test (the watch's own requests: `GET /api/`, then the `label_entities('watch')` count by `/api/template`) and
+  what each watch note means. An app that declares nothing gets the old fallback: the keys it reads and never writes,
+  as text fields. iOS keeps which keys were read and written, and when, in `<package as hex>.keys` next to the
+  package's folder, outside its quota. An `fmc://set` link is checked the same way (`SettingLink.check`, then
+  `refusal` against the declared keys) and a refused one says why in an alert. A value that looks like a token
+  (`Bearer …`, or a JSON Web Token) is refused in a field and in a link (`looksSecret`), since a setting goes to the
+  watch: a token goes in Headers, where "Add Bearer Token" writes `Authorization: Bearer …` and the value stays
+  masked. iOS only so far.
 - Background jobs (0x90): `Jobs` (UserDefaults "rpc-jobs" / prefs "jobs"), run by `RPCListener` / `RpcService` while
   the link is up, delivered with the stub's `PUSH` (stub 8+, cmf-watch-sdk `docs/widget-push.md`) into the app's
   widget card or start blob. Reset permissions and Delete from the Watch clear them.

@@ -16,7 +16,7 @@ import Testing
         "fmc://set?app=a&key=a%2Fb&value=v",                       // a key that is no file name
         "fmc://set?app=a&key=k",                                   // no value
         "fmc://set?app=a&key=k&value=",                            // empty
-        "fmc://set?app=a&key=k&value=a%0Ab",                       // a control character
+        "fmc://set?app=a&key=k&value=a%09b",                       // a control character (a line break is a list's)
         "fmc://set?app=a&key=k&value=1&value=2",                   // two values
         "fmc://set/x?app=a&key=k&value=v",                         // a path
     ] {

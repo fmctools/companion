@@ -16,6 +16,8 @@ struct FMCCompanionApp: App {
     @State private var setting: SettingLink?
     /// An `fmc://set` link with a token in it: refused.
     @State private var secretLink = false
+    /// Why a setting link or its save was refused, shown in an alert.
+    @State private var settingProblem: String?
 
     init() {
         Analytics.start()
@@ -49,6 +51,10 @@ struct FMCCompanionApp: App {
             } message: { s in
                 Text("\(s.key): \(String(decoding: s.value, as: UTF8.self))\n\nOnly save it if you made this link or code yourself.")
             }
+            .alert("Setting not saved", isPresented: Binding { settingProblem != nil } set: { if !$0 { settingProblem = nil } },
+                   presenting: settingProblem) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { Text($0) }
             .alert("This link has a token in it", isPresented: $secretLink) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -79,8 +85,21 @@ extension FMCCompanionApp {
             secretLink = true
             return
         }
-        if let s = SettingLink.parse(url) {
-            setting = s
+        if SettingLink.isSettingLink(url) {
+            switch SettingLink.check(url) {
+            case .failure(.token):
+                secretLink = true
+            case .failure(let p):
+                settingProblem = p.message
+            case .success(let s):
+                // an app that declares its settings: only those, checked as its watch app takes them
+                if let why = s.refusal(declaredSettings(package: s.package,
+                                                        description: StoreApps.shared.listing(s.package)?.description)) {
+                    settingProblem = why
+                    return
+                }
+                setting = s
+            }
             return
         }
         guard let id = FaceLink.watchface(url) else { return }
@@ -92,10 +111,12 @@ extension FMCCompanionApp {
     func save(_ s: SettingLink) {
         do {
             try PhoneServices.storage.put(s.package, s.key, s.value)
+            PhoneServices.storage.noteSaved(s.package, s.key)
             tab = 2
             Permissions.shared.open = s.package
         } catch {
             DevLog.shared.log("setting for \(s.package) not saved: \(error)")
+            settingProblem = String(localized: "The app's storage on this phone is full.")
         }
     }
 }
