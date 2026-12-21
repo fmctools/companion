@@ -2,11 +2,15 @@ import Foundation
 
 /// The watch-wide accent color, kept by the App Loader (loader of 2026-12-18) and picked in the watch app `accent`.
 /// The phone's choice goes into that app's store under key `accent`, the same store an `fmc://set` link writes; the
-/// watch app reads it when it opens and applies it once. A custom color is stored as `#RRGGBB`. The palette mirrors `wp2_core::accent::COLORS` in
-/// cmf-watch-sdk (docs/accent-color.md there).
+/// watch app reads it when it opens and applies it once. A custom color is stored as `#RRGGBB`. Each pick on the
+/// phone adds `;N`, a number that changes, so the same color picked again is a new value the watch applies (the
+/// watch app ignores it otherwise). The watch app writes back what the watch has under `on-watch`. The palette
+/// mirrors `wp2_core::accent::COLORS` in cmf-watch-sdk (docs/accent-color.md there).
 public enum Accent {
     public static let package = "accent"
     public static let key = "accent"
+    /// Written by the watch app: what the watch has (`OnWatch`).
+    public static let onWatchKey = "on-watch"
 
     public struct Choice: Equatable, Sendable {
         public let name: String
@@ -26,23 +30,28 @@ public enum Accent {
         Choice(name: "Pink", rgb: 0xFF7FD0),
     ]
 
+    /// A stored value without its pick number.
+    static func bare(_ value: String) -> String {
+        String(value.prefix { $0 != ";" }).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// The choice a stored value names, as the watch reads it: a name or "face" (any case), or 0 to 8.
     public static func choice(_ value: String) -> Int? {
-        let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let v = bare(value)
         if v.caseInsensitiveCompare("face") == .orderedSame { return 0 }
         if v.count == 1, let n = Int(v), choices.indices.contains(n) { return n }
         return choices.firstIndex { $0.name.caseInsensitiveCompare(v) == .orderedSame }
     }
 
-    /// What the phone stores for a choice: its name.
-    public static func value(_ choice: Int) -> Data? {
-        choices.indices.contains(choice) ? Data(choices[choice].name.utf8) : nil
+    /// What the phone stores for a choice: its name, and the pick's number.
+    public static func value(_ choice: Int, pick: Int) -> Data? {
+        choices.indices.contains(choice) ? Data("\(choices[choice].name);\(pick)".utf8) : nil
     }
 
     /// A custom color in a stored value, as the watch reads it (loader with setting version 2): `#22CFE0`, `#2CE`, or six
     /// hex digits without the `#`. nil for a choice's name or anything else.
     public static func hex(_ value: String) -> UInt32? {
-        let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let v = bare(value)
         guard v.hasPrefix("#") || v.count == 6 else { return nil }
         var digits = Substring(v.hasPrefix("#") ? String(v.dropFirst()) : v)
         if digits.hasPrefix("0x") || digits.hasPrefix("0X") { digits = digits.dropFirst(2) }
@@ -54,9 +63,31 @@ public enum Accent {
         }
     }
 
-    /// What the phone stores for a custom color: `#RRGGBB`.
-    public static func value(rgb: UInt32) -> Data {
-        Data(String(format: "#%06X", rgb & 0xFFFFFF).utf8)
+    /// What the phone stores for a custom color: `#RRGGBB`, and the pick's number.
+    public static func value(rgb: UInt32, pick: Int) -> Data {
+        Data(String(format: "#%06X;%d", rgb & 0xFFFFFF, pick).utf8)
+    }
+
+    /// The pick number after the one in a stored value, so every pick differs from the last (the watch keeps at
+    /// most 24 bytes of it: the numbers stay below 10000).
+    public static func nextPick(after value: String?) -> Int {
+        let last = value.flatMap { $0.split(separator: ";").dropFirst().first }.flatMap { Int($0) } ?? 0
+        return (last + 1) % 10_000
+    }
+
+    /// What the watch app says the watch has (key `on-watch`): a choice's name or `#RRGGBB`, and whether the App Loader
+    /// refused the phone's custom color for being older than accent setting version 2.
+    public struct OnWatch: Equatable, Sendable {
+        /// "Teal", "Follow face", "#22CFE0".
+        public var setting: String
+        public var olderLoader: Bool
+
+        public init?(_ value: String) {
+            let parts = value.split(separator: ";", omittingEmptySubsequences: false)
+            guard let first = parts.first, !first.isEmpty else { return nil }
+            setting = String(first)
+            olderLoader = parts.dropFirst().contains("older-loader")
+        }
     }
 
     /// The color as the watch draws it: its panel has 5 bits of red and blue and 6 of green, so the low bits go.

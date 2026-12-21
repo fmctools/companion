@@ -904,7 +904,7 @@ struct AppView: View {
                 } header: {
                     Text("Accent color")
                 } footer: {
-                    Text("The watch takes it the next time Accent opens.")
+                    Text("The watch takes it the next time Accent opens. Needs the App Loader of 2026-12-18 or later.")
                 }
             }
             let settings = PhoneServices.storage.settings(name).filter { !(name == Accent.package && $0 == Accent.key) }
@@ -1085,7 +1085,7 @@ private struct InfoStrip: View {
 }
 
 /// The watch-wide accent color (watch app `accent`): Follow face or one of eight colors, saved in that app's store
-/// under `accent`, where the watch app reads it.
+/// under `accent`, where the watch app reads it; what the watch has comes back under `on-watch`.
 struct AccentPicker: View {
     /// A palette index, or `custom` for the user's own color.
     @State private var chosen: Int?
@@ -1093,8 +1093,15 @@ struct AccentPicker: View {
     /// The user's own color, sRGB.
     @State private var own: UInt32?
     @State private var hexText = ""
+    /// What the watch has, as Accent last wrote it when it was open.
+    @State private var onWatch: Accent.OnWatch?
     @FocusState private var typing: Bool
     private static let custom = -1
+
+    /// The next pick's number: a new value each time, so the watch applies the same color picked again.
+    private var nextPick: Int {
+        Accent.nextPick(after: PhoneServices.storage.get(Accent.package, Accent.key).flatMap { String(data: $0, encoding: .utf8) })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1142,9 +1149,19 @@ struct AccentPicker: View {
                 }
             }
             if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+            if let onWatch {
+                Divider().padding(.vertical, 4)
+                LabeledContent("On the watch", value: onWatch.setting)
+                if onWatch.olderLoader {
+                    Text("The App Loader on the watch is too old for a custom color, so the watch kept the color above. Update the App Loader under Watch, Firmware, then open Accent on the watch again.")
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+            }
         }
         .padding(.vertical, 6)
         .onAppear {
+            onWatch = PhoneServices.storage.get(Accent.package, Accent.onWatchKey)
+                .flatMap { String(data: $0, encoding: .utf8) }.flatMap(Accent.OnWatch.init)
             let stored = PhoneServices.storage.get(Accent.package, Accent.key).flatMap { String(data: $0, encoding: .utf8) }
             if let v = stored.flatMap(Accent.hex) {
                 own = v
@@ -1180,7 +1197,7 @@ struct AccentPicker: View {
 
     private func setOwn(_ v: UInt32) {
         do {
-            try PhoneServices.storage.put(Accent.package, Accent.key, Accent.value(rgb: v))
+            try PhoneServices.storage.put(Accent.package, Accent.key, Accent.value(rgb: v, pick: nextPick))
             own = v
             hexText = String(format: "#%06X", v)
             chosen = Self.custom
@@ -1213,7 +1230,7 @@ struct AccentPicker: View {
     }
 
     private func pick(_ i: Int) {
-        guard let value = Accent.value(i) else { return }
+        guard let value = Accent.value(i, pick: nextPick) else { return }
         do {
             try PhoneServices.storage.put(Accent.package, Accent.key, value)
             chosen = i
