@@ -72,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -363,7 +364,8 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
             .all { androidx.core.content.ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
         if (bt && model.phase == Phase.Idle) model.check()
     }
-    var showAll by remember { mutableStateOf(AppsDemo.store) }
+    // saveable: an app page replaces this screen in the nav, and Back must come to the same Store/Installed tab
+    var showAll by rememberSaveable { mutableStateOf(AppsDemo.store) }
     var editing by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<WatchApp?>(null) }
