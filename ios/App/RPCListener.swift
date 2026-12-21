@@ -30,6 +30,11 @@ actor KLock {
     }
 }
 
+/// Where a message for a watch app went (`RPCListener.tell`).
+enum AppReach: Sendable {
+    case running, closed, away
+}
+
 @MainActor final class RPCListener {
     static let shared = RPCListener()
     private var task: Task<Void, Never>?
@@ -39,6 +44,8 @@ actor KLock {
     private var apps: [Int: String] = [:]
     /// The stub's release, from the same read: PUSH needs 8, Weather's card 9.
     private var stub: UInt32 = 1
+    /// The listening session while the link is up: `tell` sends on it.
+    private var session: KSession?
 
     /// Nothing while an install, a face or a firmware update has the watch (`stop`), whoever asks.
     func start() {
@@ -97,6 +104,8 @@ actor KLock {
             }
             apps = state.apps.mapValues(\.name)
             stub = state.stub.version
+            self.session = session
+            defer { if self.session === session { self.session = nil } }
             // the watch is back (a restart, a reconnect): the Watch tab and Firmware page read it again
             WatchModel.shared.linkCameBack()
             _ = try await KLock.shared.run { try await session.ping() } // registers: the stub sends us EVENTs
@@ -190,7 +199,37 @@ actor KLock {
         return weatherCardSlot(stub: stub, apps: apps, granted: granted)
     }
 
+    /// One message to the watch app `package` if it is the one running: `.running` when it took it, `.closed` when
+    /// another app or none runs, `.away` while the watch isn't connected.
+    func tell(_ package: String, _ message: Data) async -> AppReach {
+        guard let session else { return .away }
+        if !apps.values.contains(package), let state = try? await KLock.shared.run({ try await readLoader(session) }) {
+            apps = state.apps.mapValues(\.name)
+        }
+        guard let slot = apps.first(where: { $0.value == package })?.key else { return .closed }
+        do {
+            let (running, flags) = try await KLock.shared.run { try await session.ping() }
+            // bit 0: an app that takes messages; bit 1: paused
+            guard Int(running) == slot, flags & 1 != 0 else { return .closed }
+            try await KLock.shared.run { try await session.send(message) }
+            return .running
+        } catch WireError.noApp {
+            return .closed
+        } catch {
+            DevLog.shared.log("\(package): tell failed: \(error)")
+            return .away
+        }
+    }
+
     private func handle(_ message: Data, slot: Int, _ session: KSession) async {
+        // Wallet's word after a sync: how many cards it read and why it couldn't read the others
+        if message.starts(with: Data("w1".utf8)) {
+            if apps[slot] == nil, let state = try? await KLock.shared.run({ try await readLoader(session) }) {
+                apps = state.apps.mapValues(\.name)
+            }
+            if apps[slot] == WalletCards.package { WalletModel.shared.received(message) }
+            return
+        }
         guard message.starts(with: rpcPrefix) else { return }
         // the ~10 s a BLE wake gives, kept until the reply is out
         let bg = UIApplication.shared.beginBackgroundTask(withName: "rpc")

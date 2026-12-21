@@ -47,6 +47,16 @@
         }
       }
     },
+    "NSCameraUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scans a card's QR code or barcode for Wallet on the watch."
+          }
+        }
+      }
+    },
     "NSCalendarsFullAccessUsageDescription" : {
       "localizations" : {
         "en" : {

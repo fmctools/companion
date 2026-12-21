@@ -29,9 +29,12 @@ struct WatchApp: Identifiable {
         return String(localized: "Version \(versionText(header.version))")
     }
 
-    /// The store's build when it's newer than the one on the watch.
+    /// The newest build, the store's or one this phone app carries (`BundledApps`), when it's newer than the one on
+    /// the watch.
     @MainActor var update: PackageHeader? {
-        guard let header, let latest = StoreApps.shared.latest(name), latest.version > header.version else { return nil }
+        guard let header else { return nil }
+        let latest = [StoreApps.shared.latest(name), BundledApps.header(name)].compactMap { $0 }.max { $0.version < $1.version }
+        guard let latest, latest.version > header.version else { return nil }
         return latest
     }
 
@@ -343,6 +346,23 @@ struct AppsTab: View {
     }
 }
 
+/// Watch app packages this phone app carries (ios/Bundled, copied in at build time): a fix the store doesn't have
+/// yet updates the app on the watch from here, as a store update does.
+enum BundledApps {
+    static func package(_ name: String) -> Data? {
+        Bundle.main.url(forResource: name, withExtension: "wp2app").flatMap { try? Data(contentsOf: $0) }
+    }
+
+    @MainActor static func header(_ name: String) -> PackageHeader? {
+        if let cached = headers[name] { return cached }
+        let h = package(name).flatMap(parseHeader)
+        headers[name] = .some(h)
+        return h
+    }
+
+    @MainActor private static var headers: [String: PackageHeader?] = [:]
+}
+
 /// Store installs and updates: the package over K into the app's own slot, else the first free one.
 @MainActor @Observable final class AppUpdates {
     static let shared = AppUpdates()
@@ -358,7 +378,14 @@ struct AppsTab: View {
     private(set) var queued: [String] = []
 
     func update(_ name: String, _ watch: WatchModel) async {
-        guard let listing = StoreApps.shared.listing(name), listing.package != nil else { return }
+        let listing = StoreApps.shared.listing(name).flatMap { $0.package == nil ? nil : $0 }
+        // a build this phone app carries, when it is newer than the store's (an app's fix not in the store yet)
+        if let bundled = BundledApps.header(name), bundled.version > (StoreApps.shared.latest(name)?.version ?? 0),
+           let data = BundledApps.package(name) {
+            await install(name, title: listing?.name ?? name, slug: nil, watch) { data }
+            return
+        }
+        guard let listing else { return }
         await install(name, title: listing.name, slug: listing.slug, watch) {
             try await URLSession.shared.data(from: listing.download).0
         }
@@ -986,12 +1013,15 @@ struct AppView: View {
                 HomeAssistantSetup(title: app.title, spec: spec)
                 let rest = declared.filter { $0.key != spec.key }
                 if !rest.isEmpty { DeclaredSettings(package: name, title: app.title, specs: rest) }
+            } else if name == WalletCards.package {
+                // Wallet's cards have their own section, checked as the watch reads them
+                WalletSections()
             } else if !declared.isEmpty {
                 DeclaredSettings(package: name, title: app.title, specs: declared)
             }
             // an app that declares none: the keys it reads and never writes
             let settings = declared.isEmpty
-                ? PhoneServices.storage.settings(name) : []
+                ? PhoneServices.storage.settings(name).filter { !(name == WalletCards.package && WalletCards.keys.contains($0)) } : []
             if !settings.isEmpty {
                 Section {
                     ForEach(settings, id: \.self) { SettingField(package: name, key: $0) }

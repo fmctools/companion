@@ -37,6 +37,8 @@
 	<string>FMC Companion connects to your watch to install watch faces and to read which apps are on it.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Watch apps you allow show your upcoming events on the watch.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Scans a card's QR code or barcode for Wallet on the watch.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Watch apps you allow get the weather and your town, rounded to about 10 km.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>

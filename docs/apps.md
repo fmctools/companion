@@ -209,3 +209,24 @@ keep modules from getting around it. A fixed list of methods is much easier to g
 
 So the phone side stays a small set of native services. A new capability is a new method in miniapp-rpc.md, not code
 loaded at runtime. Anyone who needs something much bigger can build their own companion on the same wire protocol.
+
+## Wallet
+
+The Wallet watch app (fmctools/apps, `apps/wallet`) shows up to eight cards as QR, Code 128 or PDF417 codes. It reads
+them with `storage.get` from keys `card1` to `card8`, each value `type|title|code`. On iOS, Wallet's page has its own
+Cards section (`App/WalletView.swift`) in place of those keys' Settings fields: Add Card (title, type, the code typed,
+pasted or scanned with the camera, and a preview of the card on a round white screen), edit, reorder (drag, or Move
+Up / Move Down in the menu) and delete. A save writes the list back into `card1`… in order and deletes the keys after
+it. WireKit `WalletCards` reads a value the way the watch does (its `card.rs`, `phone.rs` and `main.rs`, the same
+Code 128 limits: 35 letters, 68 digits), so a value the watch can't read, such as a code saved on its own from an
+older Settings field or an `fmc://set` link, is listed as a problem with a Fix button that opens it in the editor.
+
+After a change (the page or a link), `RPCListener.tell` sends `w1s` to Wallet if it is the app running, and Wallet
+syncs at once; a closed Wallet syncs when it opens, and its Sync button asks again. After each sync Wallet sends
+`w1r`: the number of cards, then one byte per key, 0 or the watch's reason it couldn't read that value (1 no type,
+2 no code, 3 code too long, 4 can't draw). `RPCListener` hands it to `WalletModel`, and the page says it. Card text
+goes to the watch only, never back.
+
+A build can carry a newer Wallet than the store's: `wallet.wp2app` in the app bundle. Any
+bundled package newer than both the store's and the one on the watch shows as that app's update (`BundledApps`), and
+Update installs it as a store update does. Android has none of this yet.

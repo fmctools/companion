@@ -112,6 +112,7 @@ extension FMCCompanionApp {
         do {
             try PhoneServices.storage.put(s.package, s.key, s.value)
             PhoneServices.storage.noteSaved(s.package, s.key)
+            if s.package == WalletCards.package { WalletModel.shared.changed() }
             tab = 2
             Permissions.shared.open = s.package
         } catch {

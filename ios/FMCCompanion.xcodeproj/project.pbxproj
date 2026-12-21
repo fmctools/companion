@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0427B7BFF37722600D98BD37 /* Rescue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90CF751F2B744811AF6461E /* Rescue.swift */; };
 		0747FEE0D73E850B42F007EA /* DevLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BE3FC0819E9791F8B4262D5 /* DevLog.swift */; };
+		081491B83C6AD4982247A565 /* WalletView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61DDA92181D679B7BEA863AB /* WalletView.swift */; };
 		0AD67CDEC9F904D2ADD95084 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 959119DD04DE62417C85273A /* CatalogView.swift */; };
 		1076436FDFC947C41B97C816 /* WireKit in Frameworks */ = {isa = PBXBuildFile; productRef = DCBA60A6C6635A5AAC71E3C7 /* WireKit */; };
 		1371CC20EE343343ABD1DA2E /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4B726EFA119F8A08A0ACE8 /* Keychain.swift */; };
@@ -58,6 +59,7 @@
 		57A3D1CF5F5908418B680B52 /* CatalogQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogQueryTests.swift; sourceTree = "<group>"; };
 		5F26971BA86A79DF5B639ABB /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		5F5480D24AD98E796060A456 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		61DDA92181D679B7BEA863AB /* WalletView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletView.swift; sourceTree = "<group>"; };
 		661DDBFDDEE1A3553A8E5010 /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		6A4B72796C16FD4C9C0E437E /* Firmware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Firmware.swift; sourceTree = "<group>"; };
 		6BE3FC0819E9791F8B4262D5 /* DevLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevLog.swift; sourceTree = "<group>"; };
@@ -133,6 +135,7 @@
 				BDFE5E368010B5633223144B /* Store.swift */,
 				9011709E9E31B2E83D046922 /* Style.swift */,
 				835AD9304F35D07A99527346 /* WakeProbe.swift */,
+				61DDA92181D679B7BEA863AB /* WalletView.swift */,
 				EF3BB6347F0B47FDA2BACB52 /* WatchModel.swift */,
 			);
 			path = App;
@@ -295,6 +298,7 @@
 				94690F0210B1CB6B222AFA1A /* Store.swift in Sources */,
 				FF739CBC1BF6E89E4B6C94AE /* Style.swift in Sources */,
 				EED6A58529E6B025F772E522 /* WakeProbe.swift in Sources */,
+				081491B83C6AD4982247A565 /* WalletView.swift in Sources */,
 				5E95CBA89634EBA843284AE0 /* WatchModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
