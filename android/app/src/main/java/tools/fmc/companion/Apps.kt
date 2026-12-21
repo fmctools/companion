@@ -1138,6 +1138,7 @@ fun categoryTitle(c: AppCategory) = str(when (c) {
     AppCategory.COMMUNICATION_ASSISTANTS -> R.string.cat_communication_assistants
     AppCategory.PRODUCTIVITY_UTILITIES -> R.string.cat_productivity_utilities
     AppCategory.GAMES -> R.string.cat_games
+    AppCategory.WATCH_FACES -> R.string.cat_watch_faces
 })
 
 fun companionTitle(c: AppCompanion) = str(when (c) {

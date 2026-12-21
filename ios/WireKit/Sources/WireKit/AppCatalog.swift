@@ -8,7 +8,8 @@ import Foundation
 
 public enum AppCategory: String, CaseIterable, Sendable {
     case healthFitness = "health-fitness", mediaAudio = "media-audio", navigationTransit = "navigation-transit",
-         communicationAssistants = "communication-assistants", productivityUtilities = "productivity-utilities", games
+         communicationAssistants = "communication-assistants", productivityUtilities = "productivity-utilities", games,
+         watchFaces = "watch-faces"
 }
 
 public enum AppCompanion: String, CaseIterable, Sendable {
@@ -58,6 +59,7 @@ private let table: [String: (AppCategory, AppCompanion)] = [
     "sky-hop": (.games, .standalone), "snake": (.games, .standalone), "spin-decide": (.games, .standalone),
     "tetris": (.games, .standalone), "tic-tac-toe": (.games, .standalone), "twenty48": (.games, .standalone),
     "vault-rush": (.games, .standalone), "word-guess": (.games, .standalone), "wrist-doom": (.games, .standalone),
+    "face-clock": (.watchFaces, .standalone),
 ]
 
 /// Listing names → the table's slug, for records whose slug is another.
@@ -67,7 +69,7 @@ private let byName = [
     "Gemini AI": "gemini-watch", "V-maps": "v-maps", "Vela Nav": "vela-nav", "Music Controller": "music-controller",
     "Watch Music": "watch-music", "Watch Remote": "watch-remote", "Watch Replies": "watch-replies", "Metrolist": "metrolist",
     "Sky Hop": "sky-hop", "Orbit": "orbit", "Vibration Lab": "vibration-lab", "Storage": "storage", "Markets": "markets",
-    "Prayer Times": "prayer-times", "Reminders": "reminders", "Tech News": "tech-news", "Weather": "weather",
+    "Prayer Times": "prayer-times", "Reminders": "reminders", "Tech News": "tech-news", "Weather": "weather", "Face Clock": "face-clock",
     "Calendar": "calendar", "Notes": "notes", "Glitch": "glitch", "Lake Cast": "lake-cast", "Blackjack": "blackjack",
     "Blocks": "blocks", "Connect Four": "connect-four", "Snake": "snake", "Tetris": "tetris", "Vault Rush": "vault-rush",
     "Word Guess": "word-guess", "Wrist Doom": "wrist-doom", "Sketch": "sketch", "Telegram": "telegram", "WhatsApp": "whatsapp",
@@ -96,6 +98,7 @@ func parseCategory(_ line: String) -> AppCategory? {
     case "communicationassistants", "communication", "assistants": .communicationAssistants
     case "productivityutilities", "productivity", "utilities": .productivityUtilities
     case "games", "game": .games
+    case "watchfaces", "watchface", "faces", "face": .watchFaces
     default: nil
     }
 }

@@ -8,7 +8,8 @@ package tools.fmc.companion.wire
 
 enum class AppCategory(val id: String) {
     HEALTH_FITNESS("health-fitness"), MEDIA_AUDIO("media-audio"), NAVIGATION_TRANSIT("navigation-transit"),
-    COMMUNICATION_ASSISTANTS("communication-assistants"), PRODUCTIVITY_UTILITIES("productivity-utilities"), GAMES("games")
+    COMMUNICATION_ASSISTANTS("communication-assistants"), PRODUCTIVITY_UTILITIES("productivity-utilities"), GAMES("games"),
+    WATCH_FACES("watch-faces")
 }
 
 enum class AppCompanion(val id: String) { STANDALONE("standalone"), FMC_COMPANION("fmc-companion"), COMPANION_NEEDED("companion-needed") }
@@ -49,6 +50,7 @@ private val table: Map<String, Pair<AppCategory, AppCompanion>> = run {
         "lake-cast" to ("games" to s), "orbit" to ("games" to s), "sky-hop" to ("games" to s), "snake" to ("games" to s),
         "spin-decide" to ("games" to s), "tetris" to ("games" to s), "tic-tac-toe" to ("games" to s),
         "twenty48" to ("games" to s), "vault-rush" to ("games" to s), "word-guess" to ("games" to s), "wrist-doom" to ("games" to s),
+        "face-clock" to ("watch-faces" to s),
     ).mapValues { (_, v) -> c.getValue(v.first) to v.second }
 }
 
@@ -59,7 +61,7 @@ private val byName = mapOf(
     "Gemini AI" to "gemini-watch", "V-maps" to "v-maps", "Vela Nav" to "vela-nav", "Music Controller" to "music-controller",
     "Watch Music" to "watch-music", "Watch Remote" to "watch-remote", "Watch Replies" to "watch-replies", "Metrolist" to "metrolist",
     "Sky Hop" to "sky-hop", "Orbit" to "orbit", "Vibration Lab" to "vibration-lab", "Storage" to "storage", "Markets" to "markets",
-    "Prayer Times" to "prayer-times", "Reminders" to "reminders", "Tech News" to "tech-news", "Weather" to "weather",
+    "Prayer Times" to "prayer-times", "Reminders" to "reminders", "Tech News" to "tech-news", "Weather" to "weather", "Face Clock" to "face-clock",
     "Calendar" to "calendar", "Notes" to "notes", "Glitch" to "glitch", "Lake Cast" to "lake-cast", "Blackjack" to "blackjack",
     "Blocks" to "blocks", "Connect Four" to "connect-four", "Snake" to "snake", "Tetris" to "tetris", "Vault Rush" to "vault-rush",
     "Word Guess" to "word-guess", "Wrist Doom" to "wrist-doom", "Sketch" to "sketch", "Telegram" to "telegram", "WhatsApp" to "whatsapp",
@@ -79,6 +81,7 @@ internal fun parseCategory(line: String) = when (key(line.replace(rx("^category\
     "communicationassistants", "communication", "assistants" -> AppCategory.COMMUNICATION_ASSISTANTS
     "productivityutilities", "productivity", "utilities" -> AppCategory.PRODUCTIVITY_UTILITIES
     "games", "game" -> AppCategory.GAMES
+    "watchfaces", "watchface", "faces", "face" -> AppCategory.WATCH_FACES
     else -> null
 }
 

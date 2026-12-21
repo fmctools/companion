@@ -1419,6 +1419,7 @@ extension AppCategory {
         case .communicationAssistants: String(localized: "Communication & Assistants")
         case .productivityUtilities: String(localized: "Productivity & Utilities")
         case .games: String(localized: "Games")
+        case .watchFaces: String(localized: "Watch Faces")
         }
     }
 }

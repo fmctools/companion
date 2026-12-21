@@ -289,6 +289,7 @@ val AppCategory.icon: ImageVector get() = when (this) {
     AppCategory.COMMUNICATION_ASSISTANTS -> Icons.Default.Email
     AppCategory.PRODUCTIVITY_UTILITIES -> Icons.Default.Build
     AppCategory.GAMES -> Icons.Default.Star
+    AppCategory.WATCH_FACES -> Icons.Default.DateRange
 }
 
 val AppCategory.color: Color get() = when (this) {
@@ -298,4 +299,5 @@ val AppCategory.color: Color get() = when (this) {
     AppCategory.COMMUNICATION_ASSISTANTS -> Color(0xFF34C759)
     AppCategory.PRODUCTIVITY_UTILITIES -> Color(0xFFFF9500)
     AppCategory.GAMES -> Color(0xFF5856D6)
+    AppCategory.WATCH_FACES -> Color(0xFF30B0C7)
 }

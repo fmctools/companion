@@ -423,6 +423,7 @@
     <string name="cat_communication_assistants">Comunicación y asistentes</string>
     <string name="cat_productivity_utilities">Productividad y utilidades</string>
     <string name="cat_games">Juegos</string>
+    <string name="cat_watch_faces">Esferas</string>
     <string name="apps_of_count">%1$d de %2$d apps</string>
     <string name="no_apps_match">Ninguna app coincide con estos filtros.</string>
     <string name="clear_filters">Quitar filtros</string>
