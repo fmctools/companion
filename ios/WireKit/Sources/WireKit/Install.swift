@@ -136,21 +136,28 @@ public func install(_ s: Requester, package: Data, progress: @Sendable (Double) 
             ?? (0..<slots).first(where: { used[$0] == nil }) else { throw InstallError.noFreeSlot(slots: slots) }
         slot = free
     }
+    try await upload(s, slot: slot, file: file, model: info.model, progress: progress)
+    return slot
+}
+
+/// BEGIN, DATA… and END of `file` into `slot` (install.upload). Stops between requests when the task is cancelled:
+/// the stub keeps the half-written file aside and drops it at the next BEGIN.
+func upload(_ s: Requester, slot: Int, file: Data, model: UInt8, progress: (Double) -> Void) async throws {
     var begin = Data([UInt8(slot)])
     begin.le(UInt32(file.count))
     begin.le(crc32(file))
     _ = try check(try await s.call(Cmd.begin, begin))
     for off in stride(from: 0, to: file.count, by: dataMax) {
+        try Task.checkCancellation()
         var d = Data()
         d.le(UInt32(off))
         let end = min(off + dataMax, file.count)
         d += file[file.startIndex + off..<file.startIndex + end]
-        let r = try check(try await s.call(info.model == modelWp3 ? Cmd.dataWp3 : Cmd.data, d))
+        let r = try check(try await s.call(model == modelWp3 ? Cmd.dataWp3 : Cmd.data, d))
         guard r.count == 4, r.le(UInt32.self, at: 0) == UInt32(end) else { throw InstallError.refused(0xFE) }
         progress(Double(end) / Double(file.count))
     }
     _ = try check(try await s.call(Cmd.end, Data([0])))
-    return slot
 }
 
 /// Removes the app in `slot` with its data (stub DELETE). `busy` while that app runs on the watch.
