@@ -321,6 +321,7 @@ struct AppsTab: View {
                     if value == "firmware" { FirmwareView() }
                     else if value.hasPrefix("list:") { StoreListView(kind: String(value.dropFirst(5))) }
                     else if value.hasPrefix("store:") { AppView(name: String(value.dropFirst(6)), store: true) }
+                    else if value.hasPrefix("emoji:") { EmojiPackView(slug: String(value.dropFirst(6))) }
                     else if value.hasPrefix("headers:") {
                         let p = value.dropFirst(8).split(separator: "|", maxSplits: 1).map(String.init)
                         HeadersView(package: p[0], host: p.count > 1 ? p[1] : "")
@@ -641,8 +642,10 @@ struct AppsView: View {
         .task { if watch.phase == .idle { await watch.check() } }
         .refreshable {
             async let store: () = StoreApps.shared.load(force: true)
+            async let emoji: () = EmojiPacks.shared.load(force: true)
             await watch.check()
             await store
+            await emoji
         }
     }
 
