@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
@@ -412,6 +413,7 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
     // the release the checklist before an install is for
     var preflight by remember { mutableStateOf<FirmwareModel.Release?>(null) }
     var notes by remember { mutableStateOf<List<FirmwareModel.Note>?>(null) }
+    var othersOpen by remember { mutableStateOf(false) }
     notes?.let { NotesDialog(it) { notes = null } }
     // the model's scope: leaving the page doesn't cut the update short
     fun install(fw: FirmwareModel.Release) = model.viewModelScope.launch { fm.installFirmware(context, model, fw) }
@@ -491,24 +493,6 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
                         fm.loaderError?.let { Problem(it) }
                     }
                 }
-                // the firmware to switch to, one row a line: Cinder and the like, FMC from them, and stock
-                val others = fm.otherFirmwares.filter { !(state == null && it.line == fm.line && it.kind != "stock") }
-                if (others.isNotEmpty()) item {
-                    Section(stringResource(R.string.fw_other), footer = stringResource(R.string.fw_other_footer)) {
-                        others.forEachIndexed { i, o ->
-                            if (i > 0) HorizontalDivider()
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f).clickable(enabled = o.changelog.isNotEmpty()) { notes = fm.firmwareNotes(o, state) }) {
-                                    Text(o.name, fontWeight = FontWeight.Medium)
-                                    Text(label(o), style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary)
-                                }
-                                OutlinedButton({ preflight = o }, enabled = connected && fm.loaderProgress == null) {
-                                    Text(stringResource(R.string.install), fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                    }
-                }
             }
             item {
                 Section(stringResource(R.string.on_the_watch)) {
@@ -533,6 +517,28 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
                         Row(Modifier.fillMaxWidth().clickable { notes = installed }) {
                             Text(stringResource(R.string.whats_new), Modifier.weight(1f))
                             Text("›", color = Fmc.secondary)
+                        }
+                    }
+                }
+            }
+            // the firmware to switch to, one row a line: Cinder and the like, FMC from them, and stock; folded until opened
+            val others = fm.otherFirmwares.filter { !(state == null && it.line == fm.line && it.kind != "stock") }
+            if (update == null && others.isNotEmpty()) item {
+                Section(footer = if (othersOpen) stringResource(R.string.fw_other_footer) else null) {
+                    Row(Modifier.fillMaxWidth().clickable { othersOpen = !othersOpen }, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.fw_other), Modifier.weight(1f))
+                        Icon(if (othersOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null, tint = Fmc.secondary)
+                    }
+                    if (othersOpen) others.forEachIndexed { i, o ->
+                        HorizontalDivider()
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).clickable(enabled = o.changelog.isNotEmpty()) { notes = fm.firmwareNotes(o, state) }) {
+                                Text(o.name, fontWeight = FontWeight.Medium)
+                                Text(label(o), style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary)
+                            }
+                            OutlinedButton({ preflight = o }, enabled = connected && fm.loaderProgress == null) {
+                                Text(stringResource(R.string.install), fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

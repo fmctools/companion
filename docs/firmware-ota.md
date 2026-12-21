@@ -44,7 +44,8 @@ percent and the time left), restarting (the model reads the watch every 20 s for
 failed at one of those steps. The model runs the wait itself, so the update goes on off the page; the Watch tab's
 Firmware row shows where it is. Install opens a checklist (close Nothing X, charge, phone next to the watch) in place
 of an alert, with the line-switch warnings above it; a failed connect opens it again on Try Again. The installed
-line's update is a card of its own; the other lines are rows under Other Firmware, each with Install. The back button
+line's update is a card of its own; the other lines are rows under Other Firmware, folded until its header is tapped
+(below the watch's own section), each with Install. The back button
 and the tab bar are gone while the phone does the work.
 
 iOS DEBUG builds open the page in any state without a watch: `-firmware <state>`, one of

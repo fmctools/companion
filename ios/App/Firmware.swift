@@ -414,6 +414,8 @@ struct FirmwareView: View {
     @Environment(WatchModel.self) private var watch
     @Environment(Account.self) private var account
     private var model = FirmwareModel.shared
+    /// the other firmwares' rows, folded away until asked for
+    @State private var othersOpen = false
     /// the release the checklist before an install is for
     @State private var preflight: FirmwareModel.Release? = FirmwareModel.demo == "confirm" ? FirmwareModel.shared.firmware
         : FirmwareModel.demo == "switch" ? FirmwareModel.shared.otherFirmwares.first { $0.kind == "custom" } : nil
@@ -442,9 +444,9 @@ struct FirmwareView: View {
                 if let loader = model.check?.loader, model.loaderUpdate(state) || model.loaderProgress != nil || model.loaderError != nil {
                     loaderCard(loader, state)
                 }
-                otherFirmwares(state)
             }
             onWatch(state)
+            if model.update == nil { otherFirmwares(state) }
             checkSection
         }
         .navigationTitle("Firmware")
@@ -596,27 +598,36 @@ struct FirmwareView: View {
         let others = model.otherFirmwares.filter { !(state == nil && $0.line == model.line && $0.kind != "stock") }
         if !others.isEmpty {
             Section {
-                ForEach(others) { fw in
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(fw.name).font(.body.weight(.medium))
-                            Text(fw.label).font(.subheadline).foregroundStyle(.secondary)
+                Button { withAnimation { othersOpen.toggle() } } label: {
+                    HStack {
+                        Text("Other Firmware")
+                        Spacer()
+                        Image(systemName: othersOpen ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if othersOpen {
+                    ForEach(others) { fw in
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(fw.name).font(.body.weight(.medium))
+                                Text(fw.label).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                            // its release notes, when it has any
+                            .onTapGesture { if !fw.changelog.isEmpty { notes = NotesSheet(notes: model.firmwareNotes(fw, state)) } }
+                            Button("Install") { preflight = fw }
+                                .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                                .fontWeight(.semibold)
+                                .fixedSize()
+                                .disabled(!connected || model.loaderProgress != nil)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                        // its release notes, when it has any
-                        .onTapGesture { if !fw.changelog.isEmpty { notes = NotesSheet(notes: model.firmwareNotes(fw, state)) } }
-                        Button("Install") { preflight = fw }
-                            .buttonStyle(.bordered).buttonBorderShape(.capsule)
-                            .fontWeight(.semibold)
-                            .fixedSize()
-                            .disabled(!connected || model.loaderProgress != nil)
                     }
                 }
-            } header: {
-                Text("Other Firmware")
             } footer: {
-                Text("Installs over the same update. Updates then come for the firmware you installed last.")
+                if othersOpen { Text("Installs over the same update. Updates then come for the firmware you installed last.") }
             }
         }
     }
