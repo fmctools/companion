@@ -777,14 +777,14 @@ suspend fun figosInstall(context: Context, model: AppModel, pkg: ByteArray, id: 
         tools.fmc.companion.wire.figosInstalled(it, id)
     }
 
-suspend fun kRun(context: Context, model: AppModel, body: suspend (KSession) -> Unit) {
+suspend fun kRun(context: Context, model: AppModel, timeoutMs: Long = 240_000, body: suspend (KSession) -> Unit) {
     val services = model.services
     if (services) RpcService.stop(context)
     val link = BleLink(context)
     WatchLink.using.incrementAndGet()
     try {
         // the stub takes a package of up to 256 KB: some 2050 requests, over two minutes at 60 ms each
-        withTimeout(240_000) {
+        withTimeout(timeoutMs) {
             link.connect()
             // ponytail: K read fresh each time (a few seconds) rather than trying the cached one first
             kLock.withLock {

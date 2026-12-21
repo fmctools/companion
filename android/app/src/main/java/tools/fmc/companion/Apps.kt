@@ -605,6 +605,8 @@ fun rememberAskOs(): (String) -> Unit {
 
 @Composable
 fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -> Unit) {
+    // "emoji:<slug>": an emoji pack's page; it opens the Firmware page as "firmware"
+    if (value.startsWith("emoji:")) return EmojiPackScreen(model, value.removePrefix("emoji:"), { open("firmware") }, back)
     // "headers:<name>|<host>": the headers the app's requests to that host carry
     if (value.startsWith("headers:")) {
         val (pkg, host) = value.removePrefix("headers:").split("|", limit = 2)
