@@ -98,6 +98,7 @@ import tools.fmc.companion.wire.AppCompanion
 import tools.fmc.companion.wire.resolveCatalog
 import tools.fmc.companion.wire.packageDevices
 import tools.fmc.companion.wire.parseHeader
+import tools.fmc.companion.wire.settingsPageUrl
 import tools.fmc.companion.wire.FIGOS_SLOT
 import tools.fmc.companion.wire.FigosError
 import tools.fmc.companion.wire.KIND_WASM
@@ -189,6 +190,19 @@ object StoreApps {
 
     fun listing(pkg: String) = byKey[pkg.lowercase()]
     fun latest(pkg: String) = listing(pkg)?.let { headers[it.slug] }
+
+    /** Package → its settings page's HTML, for the ones that have one. */
+    val settingsPages = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
+    /** Reads the app's settings page again; offline keeps the one from before. */
+    suspend fun loadSettingsPage(pkg: String) {
+        val l = listing(pkg)?.takeIf { !it.figos } ?: return
+        try {
+            settingsPages[pkg] = http("GET", settingsPageUrl(l.slug))
+        } catch (e: ServerError) {
+            if (e.status == 404) settingsPages.remove(pkg)
+        } catch (_: java.io.IOException) {}
+    }
 
     suspend fun load() {
         if (loaded) return
@@ -614,6 +628,10 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
         val (pkg, host) = value.removePrefix("headers:").split("|", limit = 2)
         return HeadersScreen(pkg, host, back)
     }
+    // "settings:<name>": the app's own settings page
+    if (value.startsWith("settings:")) return value.removePrefix("settings:").let {
+        SettingsPageScreen(it, StoreApps.settingsPages[it].orEmpty(), back)
+    }
     // "list:<kind>": See all or a category of the Store (Store.kt)
     if (value.startsWith("list:")) return StoreListScreen(model, value.removePrefix("list:"), open, back)
     // "store:<name>" from All: the store page; a bare name: the app's settings (permissions, Update, Delete)
@@ -621,7 +639,10 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
     val name = value.removePrefix("store:")
     val context = LocalContext.current
     val grants = liveGrants()
-    LaunchedEffect(Unit) { StoreApps.load() }
+    LaunchedEffect(Unit) {
+        StoreApps.load()
+        if (!store) StoreApps.loadSettingsPage(name)
+    }
     var resetting by remember { mutableStateOf(false) }
     val askOs = rememberAskOs()
     fun openSettings() = context.startActivity(
@@ -726,6 +747,9 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
             }
             if (listing != null) item {
                 Section { Text(stringResource(R.string.view_in_store), Modifier.fillMaxWidth().clickable { open("store:$name") }) }
+            }
+            if (name in StoreApps.settingsPages) item {
+                Section { Text(stringResource(R.string.settings), Modifier.fillMaxWidth().clickable { open("settings:$name") }) }
             }
             item {
                 // background jobs: the app's own refreshes, each with a switch

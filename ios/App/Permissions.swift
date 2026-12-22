@@ -96,6 +96,16 @@ import WireKit
         Keychain.set("h|\(package)|\(host)", list.isEmpty ? nil : json.flatMap { String(data: $0, encoding: .utf8) })
     }
 
+    /// One header from the app's settings page; an empty value removes it. The host then shows on the app's page as
+    /// waiting for an answer: the user can allow it before the watch asks, and Reset finds its headers.
+    func setHeader(_ package: String, _ host: String, _ h: HTTPHeader) {
+        let others = headers(package, host).filter { $0.name.caseInsensitiveCompare(h.name) != .orderedSame }
+        setHeaders(package, host, h.value.isEmpty ? others : others + [h])
+        guard !h.value.isEmpty, !caps(package).contains("http:\(host)") else { return }
+        store.asked[package, default: [:]]["http:\(host)"] = .now
+        save()
+    }
+
     func showText(_ package: String) -> Bool { store.showText.contains(package) }
 
     func setShowText(_ package: String, _ on: Bool) {

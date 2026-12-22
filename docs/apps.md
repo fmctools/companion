@@ -142,6 +142,45 @@ as a `columns` record pushed to stub 10 or later. The record, the icon order and
 What one platform can't do answers `UNAVAILABLE` there and stays out of `caps`: notifications, media on iOS,
 reminders on Android. Details per method in [miniapp-rpc.md](miniapp-rpc.md).
 
+## Settings pages
+
+An app can bring its own settings screen: `apps/<slug>/settings.html` in fmctools/apps, one HTML file with its CSS and
+JS inside. With one there, the app's page in the companion has a Settings row that opens it in a web view, instead of
+the plain fields iOS lists. It runs only while it's on the screen. Code: `SettingsPage.swift` in WireKit and
+`ios/App`, `wire/SettingsPage.kt` and `SettingsPage.kt` on Android.
+
+What a page has, on both platforms, each call a Promise:
+
+| Call | What it does |
+|---|---|
+| `fmc.get(key)` | The app's stored value as text, or null. The same store as the watch's `storage.get` |
+| `fmc.set(key, value)` | Saves it; `""` deletes the key. 1–512 bytes of UTF-8, no control characters but `\n` (a list, one item a line) |
+| `fmc.setHeader(host, name, value)` | A header for the app's requests to that host, a token say; `""` removes it. Kept in the Keychain / SecureStore, never sent to the watch |
+| `fmc.headers(host)` | The names of the headers set for the host. No call reads a value back |
+
+A refusal is an Error whose message is `invalid`, `token` (a token given to `set`, it belongs in `setHeader`) or
+`full`. Setting a header puts the host on the app's page as waiting for an answer, so the user can allow it before the
+watch asks, and Reset permissions finds the header.
+
+```html
+<input id="url" placeholder="https://ha.example.net"> <input id="token" type="password">
+<button id="save">Save</button>
+<script>
+  fmc.get("ha.url").then(v => url.value = v ?? "")
+  save.onclick = async () => {
+    await fmc.set("ha.url", url.value)
+    if (token.value) await fmc.setHeader(new URL(url.value).hostname, "Authorization", "Bearer " + token.value)
+  }
+</script>
+```
+
+- The page gets no network (a content security policy ahead of its first byte, images from `data:` only), can't
+  navigate or open links, and has no `localStorage`. It reaches its own app's values and nothing else on the phone.
+- It's read from the main branch on GitHub when the app's page opens, so a merge there publishes it and the PR review
+  is the gate. Offline, it's there if it was read since the companion started.
+- Its look is its own; it starts from the system font and `color-scheme: light dark`.
+- figOS apps have none: they call no phone services.
+
 ## One link, several sessions
 
 There's one BLE link, the one Nothing X holds, but more than one client can use it. Android shares the LE link between
@@ -192,6 +231,10 @@ KernelSU never goes through review. We do.
 Permissions are the third problem. Each watch app gets its own grant for calendar, location or notifications, and
 native code checks the OS permission before any service runs. A JS bridge would have to expose all of that again and
 keep modules from getting around it. A fixed list of methods is much easier to get right.
+
+A settings page (above) is the one exception, and none of this applies to it in the same way: it's only needed while
+it's on the screen, it adds no service, and its four calls reach only its own app's values. App Review hasn't seen one
+yet.
 
 So the phone side stays a small set of native services. A new capability is a new method in miniapp-rpc.md, not code
 loaded at runtime. Anyone who needs something much bigger can build their own companion on the same wire protocol.

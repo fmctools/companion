@@ -75,6 +75,15 @@ class Grants(context: Context) {
         secure["h|$pkg|$host"] = if (list.isEmpty()) null else JSONArray(list.map { JSONArray(listOf(it.first, it.second)) }).toString()
     }
 
+    /** One header from the app's settings page; an empty value removes it. The host then shows on the app's page as
+     *  waiting for an answer: the user can allow it before the watch asks, and Reset finds its headers. */
+    fun setHeader(pkg: String, host: String, header: Pair<String, String>) {
+        val others = headers(pkg, host).filter { !it.first.equals(header.first, ignoreCase = true) }
+        setHeaders(pkg, host, if (header.second.isEmpty()) others else others + header)
+        if (header.second.isNotEmpty() && "http:$host" !in caps(pkg))
+            prefs.edit().putLong("p|$pkg|http:$host", System.currentTimeMillis()).apply()
+    }
+
     fun showText(pkg: String) = prefs.getBoolean("show|$pkg", false)
     fun setShowText(pkg: String, on: Boolean) = prefs.edit().putBoolean("show|$pkg", on).apply()
 }

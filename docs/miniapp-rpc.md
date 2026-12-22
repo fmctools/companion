@@ -2,7 +2,8 @@
 
 A miniapp on the watch asks the phone for data the watch cannot reach: the phone's calendar, location, weather,
 notifications, a web request. The phone answers from a fixed set of services written natively in both apps. No code
-from the site runs on the phone. The first time an app calls a service, the phone asks the user; the answer is kept
+from the site runs on the phone, except an app's settings page while it's open ([apps.md](apps.md), "Settings
+pages"). The first time an app calls a service, the phone asks the user; the answer is kept
 per app.
 
 Status: draft, being implemented. Byte layouts are fixed by `ios/WireKit/Tests/WireKitTests/rpc-vectors.json`, which
@@ -325,6 +326,7 @@ of `a–z 0–9 - _ .`; key as above; value 1–512 bytes of UTF-8 without contr
 is ignored, and so is a value that looks like a token (`Bearer …` or a JSON Web Token), with a note that a token goes
 in Headers. The same keys can be typed on the app's page: it lists, under Settings, every key the app has read and
 never written. A watch app that needs a value from the user just reads its key; nothing to declare. iOS only so far.
+An app with a settings page of its own ([apps.md](apps.md), "Settings pages") shows that instead, on both platforms.
 
 ### `0x51 notify`
 
