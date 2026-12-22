@@ -147,7 +147,7 @@ reminders on Android. Details per method in [miniapp-rpc.md](miniapp-rpc.md).
 
 ## Settings pages
 
-An app can bring its own settings screen: `apps/<slug>/settings.html` in fmctools/apps, one HTML file with its CSS and
+An app can bring its own settings screen: `apps/<slug>/settings.html` in fmctools/apps (`figos/<slug>/` for figOS), one HTML file with its CSS and
 JS inside. With one there, the app's page in the companion has a Settings row that opens it in a web view, instead of
 the plain fields iOS lists. It runs only while it's on the screen. Code: `SettingsPage.swift` in WireKit and
 `ios/App`, `wire/SettingsPage.kt` and `SettingsPage.kt` on Android.
@@ -209,7 +209,8 @@ changed") to the watch app if it's the one on the screen, half a second after th
 - It's read from the main branch on GitHub when the app's page opens, so a merge there publishes it and the PR review
   is the gate. Offline, it's there if it was read since the companion started.
 - Its look is its own; it starts from the system font and `color-scheme: light dark`.
-- figOS apps have none: they call no phone services.
+- An installed figOS app's page has the same settings, headers and permissions as any other's; its settings page is
+  `figos/<slug>/settings.html`.
 
 ## A watch with figOS
 
@@ -225,8 +226,9 @@ remove`, for installed apps only. The app faces' pictures are the store's; figOS
 simulator (`figos-md`, `-bd`, `-cd`; `drawable-nodpi/figos_*`), and a face without one shows its first letter. A figOS
 from before 2026-12-22 doesn't know `faces`: no list, and the watch at the top says "figOS".
 
-The app leaves out the stock's faces, Widgets, and the services (Android: `RpcService` stops itself and its
-switch is hidden; iOS: `RPCListener` doesn't listen). A link to a catalog face says why it isn't opened. Firmware and
+The app leaves out the stock's faces and Widgets. The services answer figOS's apps too ([miniapp-rpc.md](miniapp-rpc.md),
+"Who is asking"), but background refresh and Weather's card don't run: figOS takes no PUSH. A pending ask shows only on
+the firmware its app is for. A link to a catalog face says why it isn't opened. Firmware and
 Rescue stay: they are the way back.
 
 `runsFigos` (`WatchModel`, `AppModel`) is the last successful read, saved: the app opens on the catalog before it reads

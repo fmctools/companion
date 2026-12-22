@@ -30,9 +30,12 @@ import tools.fmc.companion.wire.Status
 import tools.fmc.companion.wire.WireError
 import kotlinx.coroutines.withTimeoutOrNull
 import tools.fmc.companion.wire.CardSchedule
+import tools.fmc.companion.wire.FigosCaller
 import tools.fmc.companion.wire.InstallError
 import tools.fmc.companion.wire.LOADER_SLOT
 import tools.fmc.companion.wire.PushKind
+import tools.fmc.companion.wire.SHELL_SLOT
+import tools.fmc.companion.wire.figosChanged
 import tools.fmc.companion.wire.WEATHER_PACKAGE
 import tools.fmc.companion.wire.canPushColumns
 import tools.fmc.companion.wire.weatherCardSlot
@@ -110,16 +113,11 @@ class RpcService : Service() {
                 }
                 // the watch is back (a restart, a reconnect): the Watch tab and Firmware page read it again
                 WatchLink.back.tryEmit(Unit)
-                // figOS's apps call no phone services
-                if (kLock.withLock { runsFigos(session) }) {
-                    DevLog.log(this, "figOS: not listening")
-                    stopSelf()
-                    return
-                }
+                val figos = kLock.withLock { runsFigos(session) }
                 live = session
                 Log.i(TAG, "listening")
-                DevLog.log(this, "listening")
-                listen(session, phone)
+                DevLog.log(this, if (figos) "listening (figOS)" else "listening")
+                listen(session, phone, figos)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -136,23 +134,27 @@ class RpcService : Service() {
     /** false when the watch doesn't answer, as on stock firmware. */
     private suspend fun runsFigos(s: KSession) = try { isFigos(s) } catch (_: WireError.Timeout) { false }
 
-    private suspend fun listen(s: KSession, phone: PhoneServices) {
+    private suspend fun listen(s: KSession, phone: PhoneServices, figos: Boolean) {
         // slot → package. ponytail: read once per session (INFO drops an install in progress, so not per request);
         // an app installed into a used slot while this runs keeps the old name until the next reconnect.
         val names = mutableMapOf<Int, String>()
         val push = PushTarget()
         val card = CardSchedule()
+        val caller = FigosCaller() // figOS's apps have no slots
         while (true) {
-            runDueJobs(s, phone, push)
-            refreshWeatherCard(s, phone, push, card)
+            if (!figos) { // figOS takes no PUSH: nothing to refresh
+                runDueJobs(s, phone, push)
+                refreshWeatherCard(s, phone, push, card)
+            }
             val (slot, m) = try {
                 s.recvFrom(60_000)
             } catch (_: WireError.Timeout) {
                 kLock.withLock { s.ping() } // registers again (a rebooted watch forgets us) and throws on a dead link
                 continue
             }
+            val named = caller.packageOf(m)
             if (parseRequest(m) == null) continue
-            val pkg = names[slot] ?: kLock.withLock { packageIn(s, slot) }?.also { names[slot] = it } ?: continue
+            val pkg = if (slot == SHELL_SLOT) named ?: continue else names[slot] ?: kLock.withLock { packageIn(s, slot) }?.also { names[slot] = it } ?: continue
             // empty: a part of http.request before its last
             val replies = answer(pkg, m, phone)?.takeIf { it.isNotEmpty() } ?: continue
             val line = DevLog.request(pkg, m, replies)
@@ -263,10 +265,8 @@ class RpcService : Service() {
     companion object {
         private const val TAG = "rpc"
 
-        /** Not for a watch last read with figOS (AppModel.runsFigos), whose apps call no phone services. */
         fun start(context: Context) {
             if (!granted(context, Manifest.permission.BLUETOOTH_CONNECT)) return
-            if (context.getSharedPreferences("app", 0).getBoolean("figos", false)) return
             runCatching { ContextCompat.startForegroundService(context, Intent(context, RpcService::class.java)) }
         }
 
@@ -287,8 +287,9 @@ class RpcService : Service() {
                         if (WatchLink.busy) return@launch
                         val (slot, flags) = s.ping()
                         // bit 0 takes messages, bit 1 paused: `send` would wait for it with the lock held
-                        if (flags and 3 != 1 || packageIn(s, slot) != pkg) return@launch
-                        s.send(RPC_CHANGED)
+                        val figos = slot == SHELL_SLOT
+                        if (flags and 3 != 1 || !figos && packageIn(s, slot) != pkg) return@launch
+                        s.send(if (figos) figosChanged(pkg) else RPC_CHANGED)
                     }
                     DevLog.log(context, "$pkg: told its settings changed")
                 } catch (e: CancellationException) {

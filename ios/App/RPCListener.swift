@@ -39,6 +39,8 @@ actor KLock {
     private var telling: Task<Void, Never>?
     /// slot → package name, from INFO
     private var apps: [Int: String] = [:]
+    /// On figOS, whose apps have no slots: the one that asks now.
+    private var caller = FigosCaller()
     /// The stub's release, from the same read: PUSH needs 8, Weather's card 9.
     private var stub: UInt32 = 1
     private var model = modelWp2
@@ -70,7 +72,7 @@ actor KLock {
 
     /// What WatchModel.check read: the apps by slot, and a loader on a watch that had none.
     func update(_ state: LoaderState?) {
-        guard let state, !state.figos else { return }
+        guard let state else { return }
         apps = state.apps.mapValues(\.name)
         (stub, model) = (state.stub.version, state.stub.model)
         if task == nil { start() }
@@ -93,11 +95,6 @@ actor KLock {
                 DevLog.shared.log("stock firmware: not listening")
                 return true
             }
-            // figOS's apps call no phone services, and its console's answers are the app list's, not RPC
-            guard !state.figos else {
-                DevLog.shared.log("figOS: not listening")
-                return true
-            }
             apps = state.apps.mapValues(\.name)
             (stub, model) = (state.stub.version, state.stub.model)
             if self.link === link { self.session = session }
@@ -105,11 +102,14 @@ actor KLock {
             WatchModel.shared.linkCameBack()
             _ = try await KLock.shared.run { try await session.ping() } // registers: the stub sends us EVENTs
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-            DevLog.shared.log("listening")
+            DevLog.shared.log(state.figos ? "listening (figOS)" : "listening")
+            caller = FigosCaller()
             var card = CardSchedule()
             while up, !Task.isCancelled {
-                await runDueJobs(session)
-                await refreshWeatherCard(session, &card)
+                if !state.figos { // figOS takes no PUSH: nothing to refresh
+                    await runDueJobs(session)
+                    await refreshWeatherCard(session, &card)
+                }
                 guard let m = try? await session.recvFrom(timeout: .seconds(5)) else { continue }
                 await handle(m.data, slot: Int(m.slot), session)
             }
@@ -204,8 +204,9 @@ actor KLock {
             do {
                 let (slot, flags) = try await KLock.shared.run { try await session.ping() }
                 // bit 0 takes messages, bit 1 paused: `send` would wait for it with the lock held
-                guard flags & 3 == 1, apps[Int(slot)] == package else { return }
-                try await KLock.shared.run { try await session.send(rpcChanged) }
+                let figos = slot == figosSlot
+                guard flags & 3 == 1, figos || apps[Int(slot)] == package else { return }
+                try await KLock.shared.run { try await session.send(figos ? figosChanged(package) : rpcChanged) }
                 DevLog.shared.log("\(package): told its settings changed")
             } catch {
                 DevLog.shared.log("\(package): settings changed, not told: \(error)")
@@ -215,14 +216,18 @@ actor KLock {
 
     private func handle(_ message: Data, slot: Int, _ session: KSession) async {
         guard message.starts(with: rpcPrefix) else { return }
+        let figos = slot == Int(figosSlot)
+        let named = figos ? caller.package(of: message) : nil
+        if figos, named == nil { return }
         // the ~10 s a BLE wake gives, kept until the reply is out
         let bg = UIApplication.shared.beginBackgroundTask(withName: "rpc")
         defer { UIApplication.shared.endBackgroundTask(bg) }
-        if apps[slot] == nil, let state = try? await KLock.shared.run({ try await readLoader(session) }) {
+        if !figos, apps[slot] == nil, let state = try? await KLock.shared.run({ try await readLoader(session) }) {
             apps = state.apps.mapValues(\.name)
         }
+        let package = named ?? apps[slot], who = package ?? "slot \(slot)"
         // empty: a part of http.request before its last
-        guard let out = await answer(message, package: apps[slot], host: PhoneServices.shared), !out.isEmpty else { return }
+        guard let out = await answer(message, package: package, host: PhoneServices.shared), !out.isEmpty else { return }
         // "R1Q id method …" in, "R1A id status index total" out
         let method = message.count > 4 ? DevLog.methods[message[message.startIndex + 4]] ?? "?" : "?"
         let status = out.first.flatMap { $0.count > 4 ? Int($0[$0.startIndex + 4]) : nil }
@@ -231,9 +236,9 @@ actor KLock {
             try await KLock.shared.run {
                 for m in out { try await session.send(m) }
             }
-            DevLog.shared.log("\(apps[slot] ?? "slot \(slot)") \(method) → \(status), \(out.count) msg")
+            DevLog.shared.log("\(who) \(method) → \(status), \(out.count) msg")
         } catch {
-            DevLog.shared.log("\(apps[slot] ?? "slot \(slot)") \(method) → \(status), send failed: \(error)")
+            DevLog.shared.log("\(who) \(method) → \(status), send failed: \(error)")
         }
     }
 }

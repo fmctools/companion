@@ -49,7 +49,7 @@ struct WatchApp: Identifiable {
 
     @MainActor static func all(_ loader: LoaderState?, _ perms: Permissions) -> [WatchApp] {
         let installed = onWatch(loader)
-        // figOS's apps use no phone services: no permissions to list
+        // the other packages with answers are the App Loader's apps
         if loader?.figos == true { return installed }
         let names = Set(installed.map(\.name))
         return installed + perms.packages.filter { !names.contains($0) }.map { WatchApp(name: $0, header: nil, slot: nil) }
@@ -199,6 +199,16 @@ struct CountBadge: View {
 /// The store's `device` of a figOS app (a kind-3 package).
 let figosDevice = "figos"
 
+extension Permissions {
+    /// The pending asks of the apps this watch runs: figOS's and the App Loader's each wait for their own firmware.
+    func asks(_ watch: WatchModel) -> [Ask] {
+        let on = watch.listedLoader?.figosApps ?? []
+        return pending.filter { a in
+            (StoreApps.shared.listing(a.package)?.device == figosDevice || on.contains { $0.id == a.package }) == watch.runsFigos
+        }
+    }
+}
+
 /// The header's u32 version as the store's MAJOR.MINOR.PATCH (apps/scripts/store build_number), else the number.
 func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 1023).\(v & 1023)" : "\(v)" }
 
@@ -235,8 +245,8 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
 
     /// Reads the app's settings page again (GitHub's 5 min cache aside); offline keeps the one from before.
     func loadSettingsPage(_ package: String) async {
-        guard let l = listing(package), l.device != figosDevice,
-              let (data, r) = try? await URLSession.shared.data(from: settingsPageURL(l.slug)) else { return }
+        guard let l = listing(package),
+              let (data, r) = try? await URLSession.shared.data(from: settingsPageURL(l.slug, figos: l.device == figosDevice)) else { return }
         switch (r as? HTTPURLResponse)?.statusCode {
         case 200: settingsPages[package] = String(data: data, encoding: .utf8)
         case 404: settingsPages[package] = nil
@@ -511,13 +521,15 @@ extension AppUpdates {
 }
 
 extension AppUpdates {
-    /// figOS removes the app with its data; it has no slots and asks nothing of the phone, so nothing here to forget.
+    /// figOS removes the app with its data.
     private func removeFigos(_ id: String, title: String, _ watch: WatchModel) async {
         let failed = String(localized: "Couldn't delete \(title)")
         do {
             try await FirmwareModel.removeFigos(id: id)
             DevLog.shared.log("\(id) removed from figOS")
             Analytics.track("app_removed", ["app": id])
+            Permissions.shared.reset(id)
+            PhoneServices.storage.clear(id)
             await watch.check()
         } catch FigosError.notRemoved(let why) {
             error = Failure(title: failed, message: String(localized: "figOS didn't remove it: \(why)"))
@@ -768,8 +780,7 @@ struct AppsView: View {
     // MARK: What the apps asked for and nobody answered yet
 
     @ViewBuilder private var requests: some View {
-        // figOS's apps ask nothing: what is left is from the App Loader's apps, and waits for them
-        let asks = watch.runsFigos ? [] : perms.pending
+        let asks = perms.asks(watch)
         if !asks.isEmpty {
             Section {
                 ForEach(asks, id: \.self) { ask in
@@ -1037,9 +1048,7 @@ struct AppView: View {
                     Text("\(app.title) asked the phone to fetch these on its own, for its widget or page on the watch. They run while the phone is connected to the watch.")
                 }
             }
-            if app.figos {
-                // figOS's apps call no phone services
-            } else if caps.isEmpty {
+            if caps.isEmpty {
                 Section {
                     Text("\(app.title) hasn't asked for anything on your phone.").foregroundStyle(.secondary)
                 }
@@ -1104,8 +1113,7 @@ struct AppView: View {
                     Button("Delete from the Watch", role: .destructive) { deleting = true }
                         .disabled(AppUpdates.shared.progress[name] != nil)
                 } footer: {
-                    if app.figos { Text("Removes \(app.title) and its data from the watch.") }
-                    else { Text("Removes \(app.title) and its data from the watch, and forgets its permissions.") }
+                    Text("Removes \(app.title) and its data from the watch, and forgets its permissions.")
                 }
             }
     }

@@ -32,6 +32,17 @@ The phone keeps the `slot` of each `EVENT` and maps it to the package name in th
 as `readLoader` reads it; cached, read again for a slot it has not seen or after an install). Grants are keyed by the
 package name.
 
+figOS's apps have no slots: every `EVENT` comes from figOS's own (`0xFC`). figOS says who asks in a message of its own
+right before each request it forwards (`callers` vectors):
+
+```
+"R1" ‖ 'I' ‖ the app's id (1–15 of a-z 0-9 _ -)
+```
+
+It names the next `R1Q` only; an `R1Q` from `0xFC` without one is dropped. figOS forwards nothing but `R1Q` from an app
+(`phone_send`), and only from the app on the screen, so one app can't name another. Any other `R1x` is dropped as before,
+a companion from before figOS's apps could ask among them. On figOS there is no PUSH: `job.set` is kept and never runs.
+
 ponytail: a package that takes another's name gets its grants. Fine while the owner installs every package; a
 signature in the package header when the store installs apps for others.
 
@@ -99,7 +110,8 @@ Reply (phone → watch):
 
 Phone → watch, on its own (`changed` vector): the user changed the app's settings on its settings page
 ([apps.md](apps.md)), a stored value, a header or a sign-in. The app reads what it keeps from `storage.get` again and
-repeats a request that was refused. It comes only to the app that's running and not paused, and may get lost: an app
+repeats a request that was refused. On figOS the phone sends `"R1C" ‖ the app's id` (`changed_figos` vector), and figOS
+hands the plain `R1C` to that app if it was the last to ask. It comes only to the app that's running and not paused, and may get lost: an app
 still reads its settings when it starts and resumes.
 
 ### Multi-part requests

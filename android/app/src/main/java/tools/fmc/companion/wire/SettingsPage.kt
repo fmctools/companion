@@ -6,7 +6,8 @@ package tools.fmc.companion.wire
 
 /** Where the page of a store app is. Reviewed and merged with the app, so only that repo's pages ever run. */
 // ponytail: straight from GitHub; a file field on the store's record if GitHub ever is a problem
-fun settingsPageUrl(slug: String) = "https://raw.githubusercontent.com/fmctools/apps/main/apps/$slug/settings.html"
+fun settingsPageUrl(slug: String, figos: Boolean = false) =
+    "https://raw.githubusercontent.com/fmctools/apps/main/${if (figos) "figos" else "apps"}/$slug/settings.html"
 
 /** The page behind our policy and bridge. They come first: no script of the page runs before them, and a policy the
  *  page adds itself can only narrow this one. */
