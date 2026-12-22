@@ -30,6 +30,11 @@ class RpcTest {
         }
     }
 
+    @Test fun changed() {
+        assertEquals(v.getString("changed"), RPC_CHANGED.hex())
+        assertNull(parseRequest(RPC_CHANGED))
+    }
+
     @Test fun cut() {
         each("utf8_cut") { t -> assertEquals(t.getString("hex"), utf8Cut(t.getString("text"), t.getInt("max")).hex()) }
         assertEquals(64, utf8Cut("a".repeat(64), 64).size, "a text of exactly max stays whole")
@@ -98,7 +103,8 @@ class RpcTest {
             val i = t.getJSONObject("in")
             assertEquals(hexList(t.getJSONArray("records")), httpRecords(i.getInt("code"), hex(i.getString("body"))).map { it.hex() })
         }
-        assertEquals(RpcStatus.TOO_LARGE, runCatching { httpRecords(200, ByteArray(2049)) }.exceptionOrNull().let { (it as RpcError).status })
+        assertEquals(32, httpRecords(200, ByteArray(3751)).size)
+        assertEquals(RpcStatus.TOO_LARGE, runCatching { httpRecords(200, ByteArray(3752)) }.exceptionOrNull().let { (it as RpcError).status })
         assertEquals("example.com", httpHost("https://Example.com/a?b=1".toByteArray()))
         assertNull(httpHost("http://example.com/".toByteArray()))
         assertNull(httpHost(("https://example.com/" + "a".repeat(110)).toByteArray()))

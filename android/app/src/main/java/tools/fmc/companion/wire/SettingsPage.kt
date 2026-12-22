@@ -16,14 +16,20 @@ fun settingsDocument(html: String) = """
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>:root { color-scheme: light dark; font: 17px system-ui }</style>
 <script>{
-  const call = async (...a) => {
-    const r = JSON.parse(fmcNative.call(JSON.stringify(a.map(String))));
-    if (r.error) throw new Error(r.error);
-    return r.value ?? null;
-  };
+  const open = {};
+  let last = 0;
+  window.fmcDone = (id, r) => { open[id]?.(r); delete open[id]; };
+  const call = (...a) => new Promise((ok, no) => {
+    const id = ++last, done = r => r.error ? no(new Error(r.error)) : ok(r.value ?? null);
+    open[id] = done;
+    const r = fmcNative.call(id, JSON.stringify(a.map(String)));
+    if (r) fmcDone(id, JSON.parse(r));
+  });
   window.fmc = Object.freeze({
     get: k => call("get", k), set: (k, v) => call("set", k, v ?? ""),
     headers: h => call("headers", h), setHeader: (h, n, v) => call("setHeader", h, n, v ?? ""),
+    request: (m, u, b) => call("request", m, u, b ?? ""),
+    login: (h, o) => call("login", h, o.authorize, o.token, o.client, o.scope ?? ""), logout: h => call("logout", h),
   });
 }</script>
 """.trim() + "\n" + html
@@ -47,6 +53,12 @@ fun settingValue(text: String): ByteArray? = text.toByteArray().takeIf {
 
 /** A host as `http:<host>` caps have it: lowercase, no scheme, port or path. null for anything else. */
 fun headerHost(text: String): String? = text.lowercase().takeIf { Regex("[a-z0-9.-]{1,253}").matches(it) }
+
+/** `fmc.request`: a method http.request has, an https address, no body on a GET. null: refused. */
+fun settingsCall(method: String, url: String, body: String): HttpCall? {
+    val host = httpHost(url.toByteArray(), max = 4096) ?: return null
+    return HttpCall(method, url, host, body.toByteArray()).takeIf { method in HttpCall.METHODS && (method != "GET" || body.isEmpty()) }
+}
 
 /** A header a page may set: a plain name, and a value of printable ASCII ("" removes the header). null: refused. */
 fun settingsHeader(name: String, value: String): Pair<String, String>? = (name to value).takeIf {

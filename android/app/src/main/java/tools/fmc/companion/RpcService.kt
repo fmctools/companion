@@ -44,6 +44,7 @@ import tools.fmc.companion.wire.installed
 import tools.fmc.companion.wire.push
 import tools.fmc.companion.wire.stubVersion
 import tools.fmc.companion.wire.RpcError
+import tools.fmc.companion.wire.RPC_CHANGED
 import tools.fmc.companion.wire.RpcStatus
 import tools.fmc.companion.wire.answer
 import tools.fmc.companion.wire.runJob
@@ -105,6 +106,7 @@ class RpcService : Service() {
                         KSession.open(link).also { store[account] = it.second }.first
                     }
                 }
+                live = session
                 Log.i(TAG, "listening")
                 DevLog.log(this, "listening")
                 // the watch is back (a restart, a reconnect): the Watch tab and Firmware page read it again
@@ -116,6 +118,7 @@ class RpcService : Service() {
                 Log.w(TAG, "link: ${e.message}")
                 DevLog.log(this, "link: ${e.message}")
             } finally {
+                live = null
                 link.disconnect()
             }
             delay(30_000)
@@ -246,17 +249,46 @@ class RpcService : Service() {
         }
     }
 
-    private suspend fun packageIn(s: KSession, slot: Int): String? {
-        val r = s.call(Cmd.INFO, bytes(slot), 4000)
-        return if (r.isNotEmpty() && r.u8(0) == Status.OK.code) parseHeader(r.copyOfRange(1, r.size))?.name else null
-    }
-
     companion object {
         private const val TAG = "rpc"
 
         fun start(context: Context) {
             if (!granted(context, Manifest.permission.BLUETOOTH_CONNECT)) return
             runCatching { ContextCompat.startForegroundService(context, Intent(context, RpcService::class.java)) }
+        }
+
+        /** The session of the running service. */
+        @Volatile private var live: KSession? = null
+        private val telling = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        private var told: Job? = null
+
+        /** Tells the watch app `pkg`, if it's the one on the screen, that its settings changed on the phone: once for
+         *  the several calls of one Save. Otherwise nothing: an app reads its settings when it starts. */
+        @Synchronized fun changed(context: Context, pkg: String) {
+            told?.cancel()
+            told = telling.launch {
+                delay(500)
+                val s = live ?: return@launch
+                try {
+                    kLock.withLock {
+                        if (WatchLink.busy) return@launch
+                        val (slot, flags) = s.ping()
+                        // bit 0 takes messages, bit 1 paused: `send` would wait for it with the lock held
+                        if (flags and 3 != 1 || packageIn(s, slot) != pkg) return@launch
+                        s.send(RPC_CHANGED)
+                    }
+                    DevLog.log(context, "$pkg: told its settings changed")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) { // the link dropped: the app reads its settings when it starts
+                    DevLog.log(context, "$pkg: settings changed, not told: ${e.message}")
+                }
+            }
+        }
+
+        private suspend fun packageIn(s: KSession, slot: Int): String? {
+            val r = s.call(Cmd.INFO, bytes(slot), 4000)
+            return if (r.isNotEmpty() && r.u8(0) == Status.OK.code) parseHeader(r.copyOfRange(1, r.size))?.name else null
         }
 
         fun stop(context: Context) = context.stopService(Intent(context, RpcService::class.java))

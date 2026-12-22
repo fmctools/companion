@@ -54,9 +54,12 @@ import WireKit
 
     func pendingCount(_ package: String) -> Int { caps(package).filter { isPending(package, $0) }.count }
 
-    /// Forgets every answer, the headers and the cookies: the next calls ask again.
+    /// Forgets every answer, the headers, the sign-ins and the cookies: the next calls ask again.
     func reset(_ package: String) {
-        for cap in caps(package) where cap.hasPrefix("http:") { setHeaders(package, String(cap.dropFirst(5)), []) }
+        for cap in caps(package) where cap.hasPrefix("http:") {
+            setHeaders(package, String(cap.dropFirst(5)), [])
+            Logins.shared.set(package, String(cap.dropFirst(5)), nil)
+        }
         PhoneServices.shared.clearCookies(package)
         Jobs.shared.clear(package)
         store.grants[package] = nil
@@ -92,6 +95,8 @@ import WireKit
     }
 
     func setHeaders(_ package: String, _ host: String, _ list: [HTTPHeader]) {
+        // a token set by hand takes over from a sign-in
+        if list.contains(where: { $0.name.lowercased() == "authorization" }) { Logins.shared.set(package, host, nil) }
         let json = try? JSONEncoder().encode(list)
         Keychain.set("h|\(package)|\(host)", list.isEmpty ? nil : json.flatMap { String(data: $0, encoding: .utf8) })
     }
