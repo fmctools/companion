@@ -208,7 +208,8 @@ private let rv = RPCVectors.shared
     for h in rv.http {
         #expect(try httpRecords(code: h.in.code, body: hex(h.in.body)) == h.records.map(hex))
     }
-    #expect(throws: RPCStatus.tooLarge) { try httpRecords(code: 200, body: Data(count: 2049)) }
+    #expect(try httpRecords(code: 200, body: Data(count: 3751)).count == 32)
+    #expect(throws: RPCStatus.tooLarge) { try httpRecords(code: 200, body: Data(count: 3752)) }
 }
 
 /// Each case to fresh parts: no reply before the last message, then the joined request or BAD_REQUEST.

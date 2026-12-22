@@ -171,9 +171,10 @@ fun weatherHours(hour: Int, hours: List<WeatherHour>, limit: Int): ByteArray? {
     }
 }
 
-const val HTTP_BODY_MAX = 2048
+/** The longest body: an answer has at most 32 records (the apps' companion-rpc), the first is the head. */
+const val HTTP_BODY_MAX = 31 * RECORD_MAX
 
-/** `code ‖ length`, then the body in record-sized chunks; `TOO_LARGE` over 2048 bytes. */
+/** `code ‖ length`, then the body in record-sized chunks; `TOO_LARGE` over [HTTP_BODY_MAX]. */
 fun httpRecords(code: Int, body: ByteArray): List<ByteArray> {
     if (body.size > HTTP_BODY_MAX) throw RpcError(RpcStatus.TOO_LARGE)
     val chunks = (body.indices step RECORD_MAX).map { body.copyOfRange(it, minOf(it + RECORD_MAX, body.size)) }

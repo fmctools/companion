@@ -121,7 +121,7 @@ between don't touch the open request. The joined payload is at most 9 × 121 = 1
 | 2 `DENIED` | the user denied the cap, or its OS permission is off |
 | 3 `UNAVAILABLE` | the phone cannot answer now: no location fix, network down or timeout, iOS notifications |
 | 4 `ASK` | the user has not answered yet; the phone asked. Show "Allow on your phone" |
-| 5 `TOO_LARGE` | `http.get` / `http.request` body over 2048 bytes; `storage.put` over the package's quota |
+| 5 `TOO_LARGE` | `http.get` / `http.request` body over 3751 bytes; `storage.put` over the package's quota |
 
 Text fields are UTF-8, cut by the phone to at most the stated size, at a character boundary (`utf8_cut` vectors:
 64 Cyrillic-only bytes stay 64).
@@ -279,7 +279,7 @@ first: code:u16 ‖ length:u16
 then:  the body in chunks of 121 bytes
 ```
 
-Any HTTP code is `OK` with that code; a body over 2048 bytes is `TOO_LARGE`; no answer in time or no network:
+Any HTTP code is `OK` with that code; a body over 3751 bytes is `TOO_LARGE`; no answer in time or no network:
 `UNAVAILABLE`. The app's own server should answer compactly: the watch has 4 KiB of storage.
 
 ### `0x41 http.request`
@@ -296,7 +296,7 @@ method:u8 ‖ url_len:u8 ‖ url ‖ body
 a body) is `BAD_REQUEST`. Cap: the same `http:<host>` as `http.get`; the ask says the app wants to read and change
 data on that host.
 
-The reply is `http.get`'s: `code:u16 ‖ length:u16`, then the body in 121-byte chunks; a body over 2048 bytes is
+The reply is `http.get`'s: `code:u16 ‖ length:u16`, then the body in 121-byte chunks; a body over 3751 bytes is
 `TOO_LARGE`; no answer in 6 s or no network: `UNAVAILABLE`. Redirects only within the same host; 301–303 turn into a
 GET without the body, as browsers do.
 

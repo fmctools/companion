@@ -195,7 +195,7 @@ import WireKit
     /// With the user's headers for (package, host) and its cookie jar; neither goes to the watch or the log.
     /// ponytail: cookies set on a redirect's own response are not kept.
     func http(_ call: HTTPCall, package: String) async throws -> (code: Int, body: Data) {
-        try await http(call, package: package, limit: 2048)
+        try await http(call, package: package, limit: httpBodyMax)
     }
 
     /// `limit`: the longest body, what the watch takes unless a settings page asks.
