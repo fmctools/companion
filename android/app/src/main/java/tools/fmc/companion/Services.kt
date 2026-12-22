@@ -131,10 +131,17 @@ class PhoneServices(private val context: Context, private val grants: Grants) : 
     }
 
     /** With the user's headers for (pkg, host) and its cookie jar; neither goes to the watch or the log. */
-    private suspend fun http(pkg: String, c: HttpCall): List<ByteArray> {
-        val (code, body) = fetch(c.url, max = HTTP_BODY_MAX, method = c.method, body = c.body,
-            headers = requestHeaders(grants.headers(pkg, c.host), c.body), cookies = Cookies.of(pkg, c.host))
-        return httpRecords(code, body)
+    private suspend fun http(pkg: String, c: HttpCall): List<ByteArray> =
+        fetch(pkg, c, HTTP_BODY_MAX).let { (code, body) -> httpRecords(code, body) }
+
+    /** (status, body); a body longer than `max` is cut one byte after it. */
+    suspend fun fetch(pkg: String, c: HttpCall, max: Int): Pair<Int, ByteArray> {
+        val logins = Logins(context)
+        val bearer = logins.bearer(pkg, c.host)
+        val r = fetch(c.url, max = max, method = c.method, body = c.body, cookies = Cookies.of(pkg, c.host),
+            headers = requestHeaders(grants.headers(pkg, c.host), c.body) + listOfNotNull(bearer?.let { "Authorization" to "Bearer $it" }))
+        if (r.first == 401 && bearer != null) logins.refused(pkg, c.host, bearer)
+        return r
     }
 
     private fun calendar(fromDay: Int, days: Int, limit: Int, show: Boolean): List<ByteArray> {

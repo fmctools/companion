@@ -79,6 +79,9 @@ fun parseRequest(m: ByteArray): Request? {
     return Request(m.u8(3), m.u8(4), m.copyOfRange(5, m.size))
 }
 
+/** Phone → watch, on its own: the app's settings changed on the phone. */
+val RPC_CHANGED = "R1C".toByteArray()
+
 const val RECORD_MAX = 121
 
 /** One message per record; none or an error: one message, total 0. */

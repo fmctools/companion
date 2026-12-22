@@ -195,6 +195,12 @@ import WireKit
     /// With the user's headers for (package, host) and its cookie jar; neither goes to the watch or the log.
     /// ponytail: cookies set on a redirect's own response are not kept.
     func http(_ call: HTTPCall, package: String) async throws -> (code: Int, body: Data) {
+        try await http(call, package: package, limit: 2048)
+    }
+
+    /// `limit`: the longest body, what the watch takes unless a settings page asks.
+    func http(_ call: HTTPCall, package: String, limit: Int) async throws -> (code: Int, body: Data) {
+        let bearer = try await Logins.shared.bearer(package, call.host)
         var req = URLRequest(url: call.url, timeoutInterval: 6)
         req.httpMethod = call.method
         req.setValue("FMC-Companion", forHTTPHeaderField: "User-Agent")
@@ -202,6 +208,7 @@ import WireKit
         for h in requestHeaders(Permissions.shared.headers(package, call.host), body: call.body) {
             req.setValue(h.value, forHTTPHeaderField: h.name)
         }
+        if let bearer { req.setValue("Bearer " + bearer, forHTTPHeaderField: "Authorization") }
         let key = "\(package)|\(call.host)", path = call.url.path.isEmpty ? "/" : call.url.path
         let jar = (cookies[key] ?? []).filter { ($0.expiresDate ?? .distantFuture) > .now && path.hasPrefix($0.path) }
         for (k, v) in HTTPCookie.requestHeaderFields(with: jar) { req.setValue(v, forHTTPHeaderField: k) }
@@ -210,7 +217,7 @@ import WireKit
             var body = Data()
             for try await b in bytes {
                 body.append(b)
-                if body.count > 2048 { throw RPCStatus.tooLarge }
+                if body.count > limit { throw RPCStatus.tooLarge }
             }
             let http = response as? HTTPURLResponse
             let fields = (http?.allHeaderFields ?? [:]).reduce(into: [String: String]()) {
@@ -218,6 +225,7 @@ import WireKit
             }
             return (http?.statusCode ?? 0, body, fields, http?.url ?? req.url!)
         }
+        if r.0 == 401, let bearer { Logins.shared.refused(package, call.host, bearer) }
         let set = HTTPCookie.cookies(withResponseHeaderFields: r.2, for: r.3)
         if !set.isEmpty {
             cookies[key] = (cookies[key] ?? []).filter { c in !set.contains { $0.name == c.name && $0.path == c.path } } + set
@@ -308,7 +316,7 @@ extension PhoneServices: CLLocationManagerDelegate {
 }
 
 /// Redirects only within the URL's host; a redirect elsewhere answers with its 3xx.
-private final class SameHost: NSObject, URLSessionTaskDelegate {
+final class SameHost: NSObject, URLSessionTaskDelegate {
     func urlSession(_ s: URLSession, task: URLSessionTask, willPerformHTTPRedirection r: HTTPURLResponse,
                     newRequest: URLRequest) async -> URLRequest? {
         let from = task.originalRequest?.url

@@ -61,6 +61,18 @@
                 <data android:scheme="https" android:host="fmc.tools" android:pathPrefix="/market/" />
             </intent-filter>
         </activity>
+        <!-- The browser comes back here from a watch app's sign-in (Logins). -->
+        <activity
+            android:name=".AuthActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fmc" android:host="auth" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".RpcService"
             android:exported="false"

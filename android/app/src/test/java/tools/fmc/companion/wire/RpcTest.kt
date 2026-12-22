@@ -30,6 +30,11 @@ class RpcTest {
         }
     }
 
+    @Test fun changed() {
+        assertEquals(v.getString("changed"), RPC_CHANGED.hex())
+        assertNull(parseRequest(RPC_CHANGED))
+    }
+
     @Test fun cut() {
         each("utf8_cut") { t -> assertEquals(t.getString("hex"), utf8Cut(t.getString("text"), t.getInt("max")).hex()) }
         assertEquals(64, utf8Cut("a".repeat(64), 64).size, "a text of exactly max stays whole")

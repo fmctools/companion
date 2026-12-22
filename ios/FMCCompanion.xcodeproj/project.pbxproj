@@ -26,6 +26,7 @@
 		6D7388A2D57938D53D35A746 /* FaceLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E717189BB9272DA6A41F8F /* FaceLinkTests.swift */; };
 		84A9930F50E50DA86B3CBEFD /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 661DDBFDDEE1A3553A8E5010 /* Account.swift */; };
 		876ED2DDDC5F80ABC8F6DD5D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DBEA972FC799568E96B70EE6 /* Assets.xcassets */; };
+		940E4B742A4216E736654A0A /* Login.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99C242508082B19E70CE410B /* Login.swift */; };
 		94690F0210B1CB6B222AFA1A /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFE5E368010B5633223144B /* Store.swift */; };
 		A27A8475C527109BC36727F0 /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C16EC1DD8FAD5CE42DE3D5 /* SettingsPage.swift */; };
 		A5F75E2D6DB5DC0CB27D038D /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = 1649FF7BFD931ABDEE3ECD6D /* MarkdownUI */; };
@@ -70,6 +71,7 @@
 		835AD9304F35D07A99527346 /* WakeProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeProbe.swift; sourceTree = "<group>"; };
 		9011709E9E31B2E83D046922 /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
 		959119DD04DE62417C85273A /* CatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogView.swift; sourceTree = "<group>"; };
+		99C242508082B19E70CE410B /* Login.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Login.swift; sourceTree = "<group>"; };
 		A30DA1CDE26DDC84EF3446F4 /* PhoneServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneServices.swift; sourceTree = "<group>"; };
 		A61DF9313CB0EEB556139708 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B1AFECBF78F1324F6CD84462 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -129,6 +131,7 @@
 				5F26971BA86A79DF5B639ABB /* InfoPlist.xcstrings */,
 				2F4B726EFA119F8A08A0ACE8 /* Keychain.swift */,
 				1D54B42BE6C7586EF4AEFC81 /* Localizable.xcstrings */,
+				99C242508082B19E70CE410B /* Login.swift */,
 				DA49EF6F02E958F9DAF1FB07 /* Permissions.swift */,
 				A30DA1CDE26DDC84EF3446F4 /* PhoneServices.swift */,
 				F90CF751F2B744811AF6461E /* Rescue.swift */,
@@ -295,6 +298,7 @@
 				2B0F21FD8581E221CA8AE3B6 /* FaceInstall.swift in Sources */,
 				288196ACBF85EAEA3507D904 /* Firmware.swift in Sources */,
 				1371CC20EE343343ABD1DA2E /* Keychain.swift in Sources */,
+				940E4B742A4216E736654A0A /* Login.swift in Sources */,
 				3B5D6A2DE0ED5040C869738E /* Permissions.swift in Sources */,
 				38ABB8F0262BB680D34A9295 /* PhoneServices.swift in Sources */,
 				1D80FB73F6798157FE257CD1 /* RPCListener.swift in Sources */,

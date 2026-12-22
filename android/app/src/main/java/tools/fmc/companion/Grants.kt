@@ -42,9 +42,12 @@ class Grants(context: Context) {
 
     fun pendingCount(pkg: String) = caps(pkg).count { isPending(pkg, it) }
 
-    /** Forgets every answer, the headers and the cookies: the next calls ask again. */
+    /** Forgets every answer, the headers, the sign-ins and the cookies: the next calls ask again. */
     fun reset(pkg: String) {
-        caps(pkg).filter { it.startsWith("http:") }.forEach { secure["h|$pkg|${it.removePrefix("http:")}"] = null }
+        caps(pkg).filter { it.startsWith("http:") }.map { it.removePrefix("http:") }.forEach {
+            secure["h|$pkg|$it"] = null
+            secure["o|$pkg|$it"] = null // Logins
+        }
         Cookies.clear(pkg)
         jobs.clear(pkg)
         val e = prefs.edit()
@@ -72,6 +75,8 @@ class Grants(context: Context) {
     } ?: emptyList()
 
     fun setHeaders(pkg: String, host: String, list: List<Pair<String, String>>) {
+        // a token set by hand takes over from a sign-in
+        if (list.any { it.first.equals("authorization", ignoreCase = true) }) secure["o|$pkg|$host"] = null
         secure["h|$pkg|$host"] = if (list.isEmpty()) null else JSONArray(list.map { JSONArray(listOf(it.first, it.second)) }).toString()
     }
 

@@ -35,6 +35,8 @@ actor KLock {
     private var task: Task<Void, Never>?
     private var holds = WatchHolds()
     private var link: BLELink?
+    private var session: KSession?
+    private var telling: Task<Void, Never>?
     /// slot → package name, from INFO
     private var apps: [Int: String] = [:]
     /// The stub's release, from the same read: PUSH needs 8, Weather's card 9.
@@ -81,7 +83,7 @@ actor KLock {
         link.onDisconnect = { up = false }
         defer {
             link.disconnect()
-            if self.link === link { self.link = nil }
+            if self.link === link { (self.link, self.session) = (nil, nil) }
         }
         do {
             try await link.connect()
@@ -97,6 +99,7 @@ actor KLock {
             }
             apps = state.apps.mapValues(\.name)
             stub = state.stub.version
+            if self.link === link { self.session = session }
             // the watch is back (a restart, a reconnect): the Watch tab and Firmware page read it again
             WatchModel.shared.linkCameBack()
             _ = try await KLock.shared.run { try await session.ping() } // registers: the stub sends us EVENTs
@@ -188,6 +191,25 @@ actor KLock {
         let phone = PhoneServices.shared
         let granted = phone.grants(weatherPackage)["weather"] == true && phone.osAllowed("weather")
         return weatherCardSlot(stub: stub, apps: apps, granted: granted)
+    }
+
+    /// Tells the watch app `package`, if it's the one on the screen, that its settings changed on the phone: once for
+    /// the several calls of one Save. Otherwise nothing: an app reads its settings when it starts.
+    func changed(_ package: String) {
+        telling?.cancel()
+        telling = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let session else { return }
+            do {
+                let (slot, flags) = try await KLock.shared.run { try await session.ping() }
+                // bit 0 takes messages, bit 1 paused: `send` would wait for it with the lock held
+                guard flags & 3 == 1, apps[Int(slot)] == package else { return }
+                try await KLock.shared.run { try await session.send(rpcChanged) }
+                DevLog.shared.log("\(package): told its settings changed")
+            } catch {
+                DevLog.shared.log("\(package): settings changed, not told: \(error)")
+            }
+        }
     }
 
     private func handle(_ message: Data, slot: Int, _ session: KSession) async {

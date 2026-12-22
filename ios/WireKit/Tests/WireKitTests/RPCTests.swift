@@ -87,6 +87,7 @@ struct RPCVectors: Decodable {
         let payload: String; let job: J?; let bad: Bool?; let note: String?
     }
     let jobs: [Job]
+    let changed: String
     let notifications: [Notif]
     let replies: [Reply]
 
@@ -109,6 +110,10 @@ private let rv = RPCVectors.shared
             #expect(got == .call(id: r.id!, method: r.method!, args: hex(r.args!)), "\(r.hex)")
         }
     }
+}
+
+@Test func rpcChangedMessage() {
+    #expect(rpcChanged == hex(rv.changed) && parseRequest(rpcChanged) == nil)
 }
 
 @Test func rpcUtf8Cut() {

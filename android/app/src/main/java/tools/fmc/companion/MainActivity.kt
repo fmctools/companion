@@ -22,6 +22,12 @@ class MainActivity : ComponentActivity() {
         setContent { FmcTheme { App(model, nav) } }
     }
 
+    /** Back from the browser without an answer: the user closed the sign-in. AuthActivity comes first with one. */
+    override fun onResume() {
+        super.onResume()
+        Logins.back(null)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)

@@ -69,7 +69,7 @@ collection for apps; it would only pre-fill these grants.
 ## Messages
 
 All integers little-endian. Every RPC message opens with `R1`, so a miniapp keeps its own messages (any other prefix)
-on the same channel. Only `R1Q` is a request; any other `R1x` is dropped. An `R1Q` the phone cannot read (no method
+on the same channel. Only `R1Q` is a request, and only `R1C` (below) comes without one; any other `R1x` is dropped. An `R1Q` the phone cannot read (no method
 byte, unknown method, bad args) gets `BAD_REQUEST` if it has an id byte, else it is dropped.
 
 Request (watch → phone):
@@ -90,6 +90,17 @@ Reply (phone → watch):
 - Empty result or any error: one message, `index` 0, `total` 0, no record.
 - The phone handles one request at a time, in order of arrival, and keeps no state per request, except the parts of
   a multi-part request (`http.request`, `storage.put`, `job.set`) not joined yet: one per package, whatever its method.
+
+### Settings changed
+
+```
+"R1" ‖ 'C'
+```
+
+Phone → watch, on its own (`changed` vector): the user changed the app's settings on its settings page
+([apps.md](apps.md)), a stored value, a header or a sign-in. The app reads what it keeps from `storage.get` again and
+repeats a request that was refused. It comes only to the app that's running and not paused, and may get lost: an app
+still reads its settings when it starts and resumes.
 
 ### Multi-part requests
 

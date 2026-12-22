@@ -40,6 +40,8 @@ public enum RPCMethod {
 
 /// Every RPC message opens with "R1"; the app's own messages on the channel do not.
 public let rpcPrefix = Data("R1".utf8)
+/// Phone → watch, on its own: the app's settings changed on the phone.
+public let rpcChanged = Data("R1C".utf8)
 
 public enum RPCRequest: Equatable, Sendable {
     case call(id: UInt8, method: UInt8, args: Data)

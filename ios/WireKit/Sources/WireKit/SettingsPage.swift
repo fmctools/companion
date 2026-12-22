@@ -22,6 +22,8 @@ public func settingsDocument(_ html: String) -> String {
       window.fmc = Object.freeze({
         get: k => call("get", k), set: (k, v) => call("set", k, v ?? ""),
         headers: h => call("headers", h), setHeader: (h, n, v) => call("setHeader", h, n, v ?? ""),
+        request: (m, u, b) => call("request", m, u, b ?? ""),
+        login: (h, o) => call("login", h, o.authorize, o.token, o.client, o.scope ?? ""), logout: h => call("logout", h),
       });
     }</script>
     \(html)
@@ -33,6 +35,12 @@ public func headerHost(_ text: String) -> String? {
     let h = text.lowercased()
     return (1...253).contains(h.utf8.count) && h.utf8.allSatisfy {
         (0x61...0x7A).contains($0) || (0x30...0x39).contains($0) || $0 == 0x2D || $0 == 0x2E } ? h : nil
+}
+
+/// `fmc.request`: a method http.request has, an https address, no body on a GET. nil: refused.
+public func settingsCall(_ method: String, _ url: String, _ body: String) -> HTTPCall? {
+    guard HTTPCall.methods.contains(method), let u = httpsURL(Data(url.utf8)), method != "GET" || body.isEmpty else { return nil }
+    return HTTPCall(method: method, url: u, body: Data(body.utf8))
 }
 
 /// A header a page may set: a plain name, and a value of printable ASCII ("" removes the header). nil: refused.
