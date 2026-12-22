@@ -213,6 +213,20 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
     private(set) var all: [Listing] = []
     private(set) var loaded = false
 
+    /// Package → its settings page's HTML, for the ones that have one.
+    private(set) var settingsPages: [String: String] = [:]
+
+    /// Reads the app's settings page again (GitHub's 5 min cache aside); offline keeps the one from before.
+    func loadSettingsPage(_ package: String) async {
+        guard let l = listing(package), l.device != figosDevice,
+              let (data, r) = try? await URLSession.shared.data(from: settingsPageURL(l.slug)) else { return }
+        switch (r as? HTTPURLResponse)?.statusCode {
+        case 200: settingsPages[package] = String(data: data, encoding: .utf8)
+        case 404: settingsPages[package] = nil
+        default: break
+        }
+    }
+
     func listing(_ package: String) -> Listing? { byKey[package.lowercased()] }
     func latest(_ package: String) -> PackageHeader? { listing(package).flatMap { headers[$0.slug] } }
 
@@ -322,6 +336,12 @@ struct AppsTab: View {
                     else if value.hasPrefix("headers:") {
                         let p = value.dropFirst(8).split(separator: "|", maxSplits: 1).map(String.init)
                         HeadersView(package: p[0], host: p.count > 1 ? p[1] : "")
+                    } else if value.hasPrefix("settings:") {
+                        let name = String(value.dropFirst(9))
+                        SettingsPage(package: name, html: StoreApps.shared.settingsPages[name] ?? "")
+                            .ignoresSafeArea(.container, edges: .bottom)
+                            .navigationTitle("Settings")
+                            .navigationBarTitleDisplayMode(.inline)
                     } else { AppView(name: value) }
                 }
         }
@@ -877,7 +897,10 @@ struct AppView: View {
                 }
             }
         }
-        .task { await StoreApps.shared.load() }
+        .task {
+            await StoreApps.shared.load()
+            if !store { await StoreApps.shared.loadSettingsPage(name) }
+        }
         .confirmationDialog("Reset permissions for \(name)?", isPresented: $resetting, titleVisibility: .visible) {
             Button("Reset", role: .destructive) { perms.reset(name) }
         }
@@ -984,7 +1007,9 @@ struct AppView: View {
                 Section { NavigationLink("View in the Store", value: "store:\(name)") }
             }
             let settings = PhoneServices.storage.settings(name)
-            if !settings.isEmpty {
+            if StoreApps.shared.settingsPages[name] != nil {
+                Section { NavigationLink("Settings", value: "settings:\(name)") }
+            } else if !settings.isEmpty {
                 Section {
                     ForEach(settings, id: \.self) { SettingField(package: name, key: $0) }
                 } header: {

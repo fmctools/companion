@@ -1,7 +1,7 @@
 # Agents
 
 - [docs/apps.md](docs/apps.md): watch apps on the phone. The Apps tab, where the RPC code lives, one BLE link with
-  several sessions, iOS background limits, and why there are no web modules.
+  several sessions, iOS background limits, settings pages (HTML), and why there are no web modules.
 - [docs/miniapp-rpc.md](docs/miniapp-rpc.md): the services watch apps can call and their byte layouts.
 - [docs/firmware-ota.md](docs/firmware-ota.md): the firmware update over the stock OTA, its test vectors, and how it was run
   against the cmf-watch-sdk emulator from the Android emulator.

@@ -137,9 +137,10 @@ public func looksSecret(_ value: String) -> Bool {
 }
 
 /// What a setting field or link may hold: 1–`SettingLink.valueMax` bytes of UTF-8, no control characters, no token.
-public func settingValue(_ text: String) -> Data? {
+/// `lines`: line breaks too, for a list an app's settings page saves one item a line.
+public func settingValue(_ text: String, lines: Bool = false) -> Data? {
     guard (1...SettingLink.valueMax).contains(text.utf8.count),
-          !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }), !looksSecret(text)
+          !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control && !(lines && $0 == "\n") }), !looksSecret(text)
     else { return nil }
     return Data(text.utf8)
 }
