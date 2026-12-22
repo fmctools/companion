@@ -54,9 +54,12 @@ import WireKit
 
     func pendingCount(_ package: String) -> Int { caps(package).filter { isPending(package, $0) }.count }
 
-    /// Forgets every answer, the headers and the cookies: the next calls ask again.
+    /// Forgets every answer, the headers, the sign-ins and the cookies: the next calls ask again.
     func reset(_ package: String) {
-        for cap in caps(package) where cap.hasPrefix("http:") { setHeaders(package, String(cap.dropFirst(5)), []) }
+        for cap in caps(package) where cap.hasPrefix("http:") {
+            setHeaders(package, String(cap.dropFirst(5)), [])
+            Logins.shared.set(package, String(cap.dropFirst(5)), nil)
+        }
         PhoneServices.shared.clearCookies(package)
         Jobs.shared.clear(package)
         store.grants[package] = nil
@@ -92,8 +95,20 @@ import WireKit
     }
 
     func setHeaders(_ package: String, _ host: String, _ list: [HTTPHeader]) {
+        // a token set by hand takes over from a sign-in
+        if list.contains(where: { $0.name.lowercased() == "authorization" }) { Logins.shared.set(package, host, nil) }
         let json = try? JSONEncoder().encode(list)
         Keychain.set("h|\(package)|\(host)", list.isEmpty ? nil : json.flatMap { String(data: $0, encoding: .utf8) })
+    }
+
+    /// One header from the app's settings page; an empty value removes it. The host then shows on the app's page as
+    /// waiting for an answer: the user can allow it before the watch asks, and Reset finds its headers.
+    func setHeader(_ package: String, _ host: String, _ h: HTTPHeader) {
+        let others = headers(package, host).filter { $0.name.caseInsensitiveCompare(h.name) != .orderedSame }
+        setHeaders(package, host, h.value.isEmpty ? others : others + [h])
+        guard !h.value.isEmpty, !caps(package).contains("http:\(host)") else { return }
+        store.asked[package, default: [:]]["http:\(host)"] = .now
+        save()
     }
 
     func showText(_ package: String) -> Bool { store.showText.contains(package) }

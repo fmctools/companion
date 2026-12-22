@@ -19,6 +19,8 @@ public enum StockCmd {
     public static let wfFinishAck2 = k(0x9065), wfInstalled = k(0xA055)
     /// get (`00`) or set (`01 ‖ active ‖ count ‖ 00 ‖ ids`) the dial list (cmf-watch-sdk docs/recon.md, "Stock watch faces")
     public static let wfList = k(0x9055)
+    /// get (`00`) or set the cards left of the face (Cards.swift)
+    public static let cardList = k(0x906D), cardListRep = k(0xA06D)
     /// ble-protocol.ts `time`, `fwGet`
     public static let time = k(0x8004), fwGet = k(0x8006)
     /// The firmware update (ble.ts flashFirmware, cmf-watch-sdk docs/ota.md). a043/a044 end it, meaning undocumented.

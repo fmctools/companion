@@ -72,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -97,6 +98,7 @@ import tools.fmc.companion.wire.AppCompanion
 import tools.fmc.companion.wire.resolveCatalog
 import tools.fmc.companion.wire.packageDevices
 import tools.fmc.companion.wire.parseHeader
+import tools.fmc.companion.wire.settingsPageUrl
 import tools.fmc.companion.wire.FIGOS_SLOT
 import tools.fmc.companion.wire.FigosError
 import tools.fmc.companion.wire.KIND_WASM
@@ -188,6 +190,19 @@ object StoreApps {
 
     fun listing(pkg: String) = byKey[pkg.lowercase()]
     fun latest(pkg: String) = listing(pkg)?.let { headers[it.slug] }
+
+    /** Package → its settings page's HTML, for the ones that have one. */
+    val settingsPages = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
+    /** Reads the app's settings page again; offline keeps the one from before. */
+    suspend fun loadSettingsPage(pkg: String) {
+        val l = listing(pkg)?.takeIf { !it.figos } ?: return
+        try {
+            settingsPages[pkg] = http("GET", settingsPageUrl(l.slug))
+        } catch (e: ServerError) {
+            if (e.status == 404) settingsPages.remove(pkg)
+        } catch (_: java.io.IOException) {}
+    }
 
     suspend fun load() {
         if (loaded) return
@@ -363,7 +378,8 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
             .all { androidx.core.content.ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
         if (bt && model.phase == Phase.Idle) model.check()
     }
-    var showAll by remember { mutableStateOf(AppsDemo.store) }
+    // saveable: an app page replaces this screen in the nav, and Back must come to the same Store/Installed tab
+    var showAll by rememberSaveable { mutableStateOf(AppsDemo.store) }
     var editing by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<WatchApp?>(null) }
@@ -605,12 +621,14 @@ fun rememberAskOs(): (String) -> Unit {
 
 @Composable
 fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -> Unit) {
-    // "emoji:<slug>": an emoji pack's page; it opens the Firmware page as "firmware"
-    if (value.startsWith("emoji:")) return EmojiPackScreen(model, value.removePrefix("emoji:"), { open("firmware") }, back)
     // "headers:<name>|<host>": the headers the app's requests to that host carry
     if (value.startsWith("headers:")) {
         val (pkg, host) = value.removePrefix("headers:").split("|", limit = 2)
         return HeadersScreen(pkg, host, back)
+    }
+    // "settings:<name>": the app's own settings page
+    if (value.startsWith("settings:")) return value.removePrefix("settings:").let {
+        SettingsPageScreen(it, StoreApps.settingsPages[it].orEmpty(), back)
     }
     // "list:<kind>": See all or a category of the Store (Store.kt)
     if (value.startsWith("list:")) return StoreListScreen(model, value.removePrefix("list:"), open, back)
@@ -619,7 +637,10 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
     val name = value.removePrefix("store:")
     val context = LocalContext.current
     val grants = liveGrants()
-    LaunchedEffect(Unit) { StoreApps.load() }
+    LaunchedEffect(Unit) {
+        StoreApps.load()
+        if (!store) StoreApps.loadSettingsPage(name)
+    }
     var resetting by remember { mutableStateOf(false) }
     val askOs = rememberAskOs()
     fun openSettings() = context.startActivity(
@@ -724,6 +745,9 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
             }
             if (listing != null) item {
                 Section { Text(stringResource(R.string.view_in_store), Modifier.fillMaxWidth().clickable { open("store:$name") }) }
+            }
+            if (name in StoreApps.settingsPages) item {
+                Section { Text(stringResource(R.string.settings), Modifier.fillMaxWidth().clickable { open("settings:$name") }) }
             }
             item {
                 // background jobs: the app's own refreshes, each with a switch

@@ -22,6 +22,12 @@ class MainActivity : ComponentActivity() {
         setContent { FmcTheme { App(model, nav) } }
     }
 
+    /** Back from the browser without an answer: the user closed the sign-in. AuthActivity comes first with one. */
+    override fun onResume() {
+        super.onResume()
+        Logins.back(null)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
@@ -46,9 +52,15 @@ class MainActivity : ComponentActivity() {
             if (intent.hasExtra("tab")) nav.tab = intent.getIntExtra("tab", 0)
             if (intent.getBooleanExtra("signin", false)) nav.signingIn = true
             if (intent.getBooleanExtra("check", false)) model.check()
-            intent.getStringExtra("demo")?.let { state ->
+            intent.getStringExtra("widgets")?.let { device ->
                 nav.root()
-                nav.tab = 2
+                nav.tab = 1
+                nav.widgets = true
+                WidgetsModel.demo(device)
+            }
+            intent.getStringExtra("demo")?.let { state ->
+                if (!intent.hasExtra("widgets")) nav.root()
+                if (!nav.widgets) nav.tab = 2
                 lifecycleScope.launch { AppsDemo.start(this@MainActivity, model, state) }
             }
         }

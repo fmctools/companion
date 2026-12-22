@@ -20,7 +20,12 @@ targets:
   FMCCompanion:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - path: App
+        excludes: [Widgets]
+      # one folder in the bundle, which the Android app takes its assets from too
+      - path: App/Widgets
+        type: folder
     dependencies:
       - package: WireKit
       - package: MarkdownUI

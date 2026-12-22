@@ -164,22 +164,24 @@ class Nav {
     var developer by mutableStateOf(false)
     var firmware by mutableStateOf(false)
     var rescue by mutableStateOf(false)
+    var widgets by mutableStateOf(false)
 
     /** Back to the tab's root. */
-    fun root() { pages.clear(); signingIn = false; apps.clear(); developer = false; firmware = false; rescue = false }
+    fun root() { pages.clear(); signingIn = false; apps.clear(); developer = false; firmware = false; rescue = false; widgets = false }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(model: AppModel, nav: Nav) {
     val saveableStateHolder = rememberSaveableStateHolder()
-    BackHandler(nav.face != null || nav.signingIn || nav.app != null || nav.developer || nav.firmware || nav.rescue) {
+    BackHandler(nav.face != null || nav.signingIn || nav.app != null || nav.developer || nav.firmware || nav.rescue || nav.widgets) {
         when {
             nav.signingIn -> nav.signingIn = false
             nav.app != null -> nav.app = null
             nav.developer -> nav.developer = false
             nav.firmware -> nav.firmware = false
             nav.rescue -> nav.rescue = false
+            nav.widgets -> nav.widgets = false
             else -> nav.face = null
         }
     }
@@ -207,6 +209,7 @@ fun App(model: AppModel, nav: Nav) {
                 nav.developer -> "developer"
                 nav.firmware -> "firmware"
                 nav.rescue -> "rescue"
+                nav.widgets -> "widgets"
                 nav.face?.startsWith("user:") == true -> "author:${nav.face}"
                 nav.face != null -> "face:${nav.face}"
                 nav.tab == 0 -> "catalog"
@@ -216,13 +219,11 @@ fun App(model: AppModel, nav: Nav) {
             saveableStateHolder.SaveableStateProvider(key) {
                 when {
                     nav.signingIn -> SignInScreen(model) { nav.signingIn = false }
-                    nav.app != null -> AppScreen(model, nav.app!!, {
-                        // the Firmware page sits under the app pages: close them, back from it is the Apps tab
-                        if (it == "firmware") { while (nav.app != null) nav.app = null; nav.firmware = true } else nav.app = it
-                    }) { nav.app = null }
+                    nav.app != null -> AppScreen(model, nav.app!!, { nav.app = it }) { nav.app = null }
                     nav.developer -> DeveloperScreen { nav.developer = false }
                     nav.firmware -> FirmwareScreen(model) { nav.firmware = false }
                     nav.rescue -> RescueScreen(model.store) { nav.rescue = false }
+                    nav.widgets -> WidgetsScreen(model) { nav.widgets = false }
                     nav.face?.startsWith("user:") == true -> AuthorScreen(model, nav.face!!.removePrefix("user:"), { nav.face = it }) { nav.face = null }
                     nav.face != null -> FaceScreen(model, nav.face!!, { nav.face = "user:$it" }) { nav.face = null }
                     nav.tab == 0 -> CatalogScreen(model) { nav.face = it }
@@ -800,6 +801,13 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                 // updates are checked right after each connect: the Firmware row shows them
                 LaunchedEffect(model.phase) { if (model.phase is Phase.Checked) FirmwareModel.refresh(model.account.token) }
                 Section {
+                    // figOS replaces the stock launcher and its cards
+                    if (model.phase is Phase.Checked && model.loader?.figos != true) {
+                        NavRow(stringResource(R.string.widgets), onClick = { nav.widgets = true }) {
+                            IconTile(painterResource(R.drawable.ic_apps), Color(0xFFFB8C00))
+                        }
+                        HorizontalDivider()
+                    }
                     if (model.phase is Phase.Checked) {
                         // an update under way goes on off the page: the row says where it is
                         NavRow(stringResource(R.string.firmware), FirmwareModel.status(model.loader), FirmwareModel.updates(model.loader), onClick = { nav.firmware = true }) {

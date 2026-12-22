@@ -144,34 +144,6 @@
         }
       }
     },
-    "%@ is on the watch. It shows after the watch restarts." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ está en el reloj. Se verá cuando el reloj se reinicie."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ घड़ी पर है। घड़ी रीस्टार्ट होने के बाद दिखेगा।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ на часах. Эмодзи появятся после перезагрузки часов."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ на годиннику. Емодзі з’являться після перезавантаження годинника."
-          }
-        }
-      }
-    },
     "%@ is running on the watch. If it is a page next to the watch face, remove the page first: on the watch, long press %@ in Apps → Remove page. Else go back to the watch face. Then try again." : {
       "localizations" : {
         "ru" : {
@@ -753,6 +725,118 @@
         }
       }
     },
+    "Active score" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Баллы активности"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бали активності"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puntuación de actividad"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सक्रियता स्कोर"
+          }
+        }
+      }
+    },
+    "Activity" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Активность"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Активність"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गतिविधि"
+          }
+        }
+      }
+    },
+    "Add a screen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить экран"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати екран"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir una pantalla"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्क्रीन जोड़ें"
+          }
+        }
+      }
+    },
+    "Add a widget" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить виджет"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати віджет"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir un widget"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विजेट जोड़ें"
+          }
+        }
+      }
+    },
     "Add Header" : {
       "localizations" : {
         "ru" : {
@@ -777,6 +861,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "हेडर जोड़ें"
+          }
+        }
+      }
+    },
+    "AI news" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новости ИИ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новини ШІ"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noticias con IA"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI समाचार"
+          }
+        }
+      }
+    },
+    "Alarm" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Будильник"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Будильник"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alarma"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अलार्म"
           }
         }
       }
@@ -973,6 +1113,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "पास में Bluetooth स्कैनर वाला कोई भी घड़ी पर जाने वाला डेटा पढ़ सकता है, लोकेशन भी (लगभग 10 किमी तक गोल की हुई)।"
+          }
+        }
+      }
+    },
+    "App in slot %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение в слоте %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застосунок у слоті %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App en la ranura %lld"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्लॉट %lld का ऐप"
           }
         }
       }
@@ -1176,6 +1344,34 @@
         }
       }
     },
+    "Battery" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Батарея"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Батарея"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batería"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बैटरी"
+          }
+        }
+      }
+    },
     "Before you install" : {
       "localizations" : {
         "es" : {
@@ -1232,6 +1428,34 @@
         }
       }
     },
+    "Blood oxygen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кислород в крови"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кисень у крові"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oxígeno en sangre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रक्त ऑक्सीजन"
+          }
+        }
+      }
+    },
     "Bluetooth is off." : {
       "localizations" : {
         "ru" : {
@@ -1256,6 +1480,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bluetooth बंद है।"
+          }
+        }
+      }
+    },
+    "Breathing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дыхание"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дихання"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respiración"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "श्वास"
+          }
+        }
+      }
+    },
+    "Calculator" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Калькулятор"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Калькулятор"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculadora"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैलकुलेटर"
           }
         }
       }
@@ -1340,6 +1620,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "कैलेंडर"
+          }
+        }
+      }
+    },
+    "Calories" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Калории"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Калорії"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calorías"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैलोरी"
+          }
+        }
+      }
+    },
+    "Camera" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камера"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камера"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैमरा"
           }
         }
       }
@@ -1792,6 +2128,34 @@
         }
       }
     },
+    "Close Nothing X first: the watch talks to one app at a time here. If the watch asks to pair, confirm it there." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала закройте Nothing X: здесь часы работают только с одним приложением. Если часы спросят о сопряжении, подтвердите на них."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спочатку закрийте Nothing X: тут годинник працює лише з одним застосунком. Якщо годинник запитає про сполучення, підтвердьте на ньому."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra antes Nothing X: aquí el reloj habla con una sola app a la vez. Si el reloj pide emparejarse, confírmalo en él."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहले Nothing X बंद करें: यहाँ घड़ी एक बार में एक ही ऐप से बात करती है। अगर घड़ी पेयर करने को कहे, तो उसी पर पुष्टि करें।"
+          }
+        }
+      }
+    },
     "Connect" : {
       "localizations" : {
         "ru" : {
@@ -2012,6 +2376,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "कनेक्ट हो रहा है…"
+          }
+        }
+      }
+    },
+    "Contacts" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Контакты"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Контакти"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contactos"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "संपर्क"
           }
         }
       }
@@ -2380,6 +2772,34 @@
         }
       }
     },
+    "Couldn't reach the widgets on the watch. Close Nothing X and try again. (%@)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть виджеты на часах. Закройте Nothing X и попробуйте ещё раз. (%@)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося відкрити віджети на годиннику. Закрийте Nothing X і спробуйте ще раз. (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo acceder a los widgets del reloj. Cierra Nothing X e inténtalo de nuevo. (%@)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी के विजेट तक नहीं पहुँच सके। Nothing X बंद करके फिर कोशिश करें। (%@)"
+          }
+        }
+      }
+    },
     "Couldn't read the faces on the watch: %@" : {
       "localizations" : {
         "ru" : {
@@ -2404,62 +2824,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घड़ी पर वॉच फ़ेस नहीं पढ़े जा सके: %@"
-          }
-        }
-      }
-    },
-    "Couldn't restart the watch" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo reiniciar el reloj"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घड़ी रीस्टार्ट नहीं हो सकी"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось перезагрузить часы"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не вдалося перезавантажити годинник"
-          }
-        }
-      }
-    },
-    "Couldn't restore the stock emoji" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron restaurar los emoji de serie"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मूल इमोजी वापस नहीं आ सके"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось вернуть стандартные эмодзи"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не вдалося повернути стандартні емодзі"
           }
         }
       }
@@ -2520,30 +2884,58 @@
         }
       }
     },
-    "Deletes the installed pack from the watch: the stock emoji show again after it restarts." : {
+    "Cycle" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Borra el paquete instalado del reloj: los emoji de serie vuelven tras reiniciarse."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इंस्टॉल किया गया पैक घड़ी से हटाता है: रीस्टार्ट के बाद मूल इमोजी फिर दिखेंगे।"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удаляет установленный набор с часов: стандартные эмодзи вернутся после перезагрузки."
+            "value" : "Цикл"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видаляє встановлений набір з годинника: стандартні емодзі повернуться після перезавантаження."
+            "value" : "Цикл"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciclo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मासिक चक्र"
+          }
+        }
+      }
+    },
+    "Daily goals" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цели на день"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цілі на день"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivos diarios"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दैनिक लक्ष्य"
           }
         }
       }
@@ -2740,6 +3132,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घड़ी से हटाएँ"
+          }
+        }
+      }
+    },
+    "Delete the screen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить экран"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити екран"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar la pantalla"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्क्रीन हटाएँ"
           }
         }
       }
@@ -2996,6 +3416,34 @@
         }
       }
     },
+    "Drag a widget to move it, hold it to delete." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите виджет, чтобы переместить, удерживайте, чтобы удалить."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетягніть віджет, щоб перемістити, утримуйте, щоб видалити."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra un widget para moverlo; mantenlo pulsado para eliminarlo."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विजेट को खिसकाने के लिए खींचें, हटाने के लिए दबाए रखें।"
+          }
+        }
+      }
+    },
     "Drag to set the order of the Apps menu on the watch. It goes to the watch inside the App Loader (about 54 KB) when you tap Done." : {
       "localizations" : {
         "ru" : {
@@ -3052,90 +3500,6 @@
         }
       }
     },
-    "Emoji" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emoji"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इमोजी"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Эмодзи"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Емодзі"
-          }
-        }
-      }
-    },
-    "Emoji packs need the patched firmware on the watch. Install it on the Firmware page first." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los paquetes de emoji necesitan el firmware parcheado en el reloj. Instálalo primero en la página Firmware."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इमोजी पैक के लिए घड़ी पर पैच किया गया फ़र्मवेयर चाहिए। पहले इसे फ़र्मवेयर पेज पर इंस्टॉल करें।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Для наборов эмодзи нужна патченая прошивка на часах. Сначала установите её на странице «Прошивка»."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Для наборів емодзі потрібна патчена прошивка на годиннику. Спершу встановіть її на сторінці «Прошивка»."
-          }
-        }
-      }
-    },
-    "Emoji packs work on the CMF Watch Pro 2 only." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los paquetes de emoji solo funcionan en el CMF Watch Pro 2."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इमोजी पैक सिर्फ़ CMF Watch Pro 2 पर काम करते हैं।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Наборы эмодзи работают только на CMF Watch Pro 2."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Набори емодзі працюють лише на CMF Watch Pro 2."
-          }
-        }
-      }
-    },
     "Every %@: %@%@" : {
       "localizations" : {
         "ru" : {
@@ -3160,6 +3524,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "हर %1$@: %2$@%3$@"
+          }
+        }
+      }
+    },
+    "Exercise" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Упражнения"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вправи"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejercicio"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "व्यायाम"
           }
         }
       }
@@ -3440,6 +3832,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "हेडर"
+          }
+        }
+      }
+    },
+    "Heart rate" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пульс"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пульс"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frecuencia cardíaca"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हृदय गति"
           }
         }
       }
@@ -3892,6 +4312,34 @@
         }
       }
     },
+    "Keypad" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набор номера"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набір номера"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teclado"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कीपैड"
+          }
+        }
+      }
+    },
     "Language" : {
       "localizations" : {
         "ru" : {
@@ -3972,34 +4420,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пізніше"
-          }
-        }
-      }
-    },
-    "Licence" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licencia"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लाइसेंस"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Лицензия"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ліцензія"
           }
         }
       }
@@ -4287,6 +4707,90 @@
         }
       }
     },
+    "Move left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переместить влево"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемістити ліворуч"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a la izquierda"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बाएँ ले जाएँ"
+          }
+        }
+      }
+    },
+    "Move right" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переместить вправо"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемістити праворуч"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a la derecha"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दाएँ ले जाएँ"
+          }
+        }
+      }
+    },
+    "Music" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Музыка"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Музика"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Música"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "संगीत"
+          }
+        }
+      }
+    },
     "My watch faces" : {
       "localizations" : {
         "ru" : {
@@ -4535,34 +5039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "इस संस्करण के लिए कोई रिलीज़ नोट्स नहीं हैं।"
-          }
-        }
-      }
-    },
-    "No such emoji pack" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No existe ese paquete de emoji"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐसा कोई इमोजी पैक नहीं है"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Такого набора эмодзи нет"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Такого набору емодзі немає"
           }
         }
       }
@@ -5211,6 +5687,34 @@
         }
       }
     },
+    "Phone connection" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Связь с телефоном"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зв’язок із телефоном"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexión con el teléfono"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ोन कनेक्शन"
+          }
+        }
+      }
+    },
     "Pick the face to replace. Faces are in the order the watch shows them." : {
       "localizations" : {
         "ru" : {
@@ -5323,6 +5827,34 @@
         }
       }
     },
+    "Read the widgets" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитать виджеты"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитати віджети"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer los widgets"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विजेट पढ़ें"
+          }
+        }
+      }
+    },
     "Reading the watch…" : {
       "localizations" : {
         "ru" : {
@@ -5379,6 +5911,34 @@
         }
       }
     },
+    "Recent calls" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавние вызовы"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавні виклики"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamadas recientes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हाल की कॉल"
+          }
+        }
+      }
+    },
     "Reminders" : {
       "localizations" : {
         "ru" : {
@@ -5431,34 +5991,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घड़ी से %@ और उसका डेटा हटाता है, और उसकी अनुमतियाँ भूल जाता है।"
-          }
-        }
-      }
-    },
-    "Replaces the emoji in the watch's notifications. Sending takes a few minutes; keep the watch near the phone. The emoji show after the watch restarts." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sustituye los emoji de las notificaciones del reloj. El envío tarda unos minutos; mantén el reloj cerca del teléfono. Los emoji se ven cuando el reloj se reinicia."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घड़ी की सूचनाओं के इमोजी बदलता है। भेजने में कुछ मिनट लगते हैं; घड़ी को फ़ोन के पास रखें। घड़ी रीस्टार्ट होने के बाद इमोजी दिखेंगे।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Заменяет эмодзи в уведомлениях на часах. Отправка занимает несколько минут; держите часы рядом с телефоном. Эмодзи появятся после перезагрузки часов."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Замінює емодзі в сповіщеннях на годиннику. Надсилання триває кілька хвилин; тримайте годинник біля телефона. Емодзі з’являться після перезавантаження годинника."
           }
         }
       }
@@ -5603,170 +6135,86 @@
         }
       }
     },
-    "Restart Now" : {
+    "Running coach" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reiniciar ahora"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अभी रीस्टार्ट करें"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перезагрузить"
+            "value" : "Тренер по бегу"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перезавантажити"
+            "value" : "Тренер із бігу"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenador de carrera"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनिंग कोच"
           }
         }
       }
     },
-    "Restart the watch?" : {
+    "Save to the watch" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Reiniciar el reloj?"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घड़ी रीस्टार्ट करें?"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перезагрузить часы?"
+            "value" : "Сохранить на часы"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перезавантажити годинник?"
+            "value" : "Зберегти на годинник"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar en el reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी पर सहेजें"
           }
         }
       }
     },
-    "Restore" : {
+    "Screen %lld" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurar"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "वापस लाएँ"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вернуть"
+            "value" : "Экран %lld"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Повернути"
+            "value" : "Екран %lld"
           }
-        }
-      }
-    },
-    "Restore Stock Emoji" : {
-      "localizations" : {
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restaurar emoji de serie"
+            "value" : "Pantalla %lld"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "मूल इमोजी वापस लाएँ"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вернуть стандартные эмодзи"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повернути стандартні емодзі"
-          }
-        }
-      }
-    },
-    "Restore the stock emoji?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Restaurar los emoji de serie?"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मूल इमोजी वापस लाएँ?"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вернуть стандартные эмодзи?"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повернути стандартні емодзі?"
-          }
-        }
-      }
-    },
-    "Restoring the stock emoji…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurando los emoji de serie…"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मूल इमोजी वापस लाए जा रहे हैं…"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Возвращаем стандартные эмодзи…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повертаємо стандартні емодзі…"
+            "value" : "स्क्रीन %lld"
           }
         }
       }
@@ -6331,6 +6779,34 @@
         }
       }
     },
+    "Stand" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подъёмы"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підйоми"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De pie"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खड़े होना"
+          }
+        }
+      }
+    },
     "Start" : {
       "localizations" : {
         "ru" : {
@@ -6355,6 +6831,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "शुरू करें"
+          }
+        }
+      }
+    },
+    "Steps" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шаги"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кроки"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasos"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कदम"
           }
         }
       }
@@ -6443,6 +6947,34 @@
         }
       }
     },
+    "Stopwatch" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Секундомер"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Секундомір"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cronómetro"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्टॉपवॉच"
+          }
+        }
+      }
+    },
     "Swipe it away in the app switcher. The watch talks to one app at a time." : {
       "localizations" : {
         "es" : {
@@ -6495,6 +7027,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "पढ़ने के लिए कनेक्ट करें दबाएँ"
+          }
+        }
+      }
+    },
+    "Tasks" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задачи"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завдання"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tareas"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कार्य"
           }
         }
       }
@@ -6723,34 +7283,6 @@
         }
       }
     },
-    "The installed pack is deleted from the watch; its 52 stock emoji come back after it restarts." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El paquete instalado se borra del reloj; sus 52 emoji de serie vuelven tras reiniciarse."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इंस्टॉल किया गया पैक घड़ी से हट जाएगा; रीस्टार्ट के बाद इसके 52 मूल इमोजी वापस आ जाएँगे।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Установленный набор удалится с часов; 52 стандартных эмодзи вернутся после перезагрузки."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Встановлений набір буде видалено з годинника; 52 стандартні емодзі повернуться після перезавантаження."
-          }
-        }
-      }
-    },
     "The longest part" : {
       "localizations" : {
         "es" : {
@@ -6807,34 +7339,6 @@
         }
       }
     },
-    "The stock emoji come back after the watch restarts." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los emoji de serie vuelven cuando el reloj se reinicie."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घड़ी रीस्टार्ट होने के बाद मूल इमोजी वापस आ जाएँगे।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Стандартные эмодзи вернутся после перезагрузки часов."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Стандартні емодзі повернуться після перезавантаження годинника."
-          }
-        }
-      }
-    },
     "The update didn't finish" : {
       "localizations" : {
         "es" : {
@@ -6887,6 +7391,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घड़ी ने जवाब नहीं दिया।"
+          }
+        }
+      }
+    },
+    "The watch didn't keep all of it. Here is what it has now." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы сохранили не всё. Здесь то, что на них сейчас."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Годинник зберіг не все. Тут те, що на ньому зараз."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj no lo guardó todo. Esto es lo que tiene ahora."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी ने सब कुछ नहीं रखा। अभी उस पर यह है।"
           }
         }
       }
@@ -7143,6 +7675,34 @@
         }
       }
     },
+    "The watch shows %lld screens at most. Delete one to add another." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы показывают не больше %lld экранов. Удалите один, чтобы добавить другой."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Годинник показує не більше %lld екранів. Видаліть один, щоб додати інший."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj muestra %lld pantallas como máximo. Elimina una para añadir otra."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी ज़्यादा से ज़्यादा %lld स्क्रीन दिखाती है। दूसरी जोड़ने के लिए एक हटाएँ।"
+          }
+        }
+      }
+    },
     "The watch talks to one app at a time. Close Nothing X (swipe it away in the app switcher), then install.\n\nAfterwards Nothing X may not see the watch. Then forget the watch in Bluetooth settings and add it again in Nothing X." : {
       "localizations" : {
         "ru" : {
@@ -7223,34 +7783,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "यह फ़ाइल वॉच फ़ेस नहीं है।"
-          }
-        }
-      }
-    },
-    "This pack needs patched firmware with stub %lld or newer; the watch has stub %lld. Install the firmware update on the Firmware page first." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este paquete necesita el firmware parcheado con stub %1$lld o posterior; el reloj tiene stub %2$lld. Instala primero la actualización en la página Firmware."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इस पैक को stub %1$lld या नए वाला पैच किया गया फ़र्मवेयर चाहिए; घड़ी में stub %2$lld है। पहले फ़र्मवेयर पेज पर फ़र्मवेयर अपडेट इंस्टॉल करें।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этому набору нужна патченая прошивка со stub %1$lld или новее; на часах stub %2$lld. Сначала установите обновление прошивки на странице «Прошивка»."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цьому набору потрібна патчена прошивка зі stub %1$lld або новіше; на годиннику stub %2$lld. Спершу встановіть оновлення прошивки на сторінці «Прошивка»."
           }
         }
       }
@@ -7731,6 +8263,34 @@
         }
       }
     },
+    "Settings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Налаштування"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेटिंग"
+          }
+        }
+      }
+    },
     "View in the Store" : {
       "localizations" : {
         "ru" : {
@@ -7755,6 +8315,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "स्टोर में देखें"
+          }
+        }
+      }
+    },
+    "Voice assistant" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голосовой помощник"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голосовий помічник"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asistente de voz"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉइस असिस्टेंट"
           }
         }
       }
@@ -7871,6 +8459,62 @@
         }
       }
     },
+    "Watch apps" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложения часов"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застосунки годинника"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps del reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉच ऐप्स"
+          }
+        }
+      }
+    },
+    "Watch face" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Циферблат"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Циферблат"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esfera"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉच फ़ेस"
+          }
+        }
+      }
+    },
     "Watch faces" : {
       "localizations" : {
         "ru" : {
@@ -7923,34 +8567,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "वॉच फ़ेस · %lld में से %lld"
-          }
-        }
-      }
-    },
-    "Watch Pro 2, stub %lld or newer" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch Pro 2, stub %lld o posterior"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch Pro 2, stub %lld या नया"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch Pro 2, stub %lld или новее"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch Pro 2, stub %lld або новіше"
           }
         }
       }
@@ -8234,6 +8850,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "आपको नोटिफ़िकेशन भेजने की अनुमति"
+          }
+        }
+      }
+    },
+    "Watch page" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экран часов"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Екран годинника"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Página del reloj"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉच पेज"
+          }
+        }
+      }
+    },
+    "Widget %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виджет %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Віджет %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget %lld"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विजेट %lld"
+          }
+        }
+      }
+    },
+    "Workout" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тренировка"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тренування"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वर्कआउट"
           }
         }
       }
@@ -11065,6 +11765,62 @@
         }
       }
     },
+    "Undo" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скасувати"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूर्ववत करें"
+          }
+        }
+      }
+    },
+    "Widgets" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виджеты"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Віджети"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgets"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विजेट"
+          }
+        }
+      }
+    },
     "Works with FMC Companion" : {
       "localizations" : {
         "es" : {
@@ -11347,6 +12103,146 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Sleep" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сон"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сон"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sueño"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नींद"
+          }
+        }
+      }
+    },
+    "Stress" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стресс"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стрес"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estrés"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "तनाव"
+          }
+        }
+      }
+    },
+    "The widgets were changed on the watch meanwhile. Nothing was saved: here they are as they are now." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За это время виджеты изменились на часах. Ничего не сохранено, здесь они такие, как сейчас."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За цей час віджети змінилися на годиннику. Нічого не збережено, тут вони такі, як зараз."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los widgets cambiaron en el reloj mientras tanto. No se guardó nada: aquí están como están ahora."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बीच घड़ी पर विजेट बदल गए। कुछ सहेजा नहीं गया: यहाँ वे अभी की स्थिति में हैं।"
+          }
+        }
+      }
+    },
+    "Timer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Таймер"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Таймер"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporizador"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टाइमर"
+          }
+        }
+      }
+    },
+    "World clock" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мировое время"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Світовий час"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reloj mundial"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विश्व घड़ी"
           }
         }
       }

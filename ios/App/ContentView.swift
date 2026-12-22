@@ -8,7 +8,7 @@ struct FMCCompanionApp: App {
     @State private var watch = WatchModel.shared
     @State private var catalog = Catalog()
     // DEBUG screenshots: `-watch` opens the Watch tab, `-apps` Apps, `-app <name>` that app's page
-    @State private var tab = CommandLine.arguments.contains(where: { $0 == "-watch" || $0 == "-firmware" }) ? 1
+    @State private var tab = CommandLine.arguments.contains(where: { $0 == "-watch" || $0 == "-firmware" || $0 == "-widgets" }) ? 1
         : CommandLine.arguments.contains(where: { $0 == "-apps" || $0 == "-app" }) ? 2 : 0
     /// The catalog's navigation: face ids. A link to a face replaces it.
     @State private var path: [String] = []
@@ -106,11 +106,11 @@ struct ContentView: View {
     /// One path for every page the Watch tab pushes: links by value only, mixed link styles push twice.
     @State private var path: [Route] = Self.launchPath
 
-    enum Route: Hashable { case firmware, rescue, developer, wakeProbe, signIn }
+    enum Route: Hashable { case widgets, firmware, rescue, developer, wakeProbe, signIn }
 
-    // DEBUG screenshots: `-signin` opens Sign in, `-firmware <state>` Firmware
+    // DEBUG screenshots: `-widgets <device>` opens Widgets, `-signin` Sign in, `-firmware <state>` Firmware
     private static var launchPath: [Route] {
-        CommandLine.arguments.contains("-signin") ? [.signIn] : CommandLine.arguments.contains("-firmware") ? [.firmware] : []
+        CommandLine.arguments.contains("-widgets") ? [.widgets] : CommandLine.arguments.contains("-signin") ? [.signIn] : CommandLine.arguments.contains("-firmware") ? [.firmware] : []
     }
 
     var body: some View {
@@ -130,6 +130,15 @@ struct ContentView: View {
                     FacesOnWatchSection()
                 }
                 Section {
+                    // figOS replaces the stock launcher and its cards
+                    if case .checked(let state) = watch.phase, state?.figos != true {
+                        NavigationLink(value: Route.widgets) {
+                            HStack(spacing: 12) {
+                                SettingsIcon(symbol: "square.grid.2x2.fill", color: .orange)
+                                Text("Widgets")
+                            }
+                        }
+                    }
                     if case .checked = watch.phase {
                         NavigationLink(value: Route.firmware) {
                             HStack(spacing: 12) {
@@ -206,6 +215,7 @@ struct ContentView: View {
             .task(id: watch.phase) { if case .checked = watch.phase { await FirmwareModel.shared.refresh(account) } }
             .navigationDestination(for: Route.self) { route in
                 switch route {
+                case .widgets: WidgetsView()
                 case .firmware: FirmwareView()
                 case .rescue: RescueView()
                 case .developer: DeveloperView()
@@ -603,7 +613,7 @@ struct DeleteAccountButton: View {
     }
 }
 
-private extension View {
+extension View {
     /// A List row without the card behind it, for content that sits on the page.
     func plainRow() -> some View {
         listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))

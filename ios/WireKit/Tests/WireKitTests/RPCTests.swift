@@ -87,6 +87,7 @@ struct RPCVectors: Decodable {
         let payload: String; let job: J?; let bad: Bool?; let note: String?
     }
     let jobs: [Job]
+    let changed: String
     let notifications: [Notif]
     let replies: [Reply]
 
@@ -109,6 +110,10 @@ private let rv = RPCVectors.shared
             #expect(got == .call(id: r.id!, method: r.method!, args: hex(r.args!)), "\(r.hex)")
         }
     }
+}
+
+@Test func rpcChangedMessage() {
+    #expect(rpcChanged == hex(rv.changed) && parseRequest(rpcChanged) == nil)
 }
 
 @Test func rpcUtf8Cut() {
@@ -203,7 +208,8 @@ private let rv = RPCVectors.shared
     for h in rv.http {
         #expect(try httpRecords(code: h.in.code, body: hex(h.in.body)) == h.records.map(hex))
     }
-    #expect(throws: RPCStatus.tooLarge) { try httpRecords(code: 200, body: Data(count: 2049)) }
+    #expect(try httpRecords(code: 200, body: Data(count: 3751)).count == 32)
+    #expect(throws: RPCStatus.tooLarge) { try httpRecords(code: 200, body: Data(count: 3752)) }
 }
 
 /// Each case to fresh parts: no reply before the last message, then the joined request or BAD_REQUEST.

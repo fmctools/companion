@@ -1,11 +1,11 @@
 # Agents
 
 - [docs/apps.md](docs/apps.md): watch apps on the phone. The Apps tab, where the RPC code lives, one BLE link with
-  several sessions, iOS background limits, and why there are no web modules.
+  several sessions, iOS background limits, settings pages (HTML), and why there are no web modules.
 - [docs/miniapp-rpc.md](docs/miniapp-rpc.md): the services watch apps can call and their byte layouts.
 - [docs/firmware-ota.md](docs/firmware-ota.md): the firmware update over the stock OTA, its test vectors, and how it was run
   against the cmf-watch-sdk emulator from the Android emulator.
 - [docs/rescue.md](docs/rescue.md): Rescue a stuck watch. What it needs (a key the app already holds), the command,
   how it waits for the watch and how fast it gets there.
-- [docs/emoji-packs.md](docs/emoji-packs.md): emoji packs from the store: slot 0xFD, the stub and model check, restart,
-  progress and cancel, the test vectors.
+- [docs/widgets.md](docs/widgets.md): the watch's widget cards: the stock command, how the Watch Pro 2 and Watch 3 Pro differ,
+  the catalog and its pictures, the test vectors.

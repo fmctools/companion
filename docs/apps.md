@@ -142,6 +142,72 @@ as a `columns` record pushed to stub 10 or later. The record, the icon order and
 What one platform can't do answers `UNAVAILABLE` there and stays out of `caps`: notifications, media on iOS,
 reminders on Android. Details per method in [miniapp-rpc.md](miniapp-rpc.md).
 
+## Settings pages
+
+An app can bring its own settings screen: `apps/<slug>/settings.html` in fmctools/apps, one HTML file with its CSS and
+JS inside. With one there, the app's page in the companion has a Settings row that opens it in a web view, instead of
+the plain fields iOS lists. It runs only while it's on the screen. Code: `SettingsPage.swift` in WireKit and
+`ios/App`, `wire/SettingsPage.kt` and `SettingsPage.kt` on Android.
+
+What a page has, on both platforms, each call a Promise:
+
+| Call | What it does |
+|---|---|
+| `fmc.get(key)` | The app's stored value as text, or null. The same store as the watch's `storage.get` |
+| `fmc.set(key, value)` | Saves it; `""` deletes the key. 1–512 bytes of UTF-8, no control characters but `\n` (a list, one item a line) |
+| `fmc.setHeader(host, name, value)` | A header for the app's requests to that host, a token say; `""` removes it. Kept in the Keychain / SecureStore, never sent to the watch |
+| `fmc.headers(host)` | The names of the headers set for the host, `Authorization` for a sign-in too. No call reads a value back |
+| `fmc.request(method, url, body)` | A web request from the phone, with the host's headers, sign-in and cookies: `{status, body}`, the body as text, at most 256 KiB. For a Test button or a list to pick from |
+| `fmc.login(host, {authorize, token, client, scope})` | Signs the user in (below); from then on the app's requests to that host carry the access token |
+| `fmc.logout(host)` | Forgets the sign-in on the phone. The service isn't told |
+
+A refusal is an Error whose message is `invalid`, `token` (a token given to `set`, it belongs in `setHeader`), `full`,
+`denied` (the user said no, or closed the sign-in) or `failed` (no answer, or the service refused the sign-in).
+`request` and `login` ask the user to allow the host if they haven't answered yet, the same answer the watch's
+requests need; one they denied before stays denied until they change it on the app's page. Setting a header puts the host on the app's page as waiting for an answer, so the user can allow it before the
+watch asks, and Reset permissions finds the header.
+
+```html
+<input id="url" placeholder="https://ha.example.net"> <input id="token" type="password">
+<button id="save">Save</button>
+<script>
+  fmc.get("ha.url").then(v => url.value = v ?? "")
+  save.onclick = async () => {
+    await fmc.set("ha.url", url.value)
+    if (token.value) await fmc.setHeader(new URL(url.value).hostname, "Authorization", "Bearer " + token.value)
+  }
+</script>
+```
+
+### Signing in
+
+`fmc.login` is OAuth 2 with PKCE (S256), as a public client: there's no client secret, a page is public. `authorize`
+and `token` are the service's two addresses, both https, `client` the client id, `scope` optional. The app opens
+`authorize` in the system's sign-in window (`ASWebAuthenticationSession`, a Custom Tab), takes the code back at
+`fmc://auth` and trades it for tokens itself. Code: `OAuth.swift` in WireKit and `Login.swift` in `ios/App`,
+`wire/OAuth.kt` and `Login.kt` on Android.
+
+- The page and the watch never see a token. It's kept like a header, per app and host, and goes when the app is deleted
+  from the watch or its permissions are reset. A sign-in replaces an `Authorization` header and the other way round.
+- The access token is renewed on the way to a request: a minute before it ends, or on the next request after a 401.
+  When the service has ended the sign-in (`invalid_grant`), it's dropped, and the watch gets the 401 without it.
+- The service has to know `fmc://auth`. Home Assistant looks for it on the client id's own page: `client` is
+  `https://fmc.tools/`, whose head has `<link rel="redirect_uri" href="fmc://auth">`. Elsewhere it's registered with
+  the client id.
+- Only for a service that lets other people's apps sign its users in. Claude's subscription, for one, doesn't.
+
+### Telling the watch
+
+After `set`, `setHeader`, `login` or `logout` the phone sends `R1C` ([miniapp-rpc.md](miniapp-rpc.md), "Settings
+changed") to the watch app if it's the one on the screen, half a second after the last call, so one Save is one message.
+
+- The page itself gets no network (a content security policy ahead of its first byte, images from `data:` only), can't
+  navigate or open links, and has no `localStorage`. It reaches its own app's values, and through `request` the hosts the user allowed.
+- It's read from the main branch on GitHub when the app's page opens, so a merge there publishes it and the PR review
+  is the gate. Offline, it's there if it was read since the companion started.
+- Its look is its own; it starts from the system font and `color-scheme: light dark`.
+- figOS apps have none: they call no phone services.
+
 ## One link, several sessions
 
 There's one BLE link, the one Nothing X holds, but more than one client can use it. Android shares the LE link between
@@ -192,6 +258,10 @@ KernelSU never goes through review. We do.
 Permissions are the third problem. Each watch app gets its own grant for calendar, location or notifications, and
 native code checks the OS permission before any service runs. A JS bridge would have to expose all of that again and
 keep modules from getting around it. A fixed list of methods is much easier to get right.
+
+A settings page (above) is the one exception, and none of this applies to it in the same way: it's only needed while
+it's on the screen, it adds no service, and its calls reach only its own app's values and the hosts the user allowed. App Review hasn't seen one
+yet.
 
 So the phone side stays a small set of native services. A new capability is a new method in miniapp-rpc.md, not code
 loaded at runtime. Anyone who needs something much bigger can build their own companion on the same wire protocol.

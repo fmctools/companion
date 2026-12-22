@@ -1,7 +1,5 @@
 package tools.fmc.companion.wire
 
-import kotlinx.coroutines.ensureActive
-
 // Installing an app package from the phone over K (src/wp2apps/install.py): INFO, BEGIN, DATA…, END.
 // Port of ios/WireKit Install.swift.
 
@@ -114,22 +112,15 @@ suspend fun install(s: Requester, pkg: ByteArray, progress: (Double) -> Unit): I
             ?: (0 until slots).firstOrNull { it !in used }
             ?: throw InstallError.NoFreeSlot(slots)
     }
-    upload(s, slot, file, info.model, progress)
-    return slot
-}
-
-/** BEGIN, DATA… and END of [file] into [slot] (install.upload). A cancelled coroutine stops between requests: the stub
- *  keeps the half-written file aside and drops it at the next BEGIN. */
-internal suspend fun upload(s: Requester, slot: Int, file: ByteArray, model: Int, progress: (Double) -> Unit) {
     check(s.call(Cmd.BEGIN, buf { u8(slot); le32(file.size.toLong()); le32(crc32(file)) }))
     for (off in file.indices step DATA_MAX) {
-        kotlinx.coroutines.currentCoroutineContext().ensureActive()
         val end = minOf(off + DATA_MAX, file.size)
-        val r = check(s.call(if (model == MODEL_WP3) Cmd.DATA_WP3 else Cmd.DATA, buf { le32(off.toLong()); add(file.copyOfRange(off, end)) }))
+        val r = check(s.call(if (info.model == MODEL_WP3) Cmd.DATA_WP3 else Cmd.DATA, buf { le32(off.toLong()); add(file.copyOfRange(off, end)) }))
         if (r.size != 4 || r.le32(0) != end.toLong()) throw InstallError.Refused(0xFE)
         progress(end.toDouble() / file.size)
     }
     check(s.call(Cmd.END, bytes(0)))
+    return slot
 }
 
 /** Removes the app in [slot] with its data (stub DELETE). [InstallError.Busy] while that app runs on the watch. */

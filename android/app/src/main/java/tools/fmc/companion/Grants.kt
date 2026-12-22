@@ -42,9 +42,12 @@ class Grants(context: Context) {
 
     fun pendingCount(pkg: String) = caps(pkg).count { isPending(pkg, it) }
 
-    /** Forgets every answer, the headers and the cookies: the next calls ask again. */
+    /** Forgets every answer, the headers, the sign-ins and the cookies: the next calls ask again. */
     fun reset(pkg: String) {
-        caps(pkg).filter { it.startsWith("http:") }.forEach { secure["h|$pkg|${it.removePrefix("http:")}"] = null }
+        caps(pkg).filter { it.startsWith("http:") }.map { it.removePrefix("http:") }.forEach {
+            secure["h|$pkg|$it"] = null
+            secure["o|$pkg|$it"] = null // Logins
+        }
         Cookies.clear(pkg)
         jobs.clear(pkg)
         val e = prefs.edit()
@@ -72,7 +75,18 @@ class Grants(context: Context) {
     } ?: emptyList()
 
     fun setHeaders(pkg: String, host: String, list: List<Pair<String, String>>) {
+        // a token set by hand takes over from a sign-in
+        if (list.any { it.first.equals("authorization", ignoreCase = true) }) secure["o|$pkg|$host"] = null
         secure["h|$pkg|$host"] = if (list.isEmpty()) null else JSONArray(list.map { JSONArray(listOf(it.first, it.second)) }).toString()
+    }
+
+    /** One header from the app's settings page; an empty value removes it. The host then shows on the app's page as
+     *  waiting for an answer: the user can allow it before the watch asks, and Reset finds its headers. */
+    fun setHeader(pkg: String, host: String, header: Pair<String, String>) {
+        val others = headers(pkg, host).filter { !it.first.equals(header.first, ignoreCase = true) }
+        setHeaders(pkg, host, if (header.second.isEmpty()) others else others + header)
+        if (header.second.isNotEmpty() && "http:$host" !in caps(pkg))
+            prefs.edit().putLong("p|$pkg|http:$host", System.currentTimeMillis()).apply()
     }
 
     fun showText(pkg: String) = prefs.getBoolean("show|$pkg", false)

@@ -2,7 +2,8 @@
 
 A miniapp on the watch asks the phone for data the watch cannot reach: the phone's calendar, location, weather,
 notifications, a web request. The phone answers from a fixed set of services written natively in both apps. No code
-from the site runs on the phone. The first time an app calls a service, the phone asks the user; the answer is kept
+from the site runs on the phone, except an app's settings page while it's open ([apps.md](apps.md), "Settings
+pages"). The first time an app calls a service, the phone asks the user; the answer is kept
 per app.
 
 Status: draft, being implemented. Byte layouts are fixed by `ios/WireKit/Tests/WireKitTests/rpc-vectors.json`, which
@@ -68,7 +69,7 @@ collection for apps; it would only pre-fill these grants.
 ## Messages
 
 All integers little-endian. Every RPC message opens with `R1`, so a miniapp keeps its own messages (any other prefix)
-on the same channel. Only `R1Q` is a request; any other `R1x` is dropped. An `R1Q` the phone cannot read (no method
+on the same channel. Only `R1Q` is a request, and only `R1C` (below) comes without one; any other `R1x` is dropped. An `R1Q` the phone cannot read (no method
 byte, unknown method, bad args) gets `BAD_REQUEST` if it has an id byte, else it is dropped.
 
 Request (watch → phone):
@@ -90,6 +91,17 @@ Reply (phone → watch):
 - The phone handles one request at a time, in order of arrival, and keeps no state per request, except the parts of
   a multi-part request (`http.request`, `storage.put`, `job.set`) not joined yet: one per package, whatever its method.
 
+### Settings changed
+
+```
+"R1" ‖ 'C'
+```
+
+Phone → watch, on its own (`changed` vector): the user changed the app's settings on its settings page
+([apps.md](apps.md)), a stored value, a header or a sign-in. The app reads what it keeps from `storage.get` again and
+repeats a request that was refused. It comes only to the app that's running and not paused, and may get lost: an app
+still reads its settings when it starts and resumes.
+
 ### Multi-part requests
 
 A request whose args don't fit one message comes as one or more `R1Q` with the same `id` and method, args
@@ -109,7 +121,7 @@ between don't touch the open request. The joined payload is at most 9 × 121 = 1
 | 2 `DENIED` | the user denied the cap, or its OS permission is off |
 | 3 `UNAVAILABLE` | the phone cannot answer now: no location fix, network down or timeout, iOS notifications |
 | 4 `ASK` | the user has not answered yet; the phone asked. Show "Allow on your phone" |
-| 5 `TOO_LARGE` | `http.get` / `http.request` body over 2048 bytes; `storage.put` over the package's quota |
+| 5 `TOO_LARGE` | `http.get` / `http.request` body over 3751 bytes; `storage.put` over the package's quota |
 
 Text fields are UTF-8, cut by the phone to at most the stated size, at a character boundary (`utf8_cut` vectors:
 64 Cyrillic-only bytes stay 64).
@@ -267,7 +279,7 @@ first: code:u16 ‖ length:u16
 then:  the body in chunks of 121 bytes
 ```
 
-Any HTTP code is `OK` with that code; a body over 2048 bytes is `TOO_LARGE`; no answer in time or no network:
+Any HTTP code is `OK` with that code; a body over 3751 bytes is `TOO_LARGE`; no answer in time or no network:
 `UNAVAILABLE`. The app's own server should answer compactly: the watch has 4 KiB of storage.
 
 ### `0x41 http.request`
@@ -284,7 +296,7 @@ method:u8 ‖ url_len:u8 ‖ url ‖ body
 a body) is `BAD_REQUEST`. Cap: the same `http:<host>` as `http.get`; the ask says the app wants to read and change
 data on that host.
 
-The reply is `http.get`'s: `code:u16 ‖ length:u16`, then the body in 121-byte chunks; a body over 2048 bytes is
+The reply is `http.get`'s: `code:u16 ‖ length:u16`, then the body in 121-byte chunks; a body over 3751 bytes is
 `TOO_LARGE`; no answer in 6 s or no network: `UNAVAILABLE`. Redirects only within the same host; 301–303 turn into a
 GET without the body, as browsers do.
 
@@ -325,6 +337,7 @@ of `a–z 0–9 - _ .`; key as above; value 1–512 bytes of UTF-8 without contr
 is ignored, and so is a value that looks like a token (`Bearer …` or a JSON Web Token), with a note that a token goes
 in Headers. The same keys can be typed on the app's page: it lists, under Settings, every key the app has read and
 never written. A watch app that needs a value from the user just reads its key; nothing to declare. iOS only so far.
+An app with a settings page of its own ([apps.md](apps.md), "Settings pages") shows that instead, on both platforms.
 
 ### `0x51 notify`
 

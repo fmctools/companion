@@ -40,6 +40,8 @@ public enum RPCMethod {
 
 /// Every RPC message opens with "R1"; the app's own messages on the channel do not.
 public let rpcPrefix = Data("R1".utf8)
+/// Phone → watch, on its own: the app's settings changed on the phone.
+public let rpcChanged = Data("R1C".utf8)
 
 public enum RPCRequest: Equatable, Sendable {
     case call(id: UInt8, method: UInt8, args: Data)
@@ -264,9 +266,12 @@ public func weatherRecord(_ w: WeatherDay) -> Data {
           UInt8(clamping: w.precip)])
 }
 
-/// `code:u16 ‖ length:u16`, then the body in 121-byte chunks; over 2048 bytes is TOO_LARGE.
+/// The longest body: an answer has at most 32 records (the apps' companion-rpc), the first is the head.
+public let httpBodyMax = 31 * 121
+
+/// `code:u16 ‖ length:u16`, then the body in 121-byte chunks; over `httpBodyMax` is TOO_LARGE.
 public func httpRecords(code: Int, body: Data) throws -> [Data] {
-    guard body.count <= 2048 else { throw RPCStatus.tooLarge }
+    guard body.count <= httpBodyMax else { throw RPCStatus.tooLarge }
     var head = Data()
     head.u16(code)
     head.u16(body.count)
