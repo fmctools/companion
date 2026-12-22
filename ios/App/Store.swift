@@ -380,6 +380,7 @@ extension AppCategory {
         case .communicationAssistants: "bubble.left.and.bubble.right.fill"
         case .productivityUtilities: "wrench.and.screwdriver.fill"
         case .games: "gamecontroller.fill"
+        case .watchFaces: "clock.fill"
         }
     }
 
@@ -391,6 +392,7 @@ extension AppCategory {
         case .communicationAssistants: .green
         case .productivityUtilities: .orange
         case .games: .indigo
+        case .watchFaces: .teal
         }
     }
 }
