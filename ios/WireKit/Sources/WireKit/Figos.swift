@@ -94,6 +94,44 @@ public func figosList(_ ch: Channel, timeout: Duration = .seconds(15)) async thr
     return apps
 }
 
+/// A watch face figOS offers, as `faces` says it: its own ("md") or an installed app's ("app dial").
+public struct FigosFace: Equatable, Sendable, Identifiable {
+    /// The words `face` takes to show it.
+    public var id: String
+    public var name: String
+    /// The one on the watch's screen.
+    public var active: Bool
+    /// The app that draws it; nil: figOS's own.
+    public var app: String? { id.hasPrefix("app ") ? String(id.dropFirst(4)) : nil }
+
+    public init(id: String, name: String, active: Bool = false) {
+        (self.id, self.name, self.active) = (id, name, active)
+    }
+}
+
+/// `@FACE <code>|app <id> "<name>"[, on]`; nil for any other line.
+public func parseFigosFace(_ line: String) -> FigosFace? {
+    guard let m = line.wholeMatch(of: /@FACE ((?:app )?[a-z0-9_-]+) "(.*)"(, on)?/) else { return nil }
+    return FigosFace(id: String(m.1), name: String(m.2), active: m.3 != nil)
+}
+
+/// The faces on the watch (`faces`), in the order its picker shows them. A figOS from before 2026-12-22 doesn't know
+/// the command: FigosError.refused.
+public func figosFaces(_ ch: Channel, timeout: Duration = .seconds(10)) async throws -> [FigosFace] {
+    try await figosSend(ch, "faces")
+    var faces: [FigosFace] = []
+    _ = try await figosAnswer(ch, timeout: timeout, seen: { if let f = parseFigosFace($0) { faces.append(f) } }) {
+        $0.wholeMatch(of: /@FACE \d+ faces/) != nil
+    }
+    return faces
+}
+
+/// Shows a face on the watch (`face <id>`); its screen comes on.
+public func figosShow(_ ch: Channel, face id: String, timeout: Duration = .seconds(10)) async throws {
+    try await figosSend(ch, "face \(id)")
+    _ = try await figosAnswer(ch, timeout: timeout) { $0 == "@OK face \(id)" }
+}
+
 /// Removes an app and its data from figOS (`app remove <id>`).
 public func figosRemove(_ ch: Channel, id: String, timeout: Duration = .seconds(15)) async throws {
     try await figosSend(ch, "app remove \(id)")

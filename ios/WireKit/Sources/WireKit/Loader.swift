@@ -33,10 +33,13 @@ public struct LoaderState: Equatable, Sendable {
     public var figos: Bool
     /// figOS's `app list`; nil until read (or when it couldn't be).
     public var figosApps: [FigosApp]?
+    /// figOS's `faces`; nil until read, and on a figOS that doesn't know the command.
+    public var figosFaces: [FigosFace]?
 
     public init(stub: Stub, loader: PackageHeader?, apps: [Int: PackageHeader], figos: Bool = false,
-                figosApps: [FigosApp]? = nil) {
-        (self.stub, self.loader, self.apps, self.figos, self.figosApps) = (stub, loader, apps, figos, figosApps)
+                figosApps: [FigosApp]? = nil, figosFaces: [FigosFace]? = nil) {
+        (self.stub, self.loader, self.apps, self.figos) = (stub, loader, apps, figos)
+        (self.figosApps, self.figosFaces) = (figosApps, figosFaces)
     }
 }
 

@@ -73,6 +73,29 @@ suspend fun figosAwait(ch: Channel, timeoutMs: Long, done: (String) -> Boolean):
 suspend fun figosList(ch: Channel): List<FigosApp> =
     figosCommand(ch, "app list") { countLine.matches(it) }.mapNotNull(::parseAppLine)
 
+/** A watch face figOS offers, as `faces` says it: its own ("md") or an installed app's ("app dial"). [id]: the words
+ *  `face` takes to show it. [active]: the one on the watch's screen. */
+data class FigosFace(val id: String, val name: String, val active: Boolean = false) {
+    /** The app that draws it; null: figOS's own. */
+    val app get() = id.removePrefix("app ").takeIf { it != id }
+}
+
+private val faceLine = Regex("""^@FACE ((?:app )?[a-z0-9_-]+) "(.*)"(, on)?$""")
+private val faceCount = Regex("""^@FACE \d+ faces$""")
+
+fun parseFigosFace(line: String): FigosFace? =
+    faceLine.matchEntire(line)?.destructured?.let { (id, name, on) -> FigosFace(id, name, on.isNotEmpty()) }
+
+/** `faces`: the faces on the watch, in the order its picker shows them. A figOS from before 2026-12-22 doesn't know the
+ *  command: [FigosError.Refused]. */
+suspend fun figosFaces(ch: Channel): List<FigosFace> =
+    figosCommand(ch, "faces") { faceCount.matches(it) }.mapNotNull(::parseFigosFace)
+
+/** `face <id>`: shows a face on the watch; its screen comes on. */
+suspend fun figosShow(ch: Channel, face: String) {
+    figosCommand(ch, "face $face") { it == "@OK face $face" }
+}
+
 /** `app remove <id>`: its data goes too. [FigosError.Failed] with figOS's reason. */
 suspend fun figosRemove(ch: Channel, id: String) {
     val last = figosCommand(ch, "app remove $id") { it == "@APP removed $id" || it.startsWith("@APP not removed") }.last()

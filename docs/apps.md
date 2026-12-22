@@ -216,9 +216,16 @@ changed") to the watch app if it's the one on the screen, half a second after th
 figOS draws the whole screen and shows no stock or fmc.tools faces. Its own faces are figOS apps that draw the face
 (figOS `face_draw`), in the store as apps with `device` "figos" and the author's `Category: Watch faces` line. On a watch
 that runs it the Watch faces tab shows those instead of the catalog (`WatchApp.figosFaces`), and the Store on the Apps
-tab leaves them out; Installed lists them with the other apps. The user picks a face on the watch, by holding it.
+tab leaves them out; Installed lists them with the other apps. The user picks a face on the watch, by holding it, or on
+the Watch tab.
 
-The app leaves out the faces on the Watch tab, Widgets, and the services (Android: `RpcService` stops itself and its
+The Watch tab shows the faces that are on the watch as it does the stock's: figOS's own and the installed apps'
+(`LoaderState.figosFaces`, read with the app list by the console's `faces`). A tap sends `face <id>`; Delete is `app
+remove`, for installed apps only. The app faces' pictures are the store's; figOS's own are bundled shots of its
+simulator (`figos-md`, `-bd`, `-cd`; `drawable-nodpi/figos_*`), and a face without one shows its first letter. A figOS
+from before 2026-12-22 doesn't know `faces`: no list, and the watch at the top says "figOS".
+
+The app leaves out the stock's faces, Widgets, and the services (Android: `RpcService` stops itself and its
 switch is hidden; iOS: `RPCListener` doesn't listen). A link to a catalog face says why it isn't opened. Firmware and
 Rescue stay: they are the way back.
 

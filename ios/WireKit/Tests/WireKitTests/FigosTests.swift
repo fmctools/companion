@@ -121,6 +121,19 @@ final class FakeFigos: Requester, Channel, @unchecked Sendable {
     #expect(try await figosList(f) == [])
 }
 
+@Test func listsAndShowsFaces() async throws {
+    let f = FakeFigos()
+    f.answers["faces"] = [#"@FACE md "Modular""#, #"@FACE app my-dial "My "big" dial", on"#, "@FACE 2 faces"]
+    let faces = try await figosFaces(f)
+    #expect(faces == [FigosFace(id: "md", name: "Modular"), FigosFace(id: "app my-dial", name: #"My "big" dial"#, active: true)])
+    #expect(faces.map(\.app) == [nil, "my-dial"])
+    f.answers["face app my-dial"] = ["@OK face app my-dial"]
+    try await figosShow(f, face: faces[1].id)
+    #expect(f.sent == ["faces", "face app my-dial"])
+    f.answers["faces"] = ["@ERR faces: no such command"]
+    await #expect(throws: FigosError.refused("faces: no such command")) { try await figosFaces(f) }
+}
+
 @Test func removesApps() async throws {
     let f = FakeFigos()
     f.answers["app remove tally"] = ["@OK app remove tally", "@APP removed tally"]

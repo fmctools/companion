@@ -103,6 +103,7 @@ import tools.fmc.companion.wire.settingsPageUrl
 import tools.fmc.companion.wire.FIGOS_SLOT
 import tools.fmc.companion.wire.FigosApp
 import tools.fmc.companion.wire.FigosError
+import tools.fmc.companion.wire.FigosFace
 import tools.fmc.companion.wire.KIND_WASM
 import tools.fmc.companion.wire.figosRemove
 import kotlinx.coroutines.async
@@ -1131,7 +1132,8 @@ object AppsDemo {
             model.demo(Phase.Checked(if (state == "stock") null else LoaderState(Stub(29, 4), loader, apps)))
         }
         if (state == "figos") return model.demo(Phase.Checked(LoaderState(Stub(13, 4), null, emptyMap(), true,
-            listOf(FigosApp("tally", "Tally", 9120, 1024)))))
+            listOf(FigosApp("tally", "Tally", 9120, 1024), FigosApp("dial", "Dial", 29000, 1024)),
+            listOf(FigosFace("md", "Modular"), FigosFace("bd", "Bold"), FigosFace("cd", "Card"), FigosFace("app dial", "Dial", true)))))
         show(emptyMap())
         if (state == "asks") {
             val now = System.currentTimeMillis()

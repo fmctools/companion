@@ -30,6 +30,8 @@ import tools.fmc.companion.wire.hexOrNull
 import tools.fmc.companion.wire.installFace
 import tools.fmc.companion.wire.isWatch3Pro
 import tools.fmc.companion.wire.readLoader
+import tools.fmc.companion.wire.FigosError
+import tools.fmc.companion.wire.figosFaces
 import tools.fmc.companion.wire.figosList
 import tools.fmc.companion.wire.watchDevice
 import tools.fmc.companion.wire.watchCompat
@@ -79,8 +81,16 @@ suspend fun readWatch(context: Context, store: SecureStore): LoaderState? {
  */
 private suspend fun withFigosApps(session: KSession, state: LoaderState): LoaderState {
     if (!state.figos) return state
-    return runCatching { session.ping(); state.copy(figosApps = figosList(session)) }
-        .onFailure { if (it is CancellationException) throw it }.getOrDefault(state)
+    return try {
+        session.ping()
+        val apps = state.copy(figosApps = figosList(session))
+        // an older figOS answers `faces` with an error: its apps still show
+        try { apps.copy(figosFaces = figosFaces(session)) } catch (_: FigosError) { apps } catch (_: WireError.Timeout) { apps }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        state
+    }
 }
 
 class FaceInstallError(message: String) : Exception(message)

@@ -91,6 +91,18 @@ class FigosTest {
         assertEquals(emptyList(), figosList(FakeConsole(mapOf("app list" to listOf("@OK app list", "@APP 0 installed")))))
     }
 
+    @Test fun listsAndShowsFaces() = runBlocking {
+        val c = FakeConsole(mapOf("faces" to listOf("""@FACE md "Modular"""", """@FACE app my-dial "My "big" dial", on""", "@FACE 2 faces"),
+            "face app my-dial" to listOf("@OK face app my-dial")))
+        val faces = figosFaces(c)
+        assertEquals(listOf(FigosFace("md", "Modular"), FigosFace("app my-dial", "My \"big\" dial", active = true)), faces)
+        assertEquals(listOf(null, "my-dial"), faces.map { it.app })
+        figosShow(c, faces[1].id)
+        assertEquals(listOf("faces", "face app my-dial"), c.sent)
+        assertFailsWith<FigosError.Refused> { figosFaces(FakeConsole(mapOf("faces" to listOf("@ERR faces: no such command")))) }
+        Unit
+    }
+
     @Test fun removesAndReportsWhy() = runBlocking {
         figosRemove(FakeConsole(mapOf("app remove tally" to listOf("@OK app remove tally", "@APP removed tally"))), "tally")
         val e = assertFailsWith<FigosError.Failed> {

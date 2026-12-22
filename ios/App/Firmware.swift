@@ -321,6 +321,13 @@ import WireKit
         }
     }
 
+    static func showFigos(face id: String) async throws {
+        try await k { s in
+            try await s.listen()
+            try await figosShow(s, face: id)
+        }
+    }
+
     /// One K session of its own; the services' listener holds K, so it is off meanwhile.
     private static func k<T: Sendable>(_ body: @escaping @Sendable (KSession) async throws -> T) async throws -> T {
         RPCListener.shared.stop()
