@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Email
+import tools.fmc.companion.wire.orderCapacity
 import tools.fmc.companion.wire.setOrder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -339,7 +340,10 @@ object AppOrder {
 
     /** The loader package with this order in it (cmf-watch-sdk docs/app-order.md); as it is when it has no table.
      *  Every loader the phone installs goes through here, or an update would put the menu back in slot order. */
-    fun patched(loader: ByteArray): ByteArray = runCatching { setOrder(loader, names.take(16)) }.getOrDefault(loader)
+    fun patched(loader: ByteArray): ByteArray = runCatching { ordered(loader) }.getOrDefault(loader)
+
+    /** As many names as the loader's table takes. */
+    private fun ordered(loader: ByteArray) = setOrder(loader, names.take(orderCapacity(loader)))
 
     /** The saved order first, then the apps it doesn't name, as they came (by slot). */
     fun sorted(apps: List<WatchApp>, names: List<String>) =
@@ -359,7 +363,7 @@ object AppOrder {
             if (FirmwareModel.check?.loaderPackage == null) FirmwareModel.refresh(model.account.token)
             val loader = FirmwareModel.check?.loaderPackage
                 ?: return run { status = str(R.string.order_loader_missing) }
-            kInstall(context, model, setOrder(loader, names.take(16))) {}
+            kInstall(context, model, ordered(loader)) {}
             DevLog.log(context, "app order sent: ${names.joinToString()}")
             unsent = false
             status = null
@@ -1124,7 +1128,7 @@ object AppsDemo {
         if (state == "none") return
         val loader = PackageHeader(1, "loader", 1, 0x11223344)
         fun show(apps: Map<Int, PackageHeader>) {
-            model.demo(Phase.Checked(if (state == "stock") null else LoaderState(Stub(10, 4), loader, apps)))
+            model.demo(Phase.Checked(if (state == "stock") null else LoaderState(Stub(29, 4), loader, apps)))
         }
         if (state == "figos") return model.demo(Phase.Checked(LoaderState(Stub(13, 4), null, emptyMap(), true,
             listOf(FigosApp("tally", "Tally", 9120, 1024)))))
@@ -1138,7 +1142,7 @@ object AppsDemo {
         StoreApps.load()
         val names = listOf("weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "tetris", "reminders")
         val behind = if (state == "updates" || state == "asks" || state == "store") setOf("weather", "calendar", "ha-remote") else emptySet()
-        show((0 until if (state == "full") 16 else names.size).associateWith { i ->
+        show((0 until if (state == "full") 24 else names.size).associateWith { i ->
             val name = names.getOrElse(i) { "app$i" }
             val v = StoreApps.latest(name)?.version ?: 1
             PackageHeader(0, name, if (name !in behind) v else if (v >= 2048) v - 1024 else maxOf(v, 2) - 1)

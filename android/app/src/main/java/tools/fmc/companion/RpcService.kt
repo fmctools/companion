@@ -38,12 +38,13 @@ import tools.fmc.companion.wire.canPushColumns
 import tools.fmc.companion.wire.weatherCardSlot
 import tools.fmc.companion.wire.PushResult
 import tools.fmc.companion.wire.RefreshJob
+import tools.fmc.companion.wire.Stub
 import tools.fmc.companion.wire.appSlots
 import tools.fmc.companion.wire.canPush
 import tools.fmc.companion.wire.installed
 import tools.fmc.companion.wire.isFigos
 import tools.fmc.companion.wire.push
-import tools.fmc.companion.wire.stubVersion
+import tools.fmc.companion.wire.stubInfo
 import tools.fmc.companion.wire.RpcError
 import tools.fmc.companion.wire.RPC_CHANGED
 import tools.fmc.companion.wire.RpcStatus
@@ -184,14 +185,14 @@ class RpcService : Service() {
         }
     }
 
-    /** The stub's version and the apps' slots, read once per session for PUSH. */
+    /** The stub and the apps' slots, read once per session for PUSH. */
     private class PushTarget {
-        private var stub: Long? = null
+        private var stub: Stub? = null
         private var apps: Map<Int, String>? = null
 
-        suspend fun stub(s: KSession) = stub ?: stubVersion(s).also { stub = it }
+        suspend fun stub(s: KSession) = stub ?: stubInfo(s).also { stub = it }
 
-        suspend fun apps(s: KSession) = apps ?: installed(s, appSlots(stub(s))).filterKeys { it != LOADER_SLOT }
+        suspend fun apps(s: KSession) = apps ?: installed(s, stub(s).let { appSlots(it.version, it.model) }).filterKeys { it != LOADER_SLOT }
             .mapValues { it.value.name }.also { apps = it }
 
         /** Moved or removed: read the slots again next time. */
@@ -204,7 +205,7 @@ class RpcService : Service() {
     private suspend fun deliverJob(s: KSession, pkg: String, job: RefreshJob, records: List<ByteArray>, t: PushTarget, now: Long) {
         val line = "$pkg job ${job.id}"
         val data = job.pushData(records) ?: return DevLog.log(this, "$line: nothing to push (${records.size} records)")
-        val stub = t.stub(s)
+        val stub = t.stub(s).version
         if (!canPush(stub)) return DevLog.log(this, "$line: stub $stub takes no PUSH (8+)")
         val slot = t.apps(s).entries.firstOrNull { it.value == pkg }?.key ?: return DevLog.log(this, "$line: not on the watch")
         when (val r = push(s, slot, job.target, data)) {
@@ -232,8 +233,8 @@ class RpcService : Service() {
             val slot = kLock.withLock {
                 if (WatchLink.busy) return
                 val stub = t.stub(s)
-                if (!canPushColumns(stub)) return
-                weatherCardSlot(stub, t.apps(s), true) ?: return
+                if (!canPushColumns(stub.version)) return
+                weatherCardSlot(stub.version, stub.model, t.apps(s), true) ?: return
             }
             val data = withTimeoutOrNull(10_000) { phone.weatherCardRecord() }
             if (data == null) {

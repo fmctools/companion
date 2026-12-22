@@ -41,6 +41,7 @@ actor KLock {
     private var apps: [Int: String] = [:]
     /// The stub's release, from the same read: PUSH needs 8, Weather's card 9.
     private var stub: UInt32 = 1
+    private var model = modelWp2
 
     /// Nothing while an install, a face or a firmware update has the watch (`stop`), whoever asks.
     func start() {
@@ -71,7 +72,7 @@ actor KLock {
     func update(_ state: LoaderState?) {
         guard let state, !state.figos else { return }
         apps = state.apps.mapValues(\.name)
-        stub = state.stub.version
+        (stub, model) = (state.stub.version, state.stub.model)
         if task == nil { start() }
     }
 
@@ -98,7 +99,7 @@ actor KLock {
                 return true
             }
             apps = state.apps.mapValues(\.name)
-            stub = state.stub.version
+            (stub, model) = (state.stub.version, state.stub.model)
             if self.link === link { self.session = session }
             // the watch is back (a restart, a reconnect): the Watch tab and Firmware page read it again
             WatchModel.shared.linkCameBack()
@@ -190,7 +191,7 @@ actor KLock {
         guard !WatchModel.shared.installing else { return nil }
         let phone = PhoneServices.shared
         let granted = phone.grants(weatherPackage)["weather"] == true && phone.osAllowed("weather")
-        return weatherCardSlot(stub: stub, apps: apps, granted: granted)
+        return weatherCardSlot(stub: stub, model: model, apps: apps, granted: granted)
     }
 
     /// Tells the watch app `package`, if it's the one on the screen, that its settings changed on the phone: once for

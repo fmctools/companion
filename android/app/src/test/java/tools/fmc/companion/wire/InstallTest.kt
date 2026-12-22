@@ -70,12 +70,21 @@ class InstallTest {
     }
 
     @Test fun stubEightHasSixteenSlots() = runBlocking {
-        assertEquals(listOf(8, 8, 8, 16, 16), listOf(1L, 6L, 7L, 8L, 9L).map { appSlots(it) })
+        assertEquals(listOf(8, 8, 16, 16, 24), listOf(1L, 7L, 8L, 28L, 29L).map { appSlots(it, MODEL_WP2) })
+        assertEquals(listOf(8, 16, 16, 24), listOf(7L, 8L, 25L, 26L).map { appSlots(it, MODEL_WP3) })
         val f = FakeInstaller().apply { stub = bytes(0, 8, 0, 0, 0, 4) }
         for (i in 0 until 8) f.used[i] = namedHeader('a' + i)
         assertEquals(8, install(f, pkgHex) {}, "the first free slot past 7")
         for (i in 8 until 16) f.used[i] = namedHeader('a' + i)
         assertEquals(16, assertFailsWith<InstallError.NoFreeSlot> { install(f, pkgHex) {} }.slots)
+    }
+
+    @Test fun stubTwentyNineHasTwentyFourSlots() = runBlocking {
+        val f = FakeInstaller().apply { stub = bytes(0, 29, 0, 0, 0, 4) }
+        for (i in 0 until 16) f.used[i] = namedHeader('A' + i)
+        assertEquals(16, install(f, pkgHex) {}, "the first free slot past 15")
+        for (i in 16 until 24) f.used[i] = namedHeader('A' + i)
+        assertEquals(24, assertFailsWith<InstallError.NoFreeSlot> { install(f, pkgHex) {} }.slots)
     }
 
     /** order-vectors.json: tools/order-vectors.py, from the SDK's own package.set_order. */
@@ -85,7 +94,7 @@ class InstallTest {
         val ok = o.getJSONArray("ok")
         for (i in 0 until ok.length()) {
             val c = ok.getJSONObject(i)
-            assertEquals(c.getString("hex"), setOrder(hex(o.getString("loader")), names(c.getJSONArray("names"))).hex())
+            assertEquals(c.getString("hex"), setOrder(hex(c.getString("loader")), names(c.getJSONArray("names"))).hex())
         }
         val bad = o.getJSONArray("bad")
         for (i in 0 until bad.length()) {

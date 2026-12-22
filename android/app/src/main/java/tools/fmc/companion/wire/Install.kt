@@ -5,9 +5,9 @@ package tools.fmc.companion.wire
 
 const val LOADER_SLOT = 0xFF
 
-/** App slots on the watch, 0..n-1: 8 before stub 8, 16 from stub 8 (cmf-watch-sdk docs/app-order.md, "The table";
- *  stub 7 on cmf-watch-sdk main is another change). */
-fun appSlots(stub: Long): Int = if (stub >= 8) 16 else 8
+/** App slots on the watch, 0..n-1: 8 before stub 8, 16 from it, 24 from stub 29 on a Watch Pro 2 and stub 26 on a
+ *  Watch 3 Pro (cmf-watch-sdk src/wp2apps/install.py `slots`). */
+fun appSlots(stub: Long, model: Int): Int = if (stub >= (if (model == MODEL_WP3) 26 else 29)) 24 else if (stub >= 8) 16 else 8
 
 /** The stub's release from INFO on 0xFE; 1 when the reply doesn't say. */
 suspend fun stubVersion(s: Requester): Long = stubInfo(s).version
@@ -106,7 +106,7 @@ suspend fun install(s: Requester, pkg: ByteArray, progress: (Double) -> Unit): I
     } else {
         val stub = info.version
         if (stub < TRAILER_STUB) file = stripTrailer(pkg)
-        val slots = appSlots(stub)
+        val slots = appSlots(stub, info.model)
         val used = installed(s, slots)
         used.entries.firstOrNull { it.key < slots && it.value.name == header.name }?.key
             ?: (0 until slots).firstOrNull { it !in used }
@@ -130,24 +130,38 @@ suspend fun remove(s: Requester, slot: Int) {
 
 // Apps menu order (cmf-watch-sdk docs/app-order.md)
 
-/** No single WP2ORDER table in the image (a loader older than the app order), over 16 names, or a name not 1..23
- *  UTF-8 bytes. */
+/** No single WP2ORDER table in the image (a loader older than the app order), more names than it has
+ *  fields ([orderCapacity]), or a name not 1..23 UTF-8 bytes. */
 class OrderError(message: String) : Exception(message)
+
+private fun ByteArray.has(magic: ByteArray, at: Int) = at + magic.size <= size && magic.indices.all { this[at + it] == magic[it] }
+
+/** Where the magic of each WP2ORDER table in the package starts; one in a loader that takes an order. */
+private fun orderTables(pkg: ByteArray): List<Int> {
+    val magic = "WP2ORDER".toByteArray()
+    return (HEADER_SIZE..pkg.size - magic.size).filter { pkg.has(magic, it) }
+}
+
+/** Fields of the table at [t]: 24 when `ORDEREND` follows that many, else 16 (cmf-watch-sdk docs/app-order.md). */
+private fun orderFields(pkg: ByteArray, t: Int) = if (pkg.has("ORDEREND".toByteArray(), t + 24 * 24)) 24 else 16
+
+/** How many names the loader package's order table takes: 24 in a loader for 24 app slots, else 16. */
+fun orderCapacity(pkg: ByteArray): Int = orderTables(pkg).firstOrNull()?.let { orderFields(pkg, it + 8) } ?: 16
 
 /**
  * The loader package with the Apps menu order [names] (package names, first row first) in its WP2ORDER table,
  * re-signed: the image CRC at 0x30, then the header CRC at 0x34. Install it to slot 0xFF like any loader.
  */
 fun setOrder(pkg: ByteArray, names: List<String>): ByteArray {
-    val magic = "WP2ORDER".toByteArray()
-    val fields = 16
+    val hits = orderTables(pkg)
+    if (hits.size != 1) throw OrderError("no WP2ORDER table in the loader")
+    val t = hits[0] + 8
+    val fields = orderFields(pkg, t)
     val field = 24
+    if (t + fields * field > pkg.size) throw OrderError("no WP2ORDER table in the loader")
     val encoded = names.map { it.toByteArray() }
-    if (encoded.size > fields || encoded.any { it.size !in 1..23 }) throw OrderError("at most 16 names of 1..23 bytes")
-    val hits = (HEADER_SIZE..pkg.size - magic.size).filter { i -> (magic.indices).all { pkg[i + it] == magic[it] } }
-    if (hits.size != 1 || hits[0] + magic.size + fields * field > pkg.size) throw OrderError("no WP2ORDER table in the loader")
+    if (encoded.size > fields || encoded.any { it.size !in 1..23 }) throw OrderError("at most $fields names of 1..23 bytes")
     val p = pkg.copyOf()
-    val t = hits[0] + magic.size
     ByteArray(fields * field).also { table -> encoded.forEachIndexed { i, n -> n.copyInto(table, i * field) } }.copyInto(p, t)
     fun put(v: Long, at: Int) { for (k in 0..3) p[at + k] = (v shr (8 * k)).toByte() }
     put(crc32(p.copyOfRange(HEADER_SIZE, p.size)), 0x30)

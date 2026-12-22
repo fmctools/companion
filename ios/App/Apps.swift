@@ -123,7 +123,12 @@ struct WatchApp: Identifiable {
 
     /// The loader package with this order in it (cmf-watch-sdk docs/app-order.md); as it is when it has no table.
     /// Every loader the phone installs goes through here, or an update would put the menu back in slot order.
-    func patched(_ loader: Data) -> Data { (try? setOrder(loader, names: Array(names.prefix(16)))) ?? loader }
+    func patched(_ loader: Data) -> Data { (try? ordered(loader)) ?? loader }
+
+    /// As many names as the loader's table takes.
+    private func ordered(_ loader: Data) throws -> Data {
+        try setOrder(loader, names: Array(names.prefix(orderCapacity(loader))))
+    }
 
     /// The order goes inside the loader: the store's loader with the table patched, installed to slot 0xFF.
     func send(_ watch: WatchModel) async {
@@ -144,7 +149,7 @@ struct WatchApp: Identifiable {
             return
         }
         do {
-            try await FirmwareModel.install(try setOrder(loader, names: Array(names.prefix(16)))) { _ in }
+            try await FirmwareModel.install(try ordered(loader)) { _ in }
             DevLog.shared.log("app order sent: \(names.joined(separator: ", "))")
             unsent = false
             status = nil
@@ -1351,7 +1356,7 @@ enum AppsDemo {
         guard let state, state != "none" else { return }
         let loader = PackageHeader(kind: 1, name: "loader", version: 1, crc: 0x11223344)
         func show(_ apps: [Int: PackageHeader]) {
-            watch.demo(.checked(state == "stock" ? nil : LoaderState(stub: Stub(version: 10, abiMinor: 4), loader: loader, apps: apps)))
+            watch.demo(.checked(state == "stock" ? nil : LoaderState(stub: Stub(version: 29, abiMinor: 4), loader: loader, apps: apps)))
         }
         if state == "figos" {
             return watch.demo(.checked(LoaderState(stub: Stub(version: 13, abiMinor: 4), loader: nil, apps: [:], figos: true,
@@ -1369,7 +1374,7 @@ enum AppsDemo {
             let names = ["weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "tetris", "reminders"]
             let behind: Set = state == "updates" || state == "asks" || state == "store" ? ["weather", "calendar", "ha-remote"] : []
             var apps: [Int: PackageHeader] = [:]
-            for i in 0..<(state == "full" ? 16 : names.count) {
+            for i in 0..<(state == "full" ? 24 : names.count) {
                 let name = i < names.count ? names[i] : "app\(i)"
                 let v = StoreApps.shared.latest(name)?.version ?? 1
                 apps[i] = PackageHeader(kind: 0, name: name, version: !behind.contains(name) ? v : v >= 2048 ? v - 1024 : max(v, 2) - 1)

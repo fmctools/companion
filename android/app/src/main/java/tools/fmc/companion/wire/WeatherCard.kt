@@ -73,9 +73,9 @@ fun weatherCard(records: List<ByteArray>, hour: Int, fahrenheit: Boolean = false
 
 /** Weather's slot when the phone may push its card: stub 10 or later, the app on the watch by its package name and
  *  holding the weather grant. Never a v1 card to an older stub: it would replace the app's own. */
-fun weatherCardSlot(stub: Long, apps: Map<Int, String>, granted: Boolean): Int? {
+fun weatherCardSlot(stub: Long, model: Int, apps: Map<Int, String>, granted: Boolean): Int? {
     if (!granted || !canPushColumns(stub)) return null
-    return apps.filter { it.key in 0 until appSlots(stub) && it.value == WEATHER_PACKAGE }.keys.minOrNull()
+    return apps.filter { it.key in 0 until appSlots(stub, model) && it.value == WEATHER_PACKAGE }.keys.minOrNull()
 }
 
 /** When one session sends the card: once it opens, then when the hour changes. The same bytes are not sent again,

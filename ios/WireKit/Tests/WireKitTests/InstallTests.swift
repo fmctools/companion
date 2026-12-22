@@ -80,7 +80,8 @@ let header = hex(pkg.info_reply_hex).dropFirst()
 }
 
 @Test func stubEightHasSixteenSlots() async throws {
-    #expect([1, 6, 7, 8, 9].map { appSlots(stub: $0) } == [8, 8, 8, 16, 16])
+    #expect([1, 7, 8, 28, 29].map { appSlots(stub: $0, model: modelWp2) } == [8, 8, 16, 16, 24])
+    #expect([7, 8, 25, 26].map { appSlots(stub: $0, model: modelWp3) } == [8, 16, 16, 24])
     let f = FakeInstaller()
     f.stub = Data([0, 8, 0, 0, 0, 4])
     for i in 0..<8 {
@@ -97,18 +98,34 @@ let header = hex(pkg.info_reply_hex).dropFirst()
     await #expect(throws: InstallError.noFreeSlot(slots: 16)) { try await install(f, package: hex(pkg.hex)) { _ in } }
 }
 
+@Test func stubTwentyNineHasTwentyFourSlots() async throws {
+    let f = FakeInstaller()
+    f.stub = Data([0, 29, 0, 0, 0, 4])
+    func fill(_ slots: Range<Int>) {
+        for i in slots {
+            var h = Data(header)
+            h[8] = UInt8(ascii: "A") + UInt8(i) // capitals: "w" would be workout, the package itself
+            f.used[i] = h
+        }
+    }
+    fill(0..<16)
+    #expect(try await install(f, package: hex(pkg.hex)) { _ in } == 16, "the first free slot past 15")
+    fill(16..<24)
+    await #expect(throws: InstallError.noFreeSlot(slots: 24)) { try await install(f, package: hex(pkg.hex)) { _ in } }
+}
+
 /// order-vectors.json: tools/order-vectors.py, from the SDK's own package.set_order.
 private struct OrderVectors: Decodable {
-    struct Ok: Decodable { let names: [String]; let hex: String }
+    struct Ok: Decodable { let loader: String; let names: [String]; let hex: String }
     struct Bad: Decodable { let loader: String; let names: [String]; let note: String }
-    let loader: String; let ok: [Ok]; let bad: [Bad]
+    let ok: [Ok]; let bad: [Bad]
 }
 
 @Test func orderMatchesSDK() throws {
     let url = try #require(Bundle.module.url(forResource: "order-vectors", withExtension: "json"))
     let o = try JSONDecoder().decode(OrderVectors.self, from: Data(contentsOf: url))
     for c in o.ok {
-        let got = try setOrder(hex(o.loader), names: c.names)
+        let got = try setOrder(hex(c.loader), names: c.names)
         #expect(got == hex(c.hex), "\(c.names)")
         #expect(parseHeader(got)?.crc == parseHeader(hex(c.hex))?.crc)
     }
