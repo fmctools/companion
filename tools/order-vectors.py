@@ -16,20 +16,24 @@ def loader(image):
 
 
 plain = loader(head + tail)
-ordered = loader(head + p.ORDER_MAGIC + bytes(24 * p.ORDER_MAX) + tail)
-twice = loader(head + p.ORDER_MAGIC + bytes(24 * p.ORDER_MAX) + p.ORDER_MAGIC + bytes(24 * p.ORDER_MAX) + tail)
+short = p.ORDER_MAGIC + bytes(24 * p.ORDER_SHORT)
+ordered = loader(head + short + tail)
+long = loader(head + p.ORDER_MAGIC + bytes(24 * p.ORDER_LONG) + p.ORDER_END + tail)  # a loader for 24 app slots
+twice = loader(head + short + short + tail)
 cut = loader(head + p.ORDER_MAGIC + bytes(100))
 
-ok = [["vibration-lab", "hello"], [], ["погода", "a" * 23], [f"app{i}" for i in range(16)]]
+apps = [f"app{i}" for i in range(25)]
+ok = [(ordered, ["vibration-lab", "hello"]), (ordered, []), (ordered, ["погода", "a" * 23]), (ordered, apps[:16]),
+      (long, ["hello"]), (long, apps[:24])]
 bad = [(plain, ["hello"], "no WP2ORDER: a loader older than the app order"),
        (twice, ["hello"], "WP2ORDER twice"),
        (cut, ["hello"], "the table runs past the image"),
-       (ordered, [f"app{i}" for i in range(17)], "17 names"),
+       (ordered, apps[:17], "17 names"),
+       (long, apps, "25 names in a table of 24"),
        (ordered, ["a" * 24], "a name of 24 bytes"),
        (ordered, [""], "an empty name")]
 out = {
-    "loader": ordered.hex(),
-    "ok": [{"names": n, "hex": p.set_order(ordered, n).hex()} for n in ok],
+    "ok": [{"loader": l.hex(), "names": n, "hex": p.set_order(l, n).hex()} for l, n in ok],
     "bad": [{"loader": l.hex(), "names": n, "note": why} for l, n, why in bad],
 }
 for b in bad:

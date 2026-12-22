@@ -4,9 +4,11 @@ import Foundation
 
 public let loaderSlot = 0xFF
 
-/// App slots on the watch, 0…n−1: 8 before stub 8, 16 from stub 8 (cmf-watch-sdk docs/app-order.md, "The table"; stub 7 on
-/// cmf-watch-sdk main is another change).
-public func appSlots(stub: UInt32) -> Int { stub >= 8 ? 16 : 8 }
+/// App slots on the watch, 0…n−1: 8 before stub 8, 16 from it, 24 from stub 29 on a Watch Pro 2 and stub 26 on a
+/// Watch 3 Pro (cmf-watch-sdk src/wp2apps/install.py `slots`).
+public func appSlots(stub: UInt32, model: UInt8) -> Int {
+    stub >= (model == modelWp3 ? 26 : 29) ? 24 : stub >= 8 ? 16 : 8
+}
 
 /// The stub's release from INFO on 0xFE; 1 when the reply doesn't say.
 public func stubVersion(_ s: Requester) async throws -> UInt32 {
@@ -130,7 +132,7 @@ public func install(_ s: Requester, package: Data, progress: @Sendable (Double) 
     } else {
         let stub = info.version
         if stub < trailerStub { file = stripTrailer(package) }
-        let slots = appSlots(stub: stub)
+        let slots = appSlots(stub: stub, model: info.model)
         let used = try await installed(s, slots: slots)
         guard let free = used.first(where: { $0.key < slots && $0.value.name == pkg.name })?.key
             ?? (0..<slots).first(where: { used[$0] == nil }) else { throw InstallError.noFreeSlot(slots: slots) }
@@ -163,21 +165,39 @@ public func remove(_ s: Requester, slot: Int) async throws {
 public enum OrderError: Error, Equatable {
     /// No single WP2ORDER table in the image, or one cut short: a loader older than the app order.
     case noTable
-    /// Over 16 names, or a name not 1…23 UTF-8 bytes.
+    /// More names than the table has fields (`orderCapacity`), or a name not 1…23 UTF-8 bytes.
     case badNames
+}
+
+/// Where the magic of each WP2ORDER table in the package starts; one in a loader that takes an order.
+private func orderTables(_ p: [UInt8]) -> [Int] {
+    let magic = [UInt8]("WP2ORDER".utf8)
+    guard p.count >= headerSize + magic.count else { return [] }
+    return (headerSize...p.count - magic.count).filter { i in p[i] == magic[0] && p[i..<i + magic.count].elementsEqual(magic) }
+}
+
+/// Fields of the table at `t`: 24 when `ORDEREND` follows that many, else 16 (cmf-watch-sdk docs/app-order.md).
+private func orderFields(_ p: [UInt8], at t: Int) -> Int {
+    let end = [UInt8]("ORDEREND".utf8), e = t + 24 * 24
+    return e + end.count <= p.count && p[e..<e + end.count].elementsEqual(end) ? 24 : 16
+}
+
+/// How many names the loader package's order table takes: 24 in a loader for 24 app slots, else 16.
+public func orderCapacity(_ package: Data) -> Int {
+    let p = [UInt8](package)
+    return orderTables(p).first.map { orderFields(p, at: $0 + 8) } ?? 16
 }
 
 /// The loader package with the Apps menu order `names` (package names, first row first) in its WP2ORDER table,
 /// re-signed: the image CRC at 0x30, then the header CRC at 0x34. Install it to slot 0xFF like any loader.
 public func setOrder(_ package: Data, names: [String]) throws -> Data {
     var p = [UInt8](package)
-    let magic = [UInt8]("WP2ORDER".utf8), fields = 16, field = 24
+    let hits = orderTables(p), field = 24
+    guard hits.count == 1 else { throw OrderError.noTable }
+    let t = hits[0] + 8, fields = orderFields(p, at: t)
+    guard t + fields * field <= p.count else { throw OrderError.noTable }
     let encoded = names.map { [UInt8]($0.utf8) }
     guard encoded.count <= fields, encoded.allSatisfy({ (1...23).contains($0.count) }) else { throw OrderError.badNames }
-    guard p.count >= headerSize + magic.count else { throw OrderError.noTable }
-    let hits = (headerSize...p.count - magic.count).filter { i in p[i] == magic[0] && Array(p[i..<i + magic.count]) == magic }
-    guard hits.count == 1, hits[0] + magic.count + fields * field <= p.count else { throw OrderError.noTable }
-    let t = hits[0] + magic.count
     let table = encoded.flatMap { $0 + [UInt8](repeating: 0, count: field - $0.count) }
     p.replaceSubrange(t..<t + fields * field, with: table + [UInt8](repeating: 0, count: fields * field - table.count))
     func put(_ v: UInt32, at o: Int) { for k in 0..<4 { p[o + k] = UInt8(v >> (8 * k) & 0xFF) } }

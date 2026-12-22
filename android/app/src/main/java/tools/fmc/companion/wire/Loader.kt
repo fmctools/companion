@@ -21,7 +21,7 @@ data class Stub(val version: Long, val abiMinor: Int?, val model: Int = MODEL_WP
 data class LoaderState(val stub: Stub, val loader: PackageHeader?, val apps: Map<Int, PackageHeader>,
                        val figos: Boolean = false, val figosApps: List<FigosApp>? = null) {
     /** How many app slots this stub has. */
-    val slots get() = appSlots(stub.version)
+    val slots get() = appSlots(stub.version, stub.model)
 }
 
 /** `status ‖ version:u32le ‖ abi_minor [‖ model]`; an older stub reads 0xFE as a bad slot (`01`). */
@@ -51,6 +51,6 @@ suspend fun readLoader(s: Requester, probeMs: Long = 2500): LoaderState? {
     }
     val figos = parseShellReply(s.call(Cmd.INFO, bytes(SHELL_SLOT), 4000))
     val apps = sortedMapOf<Int, PackageHeader>()
-    if (!figos) for (slot in 0 until appSlots(stub.version)) read(slot)?.let { apps[slot] = it }
+    if (!figos) for (slot in 0 until appSlots(stub.version, stub.model)) read(slot)?.let { apps[slot] = it }
     return LoaderState(stub, read(LOADER_SLOT), apps, figos)
 }

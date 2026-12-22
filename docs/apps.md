@@ -89,8 +89,11 @@ next read of the watch. Update App Loader installs the patched loader too, and t
 loader CRC with that, so an ordered loader doesn't read as outdated. A store loader without the table (older than the
 feature) can't carry the order: it stays on the phone.
 
-The stub has 8 app slots before version 8 and 16 from it (`appSlots(stub:)` in WireKit, `appSlots` in the Android
-wire). The version is INFO on slot `0xFE`; `readLoader`, `installed` and `install` read that many.
+The table takes 16 names, or 24 in a loader for 24 app slots (`orderCapacity`); names past that stay on the phone.
+
+The stub has 8 app slots before version 8, 16 from it, and 24 from version 29 on a Watch Pro 2 and 26 on a Watch 3 Pro
+(`appSlots` in WireKit and the Android wire). The version and the model are INFO on slot `0xFE`; `readLoader`,
+`installed` and `install` read that many.
 
 ## Widget icons in packages
 
