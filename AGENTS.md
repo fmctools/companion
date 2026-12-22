@@ -9,3 +9,5 @@
   how it waits for the watch and how fast it gets there.
 - [docs/emoji-packs.md](docs/emoji-packs.md): emoji packs from the store: slot 0xFD, the stub and model check, restart,
   progress and cancel, the test vectors.
+- [docs/widgets.md](docs/widgets.md): the watch's widget cards: the stock command, how the Watch Pro 2 and Watch 3 Pro differ,
+  the catalog and its pictures, the test vectors.

@@ -23,6 +23,8 @@ object StockCmd {
     val WF_FINISH_ACK2 = k(0x9065); val WF_INSTALLED = k(0xA055)
     /** get (`00`) or set (`01 ‖ active ‖ count ‖ 00 ‖ ids`) the dial list (cmf-watch-sdk docs/recon.md, "Stock watch faces") */
     val WF_LIST = k(0x9055)
+    /** get (`00`) or set the cards left of the face (Cards.kt) */
+    val CARD_LIST = k(0x906D); val CARD_LIST_REP = k(0xA06D)
     /** ble-protocol.ts `time`, `fwGet` */
     val TIME = k(0x8004); val FW_GET = k(0x8006)
     /** The firmware update (ble.ts flashFirmware, cmf-watch-sdk docs/ota.md). a043/a044 end it, meaning undocumented. */

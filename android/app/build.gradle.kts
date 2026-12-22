@@ -56,6 +56,9 @@ android {
         buildConfig = true
     }
 
+    // the widgets' pictures and their catalog, one copy for both apps
+    sourceSets["main"].assets.srcDir("../../ios/App/Widgets")
+
     testOptions.unitTests.all {
         // The protocol vectors are shared with iOS, read in place: a changed vector fails both apps.
         it.systemProperty("vectors", rootDir.resolve("../ios/WireKit/Tests/WireKitTests").path)
