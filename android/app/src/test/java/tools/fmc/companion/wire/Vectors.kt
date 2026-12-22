@@ -23,8 +23,6 @@ object Vectors {
     val compat: JSONObject by lazy { load("face-compat-vectors.json") }
     /** Made by tools/rescue-vectors.ts from the site's Watch.authenticate, Watch.pair and Watch.factoryReset. */
     val rescue: JSONObject by lazy { load("rescue-vectors.json") }
-    /** Made by tools/emoji-vectors.py with the SDK's wp2apps emoji install and remove. */
-    val emoji: JSONObject by lazy { load("emoji-vectors.json") }
     /** Made by tools/card-vectors.py with the SDK's wp2apps.cards. */
     val cards: JSONObject by lazy { load("card-vectors.json") }
 
