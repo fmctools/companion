@@ -357,9 +357,11 @@ struct AppsTab: View {
                 .navigationDestination(for: String.self) { value in
                     // "store:<name>" from All: the store page; a bare name: the app's settings
                     // "headers:<name>|<host>": the headers its requests to that host carry
+                    // "groqkey:<name>": the Groq API key of audio.transcribe
                     if value == "firmware" { FirmwareView() }
                     else if value.hasPrefix("list:") { StoreListView(kind: String(value.dropFirst(5))) }
                     else if value.hasPrefix("store:") { AppView(name: String(value.dropFirst(6)), store: true) }
+                    else if value.hasPrefix("groqkey:") { GroqKeyView(package: String(value.dropFirst(8))) }
                     else if value.hasPrefix("headers:") {
                         let p = value.dropFirst(8).split(separator: "|", maxSplits: 1).map(String.init)
                         HeadersView(package: p[0], host: p.count > 1 ? p[1] : "")
@@ -1079,6 +1081,9 @@ struct AppView: View {
                     Text("\(app.title) asked the phone to fetch these on its own, for its widget or page on the watch. They run while the phone is connected to the watch.")
                 }
             }
+            if name == "dictate" {
+                Section { DictateStorageLocation() }
+            }
             if caps.isEmpty {
                 Section {
                     Text("\(app.title) hasn't asked for anything on your phone.").foregroundStyle(.secondary)
@@ -1104,6 +1109,14 @@ struct AppView: View {
                                 LabeledContent("Headers") {
                                     let n = perms.headers(name, host).count
                                     Text(n == 0 ? String(localized: "None") : "\(n)")
+                                }
+                                .padding(.leading, 41)
+                            }
+                        }
+                        if cap == "groq" {
+                            NavigationLink(value: "groqkey:\(name)") {
+                                LabeledContent("Groq API key") {
+                                    Text(perms.groqKey(name) == nil ? String(localized: "Not set") : String(localized: "Set"))
                                 }
                                 .padding(.leading, 41)
                             }
@@ -1164,6 +1177,7 @@ struct AppView: View {
         case "weather": String(localized: "Weather")
         case "notifications": String(localized: "Notifications")
         case "notify": String(localized: "Send Notifications")
+        case "groq": String(localized: "Groq Transcription")
         default: cap.hasPrefix("http:") ? String(cap.dropFirst(5)) : cap
         }
     }
@@ -1176,6 +1190,7 @@ struct AppView: View {
         case "weather": "cloud.sun.fill"
         case "notifications": "bell.badge.fill"
         case "notify": "app.badge.fill"
+        case "groq": "waveform"
         default: "globe"
         }
     }
@@ -1186,6 +1201,7 @@ struct AppView: View {
         case "notify": .orange
         case "location", "reminders": .blue
         case "weather": .cyan
+        case "groq": .purple
         default: .gray
         }
     }
@@ -1306,6 +1322,28 @@ struct SettingField: View {
         } catch {
             problem = String(localized: "Not saved: the app's storage on this phone is full.")
         }
+    }
+}
+
+/// The Groq API key of audio.transcribe: in the Keychain, never sent to the watch.
+struct GroqKeyView: View {
+    let package: String
+    @State private var key = ""
+
+    var body: some View {
+        List {
+            Section {
+                SecureField("API key", text: $key)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            } footer: {
+                Text("Used to send \(package)'s recordings to Groq's whisper-large-v3-turbo for transcription. It stays on this iPhone in the Keychain and is sent only to api.groq.com; it never goes to the watch.")
+            }
+        }
+        .navigationTitle("Groq API key")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { key = Permissions.shared.groqKey(package) ?? "" }
+        .onChange(of: key) { Permissions.shared.setGroqKey(package, key) }
     }
 }
 

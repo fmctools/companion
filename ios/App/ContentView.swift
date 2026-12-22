@@ -21,6 +21,7 @@ struct FMCCompanionApp: App {
 
     init() {
         Analytics.start()
+        Task { await DictateNotes.shared.retry() }
         // the catalog's pictures: fmc.tools sends them with max-age 30 days, so one seen is read from disk after
         URLCache.shared = URLCache(memoryCapacity: 50 << 20, diskCapacity: 300 << 20)
         #if DEBUG

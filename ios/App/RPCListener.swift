@@ -291,10 +291,13 @@ actor KLock {
             apps = state.apps.mapValues(\.name)
         }
         let package = named ?? apps[slot], who = package ?? "slot \(slot)"
-        // empty: a part of http.request before its last
-        guard let out = await answer(message, package: package, host: PhoneServices.shared), !out.isEmpty else { return }
+        // empty: a part of http.request or a chunk of audio.transcribe before the last
+        let methodByte: UInt8? = message.count > 4 ? message[message.startIndex + 4] : nil
+        // finish of audio.transcribe uploads to Groq: up to 25 s, inside the 30 s the background task gives
+        let deadline: Duration = methodByte == RPCMethod.audio ? .seconds(30) : .seconds(7)
+        guard let out = await answer(message, package: package, host: PhoneServices.shared, deadline: deadline), !out.isEmpty else { return }
         // "R1Q id method …" in, "R1A id status index total" out
-        let method = message.count > 4 ? DevLog.methods[message[message.startIndex + 4]] ?? "?" : "?"
+        let method = methodByte.flatMap { DevLog.methods[$0] } ?? "?"
         let status = out.first.flatMap { $0.count > 4 ? Int($0[$0.startIndex + 4]) : nil }
             .map { $0 < DevLog.statuses.count ? DevLog.statuses[$0] : "\($0)" } ?? "?"
         do {

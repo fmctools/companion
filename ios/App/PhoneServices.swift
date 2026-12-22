@@ -59,6 +59,7 @@ import WireKit
         case "notifications": false
         // ponytail: the system drops a notification the user turned off; no sync read of that here
         case "notify": true
+        case "groq": true // no OS permission: the key check is in transcribe
         default: cap.hasPrefix("http:")
         }
     }
@@ -233,6 +234,51 @@ import WireKit
         return (r.0, r.1)
     }
 
+    func browseNotes(_ args: Data) async throws -> [Data] {
+        try await DictateNotes.shared.browse(args)
+    }
+
+    func startNote(_ note: Data?) async throws -> (operation: Data, note: Data) {
+        try await DictateNotes.shared.start(note)
+    }
+
+    func noteResult(_ operation: Data) async throws -> NoteResult? {
+        try await DictateNotes.shared.result(operation)
+    }
+
+    func commitNote(_ operation: Data, note: Data, text: String) async throws -> NoteResult {
+        try await DictateNotes.shared.commit(operation, note: note, text: text)
+    }
+
+    /// audio.transcribe's finish: the package's Groq key, the multipart WAV, the plain-text transcript. The audio goes
+    /// only to api.groq.com and is not stored; the key is never logged.
+    func transcribe(_ package: String, wav: Data) async throws -> String {
+        guard let key = Permissions.shared.groqKey(package) else { throw RPCStatus.denied }
+        var req = URLRequest(url: URL(string: "https://api.groq.com/openai/v1/audio/transcriptions")!, timeoutInterval: 20)
+        req.httpMethod = "POST"
+        req.setValue("FMC-Companion", forHTTPHeaderField: "User-Agent")
+        req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        req.setValue("multipart/form-data; boundary=\(groqBoundary)", forHTTPHeaderField: "Content-Type")
+        req.httpBody = groqMultipart(wav: wav)
+        let (code, body) = try await withDeadline(.seconds(25)) { [req] in
+            let (bytes, response) = try await Self.groq.bytes(for: req, delegate: SameHost())
+            var body = Data()
+            for try await b in bytes {
+                body.append(b)
+                if body.count > 8192 { throw RPCStatus.unavailable }
+            }
+            return ((response as? HTTPURLResponse)?.statusCode ?? 0, body)
+        }
+        switch code {
+        case 200..<300:
+            let text = String(decoding: body, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            return text
+        case 401, 403: throw RPCStatus.denied
+        case 413: throw RPCStatus.tooLarge
+        default: throw RPCStatus.unavailable
+        }
+    }
+
     func notifications(limit: Int) async throws -> [PhoneNotification] { throw RPCStatus.unavailable }
 
     /// A local notification with the default sound, or none. "Find my phone" is the same with its sound on: critical
@@ -273,6 +319,15 @@ import WireKit
         c.httpShouldSetCookies = false
         c.urlCache = nil
         c.timeoutIntervalForRequest = 6
+        return URLSession(configuration: c)
+    }()
+
+    private static let groq: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.httpCookieStorage = nil
+        c.httpShouldSetCookies = false
+        c.urlCache = nil
+        c.timeoutIntervalForRequest = 20
         return URLSession(configuration: c)
     }()
 

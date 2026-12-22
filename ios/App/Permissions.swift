@@ -54,12 +54,13 @@ import WireKit
 
     func pendingCount(_ package: String) -> Int { caps(package).filter { isPending(package, $0) }.count }
 
-    /// Forgets every answer, the headers, the sign-ins and the cookies: the next calls ask again.
+    /// Forgets every answer, the headers, the sign-ins, the Groq key and the cookies: the next calls ask again.
     func reset(_ package: String) {
         for cap in caps(package) where cap.hasPrefix("http:") {
             setHeaders(package, String(cap.dropFirst(5)), [])
             Logins.shared.set(package, String(cap.dropFirst(5)), nil)
         }
+        setGroqKey(package, "")
         PhoneServices.shared.clearCookies(package)
         Jobs.shared.clear(package)
         store.grants[package] = nil
@@ -111,6 +112,18 @@ import WireKit
         save()
     }
 
+    /// The Groq API key of audio.transcribe: in the Keychain (account `g|<package>`), never logged or sent to the watch.
+    func groqKey(_ package: String) -> String? {
+        guard let key = Keychain.get("g|\(package)")?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else { return nil }
+        return key
+    }
+
+    func setGroqKey(_ package: String, _ key: String) {
+        let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        Keychain.set("g|\(package)", k.isEmpty ? nil : k)
+    }
+    }
+
     func showText(_ package: String) -> Bool { store.showText.contains(package) }
 
     func setShowText(_ package: String, _ on: Bool) {
@@ -126,6 +139,7 @@ import WireKit
         case "weather": String(localized: "the weather where you are")
         case "notifications": String(localized: "your notifications")
         case "notify": String(localized: "to send you notifications")
+        case "groq": String(localized: "to send your voice to Groq for transcription")
         default: cap.hasPrefix("http:") ? String(localized: "the web: \(String(cap.dropFirst(5)))") : cap
         }
     }
