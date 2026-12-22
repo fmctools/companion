@@ -34,6 +34,7 @@ import tools.fmc.companion.wire.CardSchedule
 import tools.fmc.companion.wire.FigosCaller
 import tools.fmc.companion.wire.FigosClock
 import tools.fmc.companion.wire.InstallError
+import tools.fmc.companion.wire.Method
 import tools.fmc.companion.wire.LOADER_SLOT
 import tools.fmc.companion.wire.PushKind
 import tools.fmc.companion.wire.SHELL_SLOT
@@ -168,8 +169,10 @@ class RpcService : Service() {
             val named = caller.packageOf(m)
             if (parseRequest(m) == null) continue
             val pkg = if (slot == SHELL_SLOT) named ?: continue else names[slot] ?: kLock.withLock { packageIn(s, slot) }?.also { names[slot] = it } ?: continue
-            // empty: a part of http.request before its last
-            val replies = answer(pkg, m, phone)?.takeIf { it.isNotEmpty() } ?: continue
+            // empty: a part of http.request or a chunk of audio.transcribe before the last
+            // finish of audio.transcribe uploads to Groq or runs SpeechRecognizer: up to 25 s, so it gets 30 s of budget
+            val budget = if (m.size > 4 && m.u8(4) == Method.AUDIO) 30_000L else 7000L
+            val replies = answer(pkg, m, phone, budget)?.takeIf { it.isNotEmpty() } ?: continue
             val line = DevLog.request(pkg, m, replies)
             try {
                 kLock.withLock { for (r in replies) s.send(r) }

@@ -25,6 +25,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import tools.fmc.companion.wire.Event
+import tools.fmc.companion.wire.GROQ_BOUNDARY
+import tools.fmc.companion.wire.groqMultipart
 import tools.fmc.companion.wire.HTTP_BODY_MAX
 import tools.fmc.companion.wire.HttpCall
 import tools.fmc.companion.wire.KeyValueStore
@@ -127,6 +129,36 @@ class PhoneServices(private val context: Context, private val grants: Grants) : 
             MediaAction.TOGGLE -> if (playing) t.pause() else t.play()
             MediaAction.NEXT -> t.skipToNext()
             else -> t.skipToPrevious()
+        }
+    }
+
+    override suspend fun browseNotes(args: ByteArray) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { dictateNotes.browse(args) }
+
+    override suspend fun startNote(note: String?) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { dictateNotes.start(note) }
+
+    override suspend fun noteResult(operation: String) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { dictateNotes.result(operation) }
+
+    override suspend fun commitNote(operation: String, note: String, text: String) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { dictateNotes.commit(operation, note, text) }
+
+    /** audio.transcribe's finish: the package's Groq key, the multipart WAV, the plain-text transcript. The audio
+     *  goes only to api.groq.com and is not stored; the key is never logged. */
+    override suspend fun transcribe(pkg: String, wav: ByteArray): String {
+        val key = grants.groqKey(pkg) ?: throw RpcError(RpcStatus.DENIED)
+        val (code, body) = fetch("https://api.groq.com/openai/v1/audio/transcriptions", timeoutMs = 20_000, max = 8192,
+            method = "POST", body = groqMultipart(wav),
+            headers = listOf("Authorization" to "Bearer $key", "Content-Type" to "multipart/form-data; boundary=$GROQ_BOUNDARY"))
+        return when (code) {
+            in 200..299 -> {
+                if (body.size > 8192) throw RpcError(RpcStatus.UNAVAILABLE)
+                body.toString(Charsets.UTF_8).trim()
+            }
+            401, 403 -> throw RpcError(RpcStatus.DENIED)
+            413 -> throw RpcError(RpcStatus.TOO_LARGE)
+            else -> throw RpcError(RpcStatus.UNAVAILABLE)
         }
     }
 

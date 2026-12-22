@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -667,6 +668,8 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
     }
     // "list:<kind>": See all or a category of the Store (Store.kt)
     if (value.startsWith("list:")) return StoreListScreen(model, value.removePrefix("list:"), open, back)
+    // "groqkey:<name>": the Groq API key of audio.transcribe
+    if (value.startsWith("groqkey:")) return GroqKeyScreen(value.removePrefix("groqkey:"), back)
     // "store:<name>" from All: the store page; a bare name: the app's settings (permissions, Update, Delete)
     val store = value.startsWith("store:")
     val name = value.removePrefix("store:")
@@ -798,6 +801,7 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                     }
                 }
             }
+            if (name == "dictate") item { Section { DictateStorageLocation() } }
             if (caps.isEmpty()) item {
                 Section { Text(stringResource(R.string.asked_nothing, app.title), color = Fmc.secondary) }
             } else {
@@ -830,6 +834,15 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Text(stringResource(R.string.headers), Modifier.weight(1f))
                                     Text(if (n == 0) stringResource(R.string.none) else "$n", color = Fmc.secondary)
+                                    Text("  ›", color = Fmc.secondary)
+                                }
+                            }
+                            if (cap == "groq") {
+                                Row(Modifier.fillMaxWidth().padding(start = 50.dp).clickable { open("groqkey:$name") },
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(R.string.groq_key), Modifier.weight(1f))
+                                    Text(stringResource(if (grants.groqKey(name) == null) R.string.groq_key_not_set else R.string.groq_key_set),
+                                        color = Fmc.secondary)
                                     Text("  ›", color = Fmc.secondary)
                                 }
                             }
@@ -897,6 +910,7 @@ fun capTitle(cap: String) = when (cap) {
     "notifications" -> str(R.string.cap_notifications)
     "notify" -> str(R.string.cap_notify)
     "media" -> str(R.string.cap_media)
+    "groq" -> str(R.string.cap_groq)
     else -> cap.removePrefix("http:")
 }
 
@@ -908,6 +922,7 @@ private fun CapTile(cap: String) = when (cap) {
     "notifications" -> IconTile(Icons.Default.Notifications, Color(0xFFE53935))
     "notify" -> IconTile(Icons.Default.Notifications, Color(0xFFFB8C00))
     "media" -> IconTile(Icons.Default.PlayArrow, Color(0xFFD81B60))
+    "groq" -> IconTile(Icons.Default.Call, Color(0xFF8E24AA))
     else -> IconTile(painterResource(R.drawable.ic_public), Color(0xFF757575))
 }
 
@@ -1099,6 +1114,25 @@ private fun ColumnScope.InfoStrip(app: WatchApp, listing: StoreApps.Listing) {
         }
     }
     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+}
+
+/** The Groq API key of audio.transcribe: encrypted on the phone, never sent to the watch. */
+@Composable
+fun GroqKeyScreen(pkg: String, back: () -> Unit) {
+    val context = LocalContext.current
+    val grants = remember { Grants(context) }
+    var key by remember { mutableStateOf(grants.groqKey(pkg) ?: "") }
+    Column {
+        Bar(stringResource(R.string.groq_key), back)
+        LazyColumn {
+            item {
+                Section("api.groq.com", footer = stringResource(R.string.groq_key_footer, pkg)) {
+                    androidx.compose.material3.OutlinedTextField(key, { key = it; grants.setGroqKey(pkg, it) },
+                        Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.groq_key_label)) }, singleLine = true)
+                }
+            }
+        }
+    }
 }
 
 /** Name/value pairs the app's requests to `host` carry (an API key, `Authorization: Bearer …`). Kept encrypted on the

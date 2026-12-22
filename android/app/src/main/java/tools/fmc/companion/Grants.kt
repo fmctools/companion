@@ -42,12 +42,13 @@ class Grants(context: Context) {
 
     fun pendingCount(pkg: String) = caps(pkg).count { isPending(pkg, it) }
 
-    /** Forgets every answer, the headers, the sign-ins and the cookies: the next calls ask again. */
+    /** Forgets every answer, the headers, the sign-ins, the Groq key and the cookies: the next calls ask again. */
     fun reset(pkg: String) {
         caps(pkg).filter { it.startsWith("http:") }.map { it.removePrefix("http:") }.forEach {
             secure["h|$pkg|$it"] = null
             secure["o|$pkg|$it"] = null // Logins
         }
+        secure["g|$pkg"] = null
         Cookies.clear(pkg)
         jobs.clear(pkg)
         val e = prefs.edit()
@@ -89,6 +90,15 @@ class Grants(context: Context) {
             prefs.edit().putLong("p|$pkg|http:$host", System.currentTimeMillis()).apply()
     }
 
+    /** The Groq API key of audio.transcribe: encrypted on the phone (`g|<package>`), never logged or sent to the watch. */
+    fun groqKey(pkg: String): String? = secure["g|$pkg"]?.trim()?.takeIf { it.isNotEmpty() }
+
+    fun setGroqKey(pkg: String, key: String) {
+        val k = key.trim()
+        secure["g|$pkg"] = if (k.isEmpty()) null else k
+    }
+    }
+
     fun showText(pkg: String) = prefs.getBoolean("show|$pkg", false)
     fun setShowText(pkg: String, on: Boolean) = prefs.edit().putBoolean("show|$pkg", on).apply()
 }
@@ -102,6 +112,7 @@ fun askTitle(context: Context, pkg: String, cap: String, write: Boolean) = when 
     cap == "notifications" -> context.getString(R.string.ask_notifications, pkg)
     cap == "notify" -> context.getString(R.string.ask_notify, pkg)
     cap == "media" -> context.getString(R.string.ask_media, pkg)
+    cap == "groq" -> context.getString(R.string.ask_groq, pkg)
     else -> context.getString(R.string.ask_http, pkg, cap.removePrefix("http:"))
 }
 
