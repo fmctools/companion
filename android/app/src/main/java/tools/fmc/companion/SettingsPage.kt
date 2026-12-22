@@ -1,12 +1,10 @@
 package tools.fmc.companion
 
 import android.content.Context
-import android.view.ContextThemeWrapper
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -42,7 +40,6 @@ import tools.fmc.companion.wire.storageKey
 /** A watch app's own settings page (docs/apps.md, "Settings pages"). */
 @Composable
 fun SettingsPageScreen(pkg: String, html: String, back: () -> Unit) {
-    val dark = isSystemInDarkTheme()
     var asking by remember { mutableStateOf<Pair<String, CompletableDeferred<Boolean>>?>(null) }
     asking?.let { (host, answer) ->
         val done = { yes: Boolean -> asking = null; answer.complete(yes); Unit }
@@ -53,9 +50,8 @@ fun SettingsPageScreen(pkg: String, html: String, back: () -> Unit) {
     Column {
         Bar(stringResource(R.string.settings), back)
         AndroidView({ context ->
-            // the page's prefers-color-scheme follows the theme, and the activity's is always light
-            val theme = if (dark) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar
-            WebView(ContextThemeWrapper(context, theme)).apply {
+            // the page's prefers-color-scheme follows the activity's theme (values-night/themes.xml)
+            WebView(context).apply {
                 @Suppress("SetJavaScriptEnabled")
                 settings.javaScriptEnabled = true
                 settings.blockNetworkLoads = true

@@ -1,0 +1,4 @@
+<resources>
+    <!-- Dark in values-night: a theme that stays light in dark mode gets its colours inverted by the system's force-dark. -->
+    <style name="Theme.Companion" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>
