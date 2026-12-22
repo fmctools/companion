@@ -30,6 +30,10 @@ import WireKit
         switch phase { case .idle, .checking: true; default: false }
     }
 
+    /// The last watch read runs figOS, which shows no watch faces: the app hides them. Kept over launches and failed
+    /// reads, so the Watch faces tab doesn't come and go with the connection.
+    private(set) var runsFigos = UserDefaults.standard.bool(forKey: "runs-figos")
+
     /// When the last read began.
     private(set) var lastCheck: Date?
     /// A firmware was sent: the watch installs it and restarts, and is read every 20 s till it answers with it.
@@ -44,6 +48,8 @@ import WireKit
         do {
             let state = try await read()
             phase = .checked(state)
+            runsFigos = state?.figos == true
+            UserDefaults.standard.set(runsFigos, forKey: "runs-figos")
             Analytics.track("watch_connected", ["firmware": state == nil ? "stock" : "patched"])
             lastLoader = state
             RPCListener.shared.update(state)
@@ -123,6 +129,7 @@ extension WatchModel {
     func demo(_ phase: Phase, installing: Bool = false) {
         self.phase = phase
         self.installing = installing
+        if case .checked(let state) = phase { runsFigos = state?.figos == true }
         lastCheck = .now
     }
 }

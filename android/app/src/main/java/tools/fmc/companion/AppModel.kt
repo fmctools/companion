@@ -208,6 +208,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (on) RpcService.start(getApplication()) else RpcService.stop(getApplication())
     }
 
+    /**
+     * The last watch read runs figOS, which shows no watch faces and whose apps call no phone services: the app hides
+     * both. Kept over launches and failed reads, so the Watch faces tab doesn't come and go with the connection.
+     */
+    var runsFigos by mutableStateOf(prefs.getBoolean("figos", false))
+        private set
+
     val loader get() = (phase as? Phase.Checked)?.state
 
     /** The last read while a new one runs: lists keep their rows through a refresh. */
@@ -257,7 +264,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Screenshots (`--es demo <state>`, DEBUG): the watch as if read, without Bluetooth. */
-    fun demo(phase: Phase) { this.phase = phase; lastCheck = System.currentTimeMillis() }
+    fun demo(phase: Phase) {
+        this.phase = phase
+        lastCheck = System.currentTimeMillis()
+        if (phase is Phase.Checked) runsFigos = phase.state?.figos == true
+    }
 
     fun check() = viewModelScope.launch {
         lastCheck = System.currentTimeMillis()
@@ -268,6 +279,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             Phase.Failed(e.message ?: str(R.string.watch_read_failed))
         }
         lastLoader = loader
+        if (phase is Phase.Checked) {
+            val was = runsFigos
+            runsFigos = loader?.figos == true
+            prefs.edit().putBoolean("figos", runsFigos).apply()
+            // the services wait out figOS (RpcService.start); another firmware again: on, if they were
+            if (was && !runsFigos && services) RpcService.start(getApplication())
+        }
         // an order the watch refused with Busy goes now
         if (AppOrder.unsent) viewModelScope.launch { AppOrder.send(getApplication(), this@AppModel) }
         if (phase is Phase.Checked) Analytics.track("watch_connected", mapOf("firmware" to if (loader == null) "stock" else "patched"))

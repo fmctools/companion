@@ -100,6 +100,7 @@ import tools.fmc.companion.wire.packageDevices
 import tools.fmc.companion.wire.parseHeader
 import tools.fmc.companion.wire.settingsPageUrl
 import tools.fmc.companion.wire.FIGOS_SLOT
+import tools.fmc.companion.wire.FigosApp
 import tools.fmc.companion.wire.FigosError
 import tools.fmc.companion.wire.KIND_WASM
 import tools.fmc.companion.wire.figosRemove
@@ -437,7 +438,8 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
             }
             if (!showAll && !editing && query.isBlank()) item { AppsHero(model, loader, all, firmware, connect) }
             // what the apps asked for and nobody answered yet: Allow / Don't Allow right here
-            val asks = grants.pending()
+            // figOS's apps ask nothing: what is left is from the App Loader's apps, and waits for them
+            val asks = if (model.runsFigos) emptyList() else grants.pending()
             if (!showAll && !editing && asks.isNotEmpty()) item("asks") {
                 Section(stringResource(R.string.waiting_answer), stringResource(R.string.requests_footer)) {
                     asks.forEachIndexed { i, (pkg, cap) ->
@@ -1112,6 +1114,8 @@ object AppsDemo {
         fun show(apps: Map<Int, PackageHeader>) {
             model.demo(Phase.Checked(if (state == "stock") null else LoaderState(Stub(10, 4), loader, apps)))
         }
+        if (state == "figos") return model.demo(Phase.Checked(LoaderState(Stub(13, 4), null, emptyMap(), true,
+            listOf(FigosApp("tally", "Tally", 9120, 1024)))))
         show(emptyMap())
         if (state == "asks") {
             val now = System.currentTimeMillis()

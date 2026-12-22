@@ -9,13 +9,15 @@ struct FMCCompanionApp: App {
     @State private var catalog = Catalog()
     // DEBUG screenshots: `-watch` opens the Watch tab, `-apps` Apps, `-app <name>` that app's page
     @State private var tab = CommandLine.arguments.contains(where: { $0 == "-watch" || $0 == "-firmware" || $0 == "-widgets" }) ? 1
-        : CommandLine.arguments.contains(where: { $0 == "-apps" || $0 == "-app" }) ? 2 : 0
+        : CommandLine.arguments.contains(where: { $0 == "-apps" || $0 == "-app" }) || WatchModel.shared.runsFigos ? 2 : 0
     /// The catalog's navigation: face ids. A link to a face replaces it.
     @State private var path: [String] = []
     /// A `fmc://set` link waiting for the user's yes.
     @State private var setting: SettingLink?
     /// An `fmc://set` link with a token in it: refused.
     @State private var secretLink = false
+    /// A link to a face, and the watch runs figOS.
+    @State private var figosLink = false
 
     init() {
         Analytics.start()
@@ -30,12 +32,14 @@ struct FMCCompanionApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                CatalogView(path: $path)
-                    .tabItem { Label("Watch faces", systemImage: "square.grid.2x2") }
-                    .tag(0)
+                if !watch.runsFigos {
+                    CatalogView(path: $path)
+                        .tabItem { Label("Watch faces", systemImage: "square.grid.2x2") }
+                        .tag(0)
+                }
                 AppsTab()
                     .tabItem { Label("Apps", systemImage: "square.grid.3x3.fill") }
-                    .badge(Permissions.shared.pending.count)
+                    .badge(watch.runsFigos ? 0 : Permissions.shared.pending.count)
                     .tag(2)
                 ContentView()
                     .tabItem { Label("Watch", systemImage: "applewatch") }
@@ -54,7 +58,14 @@ struct FMCCompanionApp: App {
             } message: {
                 Text("Nothing was saved. A token goes in Headers on the app's page, never in a link or QR code. If this link was shared or saved anywhere, delete that token and make a new one.")
             }
+            .alert("Your watch runs figOS", isPresented: $figosLink) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("figOS has its own watch face and doesn't take faces from fmc.tools.")
+            }
             .onChange(of: Permissions.shared.open) { if $1 != nil { tab = 2 } }
+            // the tab on screen is gone
+            .onChange(of: watch.runsFigos) { if $1, tab == 0 { tab = 1 } }
             .environment(account)
             .environment(watch)
             .environment(catalog)
@@ -84,6 +95,10 @@ extension FMCCompanionApp {
             return
         }
         guard let id = FaceLink.watchface(url) else { return }
+        if watch.runsFigos {
+            figosLink = true
+            return
+        }
         tab = 0
         path = [id]
     }
@@ -125,8 +140,8 @@ struct ContentView: View {
                 } footer: {
                     Text("Keep the watch connected in Nothing X. The app only reads from it.")
                 }
-                // faces and firmware are the watch's: only while it is connected
-                if case .checked = watch.phase {
+                // faces and firmware are the watch's: only while it is connected; figOS shows no such faces
+                if case .checked = watch.phase, !watch.runsFigos {
                     FacesOnWatchSection()
                 }
                 Section {
@@ -254,6 +269,9 @@ struct WatchStatus: View {
                     // the face on screen once connected; till then what the app is doing
                     switch watch.phase {
                     case .checking: ProgressView().tint(.white)
+                    // the watch still names a stock face, but figOS is on its screen
+                    case .checked where watch.runsFigos:
+                        Text(verbatim: "figOS").font(.system(.subheadline, design: .rounded, weight: .bold)).foregroundStyle(.white)
                     case .checked: if let active { DialPicture(slot: active) } else { Color.black }
                     case .idle, .failed:
                         Image(systemName: "antenna.radiowaves.left.and.right.slash")

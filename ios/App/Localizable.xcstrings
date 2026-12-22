@@ -12218,6 +12218,62 @@
           }
         }
       }
+    },
+    "Your watch runs figOS" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu reloj usa figOS"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी घड़ी figOS चलाती है"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На часах figOS"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На годиннику figOS"
+          }
+        }
+      }
+    },
+    "figOS has its own watch face and doesn't take faces from fmc.tools." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "figOS tiene su propia esfera y no acepta esferas de fmc.tools."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "figOS का अपना वॉच फ़ेस है, वह fmc.tools के फ़ेस नहीं लेता।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У figOS свой циферблат, циферблаты с fmc.tools она не принимает."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "figOS має власний циферблат і не приймає циферблати з fmc.tools."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

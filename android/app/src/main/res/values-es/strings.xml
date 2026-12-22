@@ -393,6 +393,8 @@
     <string name="figos_refused">figOS respondió: %1$s</string>
     <string name="figos_running">Con figOS</string>
     <string name="figos_list_failed">figOS no dio la lista de sus apps. Conecta de nuevo para volver a intentarlo.</string>
+    <string name="figos_faces_title">Tu reloj usa figOS</string>
+    <string name="figos_faces_text">figOS tiene su propia esfera y no acepta esferas de fmc.tools.</string>
     <string name="connect_failed_install">No se pudo conectar con el reloj. Tenlo junto al teléfono e inténtalo de nuevo.</string>
     <string name="delete_to_make_room">Elimina una app que no uses e inténtalo de nuevo.</string>
     <plurals name="apps_on_watch">

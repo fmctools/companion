@@ -165,6 +165,8 @@ class Nav {
     var firmware by mutableStateOf(false)
     var rescue by mutableStateOf(false)
     var widgets by mutableStateOf(false)
+    /** A link to a face, and the watch runs figOS. */
+    var figosLink by mutableStateOf(false)
 
     /** Back to the tab's root. */
     fun root() { pages.clear(); signingIn = false; apps.clear(); developer = false; firmware = false; rescue = false; widgets = false }
@@ -185,13 +187,18 @@ fun App(model: AppModel, nav: Nav) {
             else -> nav.face = null
         }
     }
+    // the tab on screen is gone
+    LaunchedEffect(model.runsFigos) { if (model.runsFigos && nav.tab == 0) { nav.root(); nav.tab = 1 } }
+    if (nav.figosLink) AlertDialog({ nav.figosLink = false }, title = { Text(stringResource(R.string.figos_faces_title)) },
+        text = { Text(stringResource(R.string.figos_faces_text)) },
+        confirmButton = { TextButton({ nav.figosLink = false }) { Text(stringResource(R.string.ok)) } })
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                NavigationBarItem(nav.tab == 0, { nav.tab = 0; nav.root() },
+                if (!model.runsFigos) NavigationBarItem(nav.tab == 0, { nav.tab = 0; nav.root() },
                     icon = { Icon(Icons.Default.Home, null) }, label = { Text(stringResource(R.string.watch_faces)) })
-                val pending = liveGrants().pending().size
+                val pending = if (model.runsFigos) 0 else liveGrants().pending().size
                 NavigationBarItem(nav.tab == 2, { nav.tab = 2; nav.root() }, label = { Text(stringResource(R.string.apps)) }, icon = {
                     BadgedBox({ if (pending > 0) androidx.compose.material3.Badge { Text("$pending") } }) {
                         Icon(painterResource(R.drawable.ic_apps), null, Modifier.size(24.dp))
@@ -710,8 +717,8 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                     LaunchedEffect(Unit) { if (model.phase is Phase.Idle) check() }
                 }
             }
-            // faces and firmware are the watch's: only while it is connected
-            if (model.phase is Phase.Checked) item {
+            // faces and firmware are the watch's: only while it is connected; figOS shows no such faces
+            if (model.phase is Phase.Checked && !model.runsFigos) item {
                 var reading by remember { mutableStateOf(false) }
                 var readError by remember { mutableStateOf<String?>(null) }
                 suspend fun read(bind: Boolean, retry: Boolean = true) {
@@ -823,7 +830,8 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                     LanguageRow()
                 }
             }
-            item {
+            // figOS's apps call no phone services
+            if (!model.runsFigos) item {
                 Section(stringResource(R.string.settings), footer = stringResource(R.string.services_footer)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.services_switch), Modifier.weight(1f))
@@ -914,7 +922,9 @@ private fun WatchStatus(model: AppModel, check: () -> Unit) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     when (phase) {
                         Phase.Checking -> CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
-                        is Phase.Checked -> if (active != null) DialPicture(model, active, Modifier.fillMaxSize())
+                        // the watch still names a stock face, but figOS is on its screen
+                        is Phase.Checked -> if (model.runsFigos) Text("figOS", color = Color.White, fontWeight = FontWeight.Bold)
+                            else if (active != null) DialPicture(model, active, Modifier.fillMaxSize())
                         else -> Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(24.dp), tint = Color.White.copy(alpha = 0.6f))
                     }
                 }
@@ -929,7 +939,11 @@ private fun WatchStatus(model: AppModel, check: () -> Unit) {
                 val (detail, color) = if (model.installing) stringResource(R.string.status_installing_update) to Fmc.secondary else when (phase) {
                     Phase.Idle -> stringResource(R.string.status_tap_connect) to Fmc.secondary
                     Phase.Checking -> stringResource(R.string.status_takes_seconds) to Fmc.secondary
-                    is Phase.Checked -> (if (phase.state == null) stringResource(R.string.status_ready) else stringResource(R.string.status_loader_found)) to Fmc.success
+                    is Phase.Checked -> stringResource(when {
+                        phase.state == null -> R.string.status_ready
+                        phase.state.figos -> R.string.figos_running
+                        else -> R.string.status_loader_found
+                    }) to Fmc.success
                     is Phase.Failed -> phase.message to Fmc.warning
                 }
                 // one line each: a taller row would move the watch

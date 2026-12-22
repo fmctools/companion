@@ -759,7 +759,8 @@ struct AppsView: View {
     // MARK: What the apps asked for and nobody answered yet
 
     @ViewBuilder private var requests: some View {
-        let asks = perms.pending
+        // figOS's apps ask nothing: what is left is from the App Loader's apps, and waits for them
+        let asks = watch.runsFigos ? [] : perms.pending
         if !asks.isEmpty {
             Section {
                 ForEach(asks, id: \.self) { ask in
@@ -1347,6 +1348,10 @@ enum AppsDemo {
         let loader = PackageHeader(kind: 1, name: "loader", version: 1, crc: 0x11223344)
         func show(_ apps: [Int: PackageHeader]) {
             watch.demo(.checked(state == "stock" ? nil : LoaderState(stub: Stub(version: 10, abiMinor: 4), loader: loader, apps: apps)))
+        }
+        if state == "figos" {
+            return watch.demo(.checked(LoaderState(stub: Stub(version: 13, abiMinor: 4), loader: nil, apps: [:], figos: true,
+                                                   figosApps: [FigosApp(id: "tally", name: "Tally", bytes: 9120, version: 1024)])))
         }
         show([:])
         if state == "asks" {
