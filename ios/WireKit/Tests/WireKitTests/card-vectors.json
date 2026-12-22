@@ -1,0 +1,202 @@
+{
+ "ok": [
+  {
+   "device": "watch_pro_2",
+   "list": {
+    "wrap": false,
+    "cards": []
+   },
+   "hex": "010000"
+  },
+  {
+   "device": "watch_pro_2",
+   "list": {
+    "wrap": true,
+    "cards": [
+     {
+      "view": 178
+     },
+     {
+      "widgets": [
+       {
+        "id": 25,
+        "param": 0
+       },
+       {
+        "id": 64,
+        "param": 2
+       }
+      ]
+     }
+    ]
+   },
+   "hex": "01010202b200010219004002"
+  },
+  {
+   "device": "watch_pro_2",
+   "list": {
+    "wrap": false,
+    "cards": [
+     {
+      "widgets": [
+       {
+        "id": 1,
+        "param": 0
+       },
+       {
+        "id": 25,
+        "param": 3
+       },
+       {
+        "id": 37,
+        "param": 0
+       },
+       {
+        "id": 49,
+        "param": 255
+       }
+      ]
+     },
+     {
+      "view": 248
+     }
+    ]
+   },
+   "hex": "010002010401001903250031ff02f800"
+  },
+  {
+   "device": "watch_pro_2",
+   "list": {
+    "wrap": false,
+    "cards": [
+     {
+      "view": 90
+     },
+     {
+      "view": 90
+     },
+     {
+      "view": 90
+     },
+     {
+      "view": 90
+     },
+     {
+      "view": 90
+     },
+     {
+      "view": 90
+     },
+     {
+      "view": 90
+     },
+     {
+      "view": 90
+     }
+    ]
+   },
+   "hex": "010008025a00025a00025a00025a00025a00025a00025a00025a00"
+  },
+  {
+   "device": "watch_3_pro",
+   "list": {
+    "wrap": false,
+    "cards": [
+     {
+      "mapped": 33
+     },
+     {
+      "mapped": 25
+     },
+     {
+      "widgets": [
+       {
+        "id": 12,
+        "param": 0
+       },
+       {
+        "id": 24,
+        "param": 261
+       }
+      ]
+     },
+     {
+      "view": 337
+     }
+    ]
+   },
+   "hex": "01000403210003190001020c0000180501025101"
+  },
+  {
+   "device": "watch_3_pro",
+   "list": {
+    "wrap": true,
+    "cards": [
+     {
+      "widgets": [
+       {
+        "id": 0,
+        "param": 0
+       },
+       {
+        "id": 1,
+        "param": 1
+       },
+       {
+        "id": 2,
+        "param": 2
+       },
+       {
+        "id": 3,
+        "param": 65535
+       }
+      ]
+     }
+    ]
+   },
+   "hex": "010101010400000001010002020003ffff"
+  }
+ ],
+ "bad": [
+  {
+   "device": "watch_pro_2",
+   "hex": "01"
+  },
+  {
+   "device": "watch_pro_2",
+   "hex": "010001"
+  },
+  {
+   "device": "watch_pro_2",
+   "hex": "01000102b2"
+  },
+  {
+   "device": "watch_pro_2",
+   "hex": "01000101030700"
+  },
+  {
+   "device": "watch_pro_2",
+   "hex": "01000107"
+  },
+  {
+   "device": "watch_pro_2",
+   "hex": "010001031900"
+  },
+  {
+   "device": "watch_3_pro",
+   "hex": "010001010119"
+  },
+  {
+   "device": "watch_3_pro",
+   "hex": "0100010119"
+  },
+  {
+   "device": "watch_3_pro",
+   "hex": "0100010321"
+  },
+  {
+   "device": "watch_3_pro",
+   "hex": "01000104"
+  }
+ ]
+}

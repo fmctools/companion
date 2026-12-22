@@ -38,6 +38,7 @@ then make both ports pass. Some vectors are generated, not hand-written:
   on a Watch Pro 2), `app-catalog-vectors.json` (the Store's categories and companion kinds): from the fmc.tools
   frontend's own code via `tools/*.ts` (bun,
   `FMC_FRONTEND` defaults to `~/Developer/pet/fcm-group/fmc_frontend`); the header of each script has the command.
+- `card-vectors.json`: the widget cards, from the SDK's encoder via `tools/card-vectors.py` (`CMF_SDK`, the SDK's venv).
 - `rpc-vectors.json`: the miniapp RPC; new methods go into `docs/miniapp-rpc.md` first.
 - `emoji-vectors.json`: from the SDK's `wp2apps emoji install/remove` via `tools/emoji-vectors.py` (python, `CMF_SDK`
   defaults to `~/Developer/pet/cmf-watch-sdk`; run it with the SDK's venv).

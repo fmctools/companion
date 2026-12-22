@@ -25,6 +25,8 @@ object Vectors {
     val rescue: JSONObject by lazy { load("rescue-vectors.json") }
     /** Made by tools/emoji-vectors.py with the SDK's wp2apps emoji install and remove. */
     val emoji: JSONObject by lazy { load("emoji-vectors.json") }
+    /** Made by tools/card-vectors.py with the SDK's wp2apps.cards. */
+    val cards: JSONObject by lazy { load("card-vectors.json") }
 
     val pkg get() = k.getJSONObject("package")
     /** INFO's reply for a slot holding the vector package, without the status byte. */
