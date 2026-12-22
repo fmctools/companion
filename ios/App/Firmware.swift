@@ -305,21 +305,6 @@ import WireKit
         try await k { try await WireKit.remove($0, slot: slot) }
     }
 
-    /// An emoji pack into slot 0xFD; it shows after the watch restarts.
-    static func installEmoji(_ pack: Data, need: UInt32, progress: @escaping @Sendable (Double) -> Void) async throws {
-        try await k { try await WireKit.installEmoji($0, pack: pack, need: need, progress: progress) }
-    }
-
-    /// Deletes the emoji pack: the stock emoji after the next restart.
-    static func removeEmoji() async throws {
-        try await k { try await WireKit.removeEmoji($0) }
-    }
-
-    /// `AT REBOOT`: the watch restarts (an emoji pack applies then).
-    static func reboot() async throws {
-        try await k { try await $0.reboot() }
-    }
-
     /// A figOS app (kind 3) into 0xFB, then figOS's word on it: its id, or FigosError.notInstalled.
     static func installFigos(_ pkg: Data, progress: @escaping @Sendable (Double) -> Void) async throws -> String {
         try await k { s in
