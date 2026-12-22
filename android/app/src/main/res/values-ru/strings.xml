@@ -399,6 +399,9 @@
     <string name="figos_refused">Ответ figOS: %1$s</string>
     <string name="figos_running">Работает figOS</string>
     <string name="figos_list_failed">figOS не прислала список приложений. Подключитесь ещё раз, чтобы повторить.</string>
+    <string name="figos_faces_title">На часах figOS</string>
+    <string name="figos_faces_text">Этот циферблат она не принимает. Циферблаты для figOS — на вкладке «Циферблаты».</string>
+    <string name="figos_faces_hold">Чтобы сменить циферблат, удерживайте его на часах.</string>
     <string name="connect_failed_install">Не удалось подключиться к часам. Держите их рядом с телефоном и попробуйте снова.</string>
     <string name="delete_to_make_room">Удалите ненужное приложение и попробуйте снова.</string>
     <plurals name="apps_on_watch">
@@ -431,6 +434,7 @@
     <string name="cat_communication_assistants">Общение и ассистенты</string>
     <string name="cat_productivity_utilities">Продуктивность и утилиты</string>
     <string name="cat_games">Игры</string>
+    <string name="cat_watch_faces">Циферблаты</string>
     <string name="apps_of_count">%1$d из %2$d приложений</string>
     <string name="no_apps_match">Нет приложений с такими фильтрами.</string>
     <string name="clear_filters">Сбросить фильтры</string>

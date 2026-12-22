@@ -389,6 +389,9 @@
     <string name="figos_refused">figOS ने कहा: %1$s</string>
     <string name="figos_running">figOS चल रहा है</string>
     <string name="figos_list_failed">figOS ने अपने ऐप्स की सूची नहीं भेजी। दोबारा कोशिश के लिए फिर से कनेक्ट करें।</string>
+    <string name="figos_faces_title">आपकी घड़ी figOS चलाती है</string>
+    <string name="figos_faces_text">यह वॉच फ़ेस इस पर नहीं चलता। figOS के फ़ेस “वॉच फ़ेस” टैब में हैं।</string>
+    <string name="figos_faces_hold">फ़ेस बदलने के लिए घड़ी पर वॉच फ़ेस को दबाकर रखें।</string>
     <string name="connect_failed_install">घड़ी से कनेक्ट नहीं हो सका। उसे फ़ोन के पास रखें, फिर दोबारा कोशिश करें।</string>
     <string name="delete_to_make_room">कोई ऐसा ऐप हटाएँ जो आप इस्तेमाल नहीं करते, फिर दोबारा कोशिश करें।</string>
     <plurals name="apps_on_watch">
@@ -417,6 +420,7 @@
     <string name="cat_communication_assistants">संवाद और सहायक</string>
     <string name="cat_productivity_utilities">प्रोडक्टिविटी और उपयोगिताएं</string>
     <string name="cat_games">गेम्स</string>
+    <string name="cat_watch_faces">वॉच फ़ेस</string>
     <string name="apps_of_count">%2$d में से %1$d ऐप</string>
     <string name="no_apps_match">इन फ़िल्टर से कोई ऐप मेल नहीं खाता।</string>
     <string name="clear_filters">फ़िल्टर हटाएँ</string>

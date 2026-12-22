@@ -208,6 +208,20 @@ changed") to the watch app if it's the one on the screen, half a second after th
 - Its look is its own; it starts from the system font and `color-scheme: light dark`.
 - figOS apps have none: they call no phone services.
 
+## A watch with figOS
+
+figOS draws the whole screen and shows no stock or fmc.tools faces. Its own faces are figOS apps that draw the face
+(figOS `face_draw`), in the store as apps with `device` "figos" and the author's `Category: Watch faces` line. On a watch
+that runs it the Watch faces tab shows those instead of the catalog (`WatchApp.figosFaces`), and the Store on the Apps
+tab leaves them out; Installed lists them with the other apps. The user picks a face on the watch, by holding it.
+
+The app leaves out the faces on the Watch tab, Widgets, and the services (Android: `RpcService` stops itself and its
+switch is hidden; iOS: `RPCListener` doesn't listen). A link to a catalog face says why it isn't opened. Firmware and
+Rescue stay: they are the way back.
+
+`runsFigos` (`WatchModel`, `AppModel`) is the last successful read, saved: the app opens on the catalog before it reads
+the watch, and a dropped link must not bring the catalog back. Screenshots: `-apps figos` (iOS), `--es demo figos` (Android).
+
 ## One link, several sessions
 
 There's one BLE link, the one Nothing X holds, but more than one client can use it. Android shares the LE link between

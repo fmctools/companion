@@ -100,6 +100,7 @@ import tools.fmc.companion.wire.packageDevices
 import tools.fmc.companion.wire.parseHeader
 import tools.fmc.companion.wire.settingsPageUrl
 import tools.fmc.companion.wire.FIGOS_SLOT
+import tools.fmc.companion.wire.FigosApp
 import tools.fmc.companion.wire.FigosError
 import tools.fmc.companion.wire.KIND_WASM
 import tools.fmc.companion.wire.figosRemove
@@ -146,12 +147,22 @@ class WatchApp(val name: String, val header: PackageHeader? = null, val slot: In
             return StoreApps.all.filter { l ->
                 // a figOS watch takes figOS apps only, and only it takes them; the store's apps for another watch only
                 // are left out, unless one is on this watch
-                if (loader?.figos == true) l.figos
+                // (figOS's faces have the Watch faces tab: figosFaces)
+                if (loader?.figos == true) l.figos && !l.figosFace
                 else !l.figos && (l.device.isEmpty() || l.device == lastWatchDevice ||
                     on.any { StoreApps.listing(it.name)?.slug == l.slug })
             }.map { l ->
                 on.firstOrNull { StoreApps.listing(it.name)?.slug == l.slug } ?: WatchApp(l.slug)
             } + all(loader, grants).filter { StoreApps.listing(it.name) == null }
+        }
+
+        /** The store's watch faces for figOS, the ones on the watch with their version. Not by `loader.figos`: the tab
+         *  keeps them while the watch is away. */
+        fun figosFaces(loader: LoaderState?, grants: Grants): List<WatchApp> {
+            val on = if (loader?.figos == true) all(loader, grants) else emptyList()
+            return StoreApps.all.filter { it.figosFace }.map { l ->
+                on.firstOrNull { StoreApps.listing(it.name)?.slug == l.slug } ?: WatchApp(l.slug)
+            }
         }
     }
 }
@@ -175,6 +186,8 @@ object StoreApps {
         val page get() = "$FMC/apps/$id"
         /** A figOS app (a kind-3 package; the store's publish hook sets the device): for a figOS watch only. */
         val figos get() = device == FIGOS_DEVICE
+        /** A figOS app that draws the watch face: the author's `Category: Watch faces`. */
+        val figosFace get() = figos && catalog.category == AppCategory.WATCH_FACES
         /** The download hook: counts the install as a download and redirects to the package. */
         val download get() = "$FMC/api/apps/$id/download"
     }
@@ -437,7 +450,8 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
             }
             if (!showAll && !editing && query.isBlank()) item { AppsHero(model, loader, all, firmware, connect) }
             // what the apps asked for and nobody answered yet: Allow / Don't Allow right here
-            val asks = grants.pending()
+            // figOS's apps ask nothing: what is left is from the App Loader's apps, and waits for them
+            val asks = if (model.runsFigos) emptyList() else grants.pending()
             if (!showAll && !editing && asks.isNotEmpty()) item("asks") {
                 Section(stringResource(R.string.waiting_answer), stringResource(R.string.requests_footer)) {
                     asks.forEachIndexed { i, (pkg, cap) ->
@@ -1112,6 +1126,8 @@ object AppsDemo {
         fun show(apps: Map<Int, PackageHeader>) {
             model.demo(Phase.Checked(if (state == "stock") null else LoaderState(Stub(10, 4), loader, apps)))
         }
+        if (state == "figos") return model.demo(Phase.Checked(LoaderState(Stub(13, 4), null, emptyMap(), true,
+            listOf(FigosApp("tally", "Tally", 9120, 1024)))))
         show(emptyMap())
         if (state == "asks") {
             val now = System.currentTimeMillis()
@@ -1162,6 +1178,7 @@ fun categoryTitle(c: AppCategory) = str(when (c) {
     AppCategory.COMMUNICATION_ASSISTANTS -> R.string.cat_communication_assistants
     AppCategory.PRODUCTIVITY_UTILITIES -> R.string.cat_productivity_utilities
     AppCategory.GAMES -> R.string.cat_games
+    AppCategory.WATCH_FACES -> R.string.cat_watch_faces
 })
 
 fun companionTitle(c: AppCompanion) = str(when (c) {

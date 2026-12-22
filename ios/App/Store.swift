@@ -225,13 +225,15 @@ struct StoreRow: View {
 /// A coloured tile a category, two a row, with how many apps it has.
 private struct CategoryGrid: View {
     @Environment(\.push) private var push
+    @Environment(WatchModel.self) private var watch
     let apps: [WatchApp]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Categories").font(.title2.weight(.bold))
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                ForEach(AppCategory.allCases, id: \.self) { c in
+                // figOS's faces are in the Watch faces tab
+                ForEach(AppCategory.allCases.filter { $0 != .watchFaces || !watch.runsFigos }, id: \.self) { c in
                     let n = apps.filter { StoreApps.shared.listing($0.name)?.catalog.category == c }.count
                     Button { push("list:category:\(c.rawValue)") } label: {
                         VStack(alignment: .leading, spacing: 0) {
@@ -251,6 +253,51 @@ private struct CategoryGrid: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
+    }
+}
+
+/// The Watch faces tab on a watch with figOS: the store's figOS apps that draw the face, as the catalog shows faces.
+struct FigosFacesView: View {
+    @Environment(WatchModel.self) private var watch
+
+    var body: some View {
+        let faces = StoreFilter().apply(WatchApp.figosFaces(watch.listedLoader))
+        ScrollView {
+            if faces.isEmpty {
+                ContentUnavailableView(StoreApps.shared.loaded ? "No watch faces yet" : "Loading…", systemImage: "square.grid.2x2")
+                    .padding(.top, 80)
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+                    ForEach(faces) { app in
+                        NavigationLink(value: "store:\(app.name)") { cell(app) }.buttonStyle(.plain)
+                    }
+                }
+                .padding()
+                Text("To switch faces, hold the watch face on the watch.")
+                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding([.horizontal, .bottom])
+            }
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Watch faces")
+        .task { await StoreApps.shared.load() }
+        .task { if watch.phase == .idle { await watch.check() } }
+        .refreshable {
+            async let store: () = StoreApps.shared.load(force: true)
+            await watch.check()
+            await store
+        }
+    }
+
+    private func cell(_ app: WatchApp) -> some View {
+        let l = StoreApps.shared.listing(app.name)
+        return VStack(alignment: .leading, spacing: 8) {
+            FacePreview(url: l?.screenshots.first ?? l?.icon).padding(.bottom, 2)
+            Text(app.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(l?.author ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            GetButton(app: app)
+        }
+        .padding(10)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18, style: .continuous))
     }
 }
 
@@ -380,6 +427,7 @@ extension AppCategory {
         case .communicationAssistants: "bubble.left.and.bubble.right.fill"
         case .productivityUtilities: "wrench.and.screwdriver.fill"
         case .games: "gamecontroller.fill"
+        case .watchFaces: "clock.fill"
         }
     }
 
@@ -391,6 +439,7 @@ extension AppCategory {
         case .communicationAssistants: .green
         case .productivityUtilities: .orange
         case .games: .indigo
+        case .watchFaces: .teal
         }
     }
 }

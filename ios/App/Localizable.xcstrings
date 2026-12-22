@@ -8431,6 +8431,34 @@
         }
       }
     },
+    "Watch Faces" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esferas"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉच फ़ेस"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Циферблаты"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Циферблати"
+          }
+        }
+      }
+    },
     "Watch apps" : {
       "localizations" : {
         "ru" : {
@@ -12215,6 +12243,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "विश्व घड़ी"
+          }
+        }
+      }
+    },
+    "Your watch runs figOS" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu reloj usa figOS"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी घड़ी figOS चलाती है"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На часах figOS"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На годиннику figOS"
+          }
+        }
+      }
+    },
+    "It doesn't take this watch face. The ones for figOS are in the Watch faces tab." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No acepta esta esfera. Las de figOS están en la pestaña Esferas."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह वॉच फ़ेस इस पर नहीं चलता। figOS के फ़ेस “वॉच फ़ेस” टैब में हैं।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот циферблат она не принимает. Циферблаты для figOS — на вкладке «Циферблаты»."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей циферблат вона не приймає. Циферблати для figOS — на вкладці «Циферблати»."
+          }
+        }
+      }
+    },
+    "To switch faces, hold the watch face on the watch." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cambiar de esfera, mantén pulsada la esfera en el reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ेस बदलने के लिए घड़ी पर वॉच फ़ेस को दबाकर रखें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы сменить циферблат, удерживайте его на часах."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб змінити циферблат, утримуйте його на годиннику."
           }
         }
       }

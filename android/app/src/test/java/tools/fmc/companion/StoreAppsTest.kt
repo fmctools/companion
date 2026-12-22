@@ -34,4 +34,15 @@ class StoreAppsTest {
         assertTrue(m["tally"]!!.figos)
         assertFalse(m["snake"]!!.figos)
     }
+
+    @Test
+    fun figosFacesByDeviceAndCategory() {
+        val m = StoreApps.parse("""{"items":[
+            {"collectionId":"c1","icon":"","id":"a","name":"Analog","slug":"analog","device":"figos","description":"Hands.\n\nCategory: Watch faces"},
+            {"collectionId":"c1","icon":"","id":"b","name":"Tally","slug":"tally","device":"figos","description":"Next to the watch face"},
+            {"collectionId":"c1","icon":"","id":"c","name":"Dial","slug":"dial","device":"","description":"Category: Watch faces"}]}""")
+        assertTrue(m["analog"]!!.figosFace)
+        assertFalse(m["tally"]!!.figosFace)
+        assertFalse(m["dial"]!!.figosFace) // the App Loader's, not figOS's
+    }
 }

@@ -37,6 +37,11 @@ class MainActivity : ComponentActivity() {
     private fun handle(intent: Intent) {
         intent.dataString?.let(FaceLink::watchface)?.let {
             nav.tab = 0
+            if (model.runsFigos) {
+                nav.root()
+                nav.figosLink = true
+                return@let
+            }
             nav.signingIn = false
             nav.face = it
         }

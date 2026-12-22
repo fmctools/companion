@@ -65,8 +65,9 @@ struct WatchApp: Identifiable {
         let device = WatchModel.shared.device
         let figos = loader?.figos == true
         let listed = store.all.filter { l in
+            // figOS's faces have the Watch faces tab (figosFaces)
+            if figos || l.device == figosDevice { return figos && l.device == figosDevice && !l.figosFace }
             if installed.contains(where: { store.listing($0.name)?.slug == l.slug }) { return true }
-            if figos || l.device == figosDevice { return figos && l.device == figosDevice }
             return l.device.isEmpty || l.device == device
         }.map { l in
             if let on = installed.first(where: { store.listing($0.name)?.slug == l.slug }) {
@@ -76,6 +77,15 @@ struct WatchApp: Identifiable {
             }
         }
         return listed + all(loader, perms).filter { store.listing($0.name) == nil }
+    }
+
+    /// The store's watch faces for figOS, the ones on the watch with their version. Not by `loader.figos`: the tab
+    /// keeps them while the watch is away.
+    @MainActor static func figosFaces(_ loader: LoaderState?) -> [WatchApp] {
+        let store = StoreApps.shared, installed = onWatch(loader)
+        return store.all.filter(\.figosFace).map { l in
+            installed.first { store.listing($0.name)?.slug == l.slug } ?? WatchApp(name: l.slug, header: nil, slot: nil)
+        }
     }
 }
 
@@ -202,6 +212,8 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
         var screenshots: [URL] = []
         /// Its category and companion kind, as the Apps shelf on fmc.tools has them.
         var catalog = AppCatalogEntry(category: .productivityUtilities, companion: .standalone)
+        /// A figOS app that draws the watch face: the author's `Category: Watch faces`.
+        var figosFace: Bool { device == figosDevice && catalog.category == .watchFaces }
         var page: URL { Account.base.appending(path: "apps/\(id)") }
         /// The download hook: counts the install as a download and redirects to the package.
         var download: URL { Account.base.appending(path: "api/apps/\(id)/download") }
@@ -314,7 +326,8 @@ struct AppIcon: View {
 
 /// The Apps tab: the list, and an app's page over it.
 struct AppsTab: View {
-    @Environment(WatchModel.self) private var watch
+    /// The Watch faces tab of a watch with figOS: its faces are apps, with the same pages.
+    var faces = false
     // DEBUG screenshots: `-app <name>` opens that app's page
     @State private var path: [String] = {
         let a = CommandLine.arguments
@@ -325,7 +338,7 @@ struct AppsTab: View {
     var body: some View {
         @Bindable var perms = Permissions.shared
         NavigationStack(path: $path) {
-            AppsView()
+            Group { if faces { FigosFacesView() } else { AppsView() } }
                 .navigationDestination(for: String.self) { value in
                     // "store:<name>" from All: the store page; a bare name: the app's settings
                     // "headers:<name>|<host>": the headers its requests to that host carry
@@ -345,18 +358,9 @@ struct AppsTab: View {
                 }
         }
         .environment(\.push) { path.append($0) }
-        .alert(AppUpdates.shared.error?.title ?? "", isPresented: Binding { AppUpdates.shared.error != nil } set: { if !$0 { AppUpdates.shared.error = nil } },
-               presenting: AppUpdates.shared.error) { e in
-            if let name = e.retry {
-                Button("Try Again") { Task { await AppUpdates.shared.update(name, watch) } }
-                Button("Cancel", role: .cancel) {}
-            } else {
-                Button("OK") {}
-            }
-        } message: { Text($0.message) }
         // the ask notification: that app's page
         .onChange(of: perms.open, initial: true) { _, name in
-            guard let name else { return }
+            guard let name, !faces else { return }
             path = [name]
             perms.open = nil
         }
@@ -759,7 +763,8 @@ struct AppsView: View {
     // MARK: What the apps asked for and nobody answered yet
 
     @ViewBuilder private var requests: some View {
-        let asks = perms.pending
+        // figOS's apps ask nothing: what is left is from the App Loader's apps, and waits for them
+        let asks = watch.runsFigos ? [] : perms.pending
         if !asks.isEmpty {
             Section {
                 ForEach(asks, id: \.self) { ask in
@@ -1348,6 +1353,10 @@ enum AppsDemo {
         func show(_ apps: [Int: PackageHeader]) {
             watch.demo(.checked(state == "stock" ? nil : LoaderState(stub: Stub(version: 10, abiMinor: 4), loader: loader, apps: apps)))
         }
+        if state == "figos" {
+            return watch.demo(.checked(LoaderState(stub: Stub(version: 13, abiMinor: 4), loader: nil, apps: [:], figos: true,
+                                                   figosApps: [FigosApp(id: "tally", name: "Tally", bytes: 9120, version: 1024)])))
+        }
         show([:])
         if state == "asks" {
             Permissions.shared.demoAsk("weather", "location")
@@ -1441,6 +1450,7 @@ extension AppCategory {
         case .communicationAssistants: String(localized: "Communication & Assistants")
         case .productivityUtilities: String(localized: "Productivity & Utilities")
         case .games: String(localized: "Games")
+        case .watchFaces: String(localized: "Watch Faces")
         }
     }
 }

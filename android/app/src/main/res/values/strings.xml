@@ -401,6 +401,9 @@
     <string name="figos_refused">figOS said: %1$s</string>
     <string name="figos_running">Running figOS</string>
     <string name="figos_list_failed">figOS didn\'t list its apps. Connect again to try once more.</string>
+    <string name="figos_faces_title">Your watch runs figOS</string>
+    <string name="figos_faces_text">It doesn\'t take this watch face. The ones for figOS are in the Watch faces tab.</string>
+    <string name="figos_faces_hold">To switch faces, hold the watch face on the watch.</string>
     <string name="connect_failed_install">Couldn’t connect to the watch. Keep it next to the phone, then try again.</string>
     <string name="delete_to_make_room">Delete an app you don’t use, then try again.</string>
     <plurals name="apps_on_watch">
@@ -429,6 +432,7 @@
     <string name="cat_communication_assistants">Communication &amp; Assistants</string>
     <string name="cat_productivity_utilities">Productivity &amp; Utilities</string>
     <string name="cat_games">Games</string>
+    <string name="cat_watch_faces">Watch Faces</string>
     <string name="apps_of_count">%1$d of %2$d apps</string>
     <string name="no_apps_match">No apps match these filters.</string>
     <string name="clear_filters">Clear filters</string>

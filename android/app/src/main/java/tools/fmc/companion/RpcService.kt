@@ -41,6 +41,7 @@ import tools.fmc.companion.wire.RefreshJob
 import tools.fmc.companion.wire.appSlots
 import tools.fmc.companion.wire.canPush
 import tools.fmc.companion.wire.installed
+import tools.fmc.companion.wire.isFigos
 import tools.fmc.companion.wire.push
 import tools.fmc.companion.wire.stubVersion
 import tools.fmc.companion.wire.RpcError
@@ -106,11 +107,17 @@ class RpcService : Service() {
                         KSession.open(link).also { store[account] = it.second }.first
                     }
                 }
+                // the watch is back (a restart, a reconnect): the Watch tab and Firmware page read it again
+                WatchLink.back.tryEmit(Unit)
+                // figOS's apps call no phone services
+                if (kLock.withLock { runsFigos(session) }) {
+                    DevLog.log(this, "figOS: not listening")
+                    stopSelf()
+                    return
+                }
                 live = session
                 Log.i(TAG, "listening")
                 DevLog.log(this, "listening")
-                // the watch is back (a restart, a reconnect): the Watch tab and Firmware page read it again
-                WatchLink.back.tryEmit(Unit)
                 listen(session, phone)
             } catch (e: CancellationException) {
                 throw e
@@ -124,6 +131,9 @@ class RpcService : Service() {
             delay(30_000)
         }
     }
+
+    /** false when the watch doesn't answer, as on stock firmware. */
+    private suspend fun runsFigos(s: KSession) = try { isFigos(s) } catch (_: WireError.Timeout) { false }
 
     private suspend fun listen(s: KSession, phone: PhoneServices) {
         // slot → package. ponytail: read once per session (INFO drops an install in progress, so not per request);
@@ -252,8 +262,10 @@ class RpcService : Service() {
     companion object {
         private const val TAG = "rpc"
 
+        /** Not for a watch last read with figOS (AppModel.runsFigos), whose apps call no phone services. */
         fun start(context: Context) {
             if (!granted(context, Manifest.permission.BLUETOOTH_CONNECT)) return
+            if (context.getSharedPreferences("app", 0).getBoolean("figos", false)) return
             runCatching { ContextCompat.startForegroundService(context, Intent(context, RpcService::class.java)) }
         }
 
