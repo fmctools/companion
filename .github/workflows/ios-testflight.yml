@@ -34,6 +34,7 @@ jobs:
       - name: WireKit tests
         run: swift test --package-path ios/WireKit
 
+      # signed ad hoc: an unsigned app has no Keychain in the simulator, and the settings page tests store headers there
       - name: iOS app tests
         run: |
           xcodebuild -project ios/FMCCompanion.xcodeproj -scheme FMCCompanion \
@@ -41,7 +42,7 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
             -derivedDataPath build/ios-ci-tests \
             -resultBundlePath build/ios-ci-tests.xcresult \
-            CODE_SIGNING_ALLOWED=NO test
+            CODE_SIGN_IDENTITY=- test
 
       - name: Set up signing
         env:

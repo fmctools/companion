@@ -114,12 +114,6 @@ public actor KSession: Channel {
         return (r[r.startIndex + 1], r[r.startIndex + 2])
     }
 
-    /// `AT REBOOT` on the shell: the watch restarts (an emoji pack applies then). Nothing waits for the reply, which
-    /// may die with the link.
-    public func reboot() async throws {
-        try await link.write(Uuid.shellWrite, Data("AT REBOOT\r\n".utf8))
-    }
-
     /// One message to the running app; FULL and PAUSED are retried for `wait`.
     public func send(_ data: Data) async throws {
         let deadline = ContinuousClock.now + .seconds(10)
