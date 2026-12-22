@@ -1360,7 +1360,10 @@ enum AppsDemo {
         }
         if state == "figos" {
             return watch.demo(.checked(LoaderState(stub: Stub(version: 13, abiMinor: 4), loader: nil, apps: [:], figos: true,
-                                                   figosApps: [FigosApp(id: "tally", name: "Tally", bytes: 9120, version: 1024)])))
+                                                   figosApps: [FigosApp(id: "tally", name: "Tally", bytes: 9120, version: 1024),
+                                                               FigosApp(id: "dial", name: "Dial", bytes: 29000, version: 1024)],
+                                                   figosFaces: [FigosFace(id: "md", name: "Modular"), FigosFace(id: "bd", name: "Bold"),
+                                                                FigosFace(id: "cd", name: "Card"), FigosFace(id: "app dial", name: "Dial", active: true)])))
         }
         show([:])
         if state == "asks" {

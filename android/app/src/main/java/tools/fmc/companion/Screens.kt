@@ -40,6 +40,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import tools.fmc.companion.wire.FIGOS_SLOT
+import tools.fmc.companion.wire.FigosFace
 import tools.fmc.companion.wire.UploadError
 import tools.fmc.companion.wire.WireError
 import tools.fmc.companion.wire.dialId
@@ -449,9 +451,115 @@ fun compact(n: Int): String = when {
 fun DialPicture(model: AppModel, slot: DialSlot, modifier: Modifier = Modifier) {
     val url = model.dials[slot.id]?.thumbURL ?: slot.preview
     if (url != null) FacePreview(url, modifier)
-    else Box(modifier.aspectRatio(1f).clip(CircleShape).background(Color.Black), contentAlignment = Alignment.Center) {
-        // no picture anywhere for stock and Nothing X faces: the watch's place for it
-        Text("${slot.index + 1}", color = Color(0xFFFFC700), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+    // no picture anywhere for stock and Nothing X faces: the watch's place for it
+    else FaceLetter("${slot.index + 1}", modifier)
+}
+
+@Composable
+private fun FaceLetter(text: String, modifier: Modifier) =
+    Box(modifier.aspectRatio(1f).clip(CircleShape).background(Color.Black), contentAlignment = Alignment.Center) {
+        Text(text, color = Color(0xFFFFC700), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+    }
+
+/** A figOS face's round picture: the store's for an app, a bundled shot of figOS's simulator for figOS's own, else its
+ *  first letter. */
+@Composable
+private fun FigosFacePicture(face: FigosFace, modifier: Modifier = Modifier) {
+    val listing = face.app?.let { StoreApps.listing(it) }
+    val url = listing?.screenshots?.firstOrNull() ?: listing?.icon
+    val own = mapOf("md" to R.drawable.figos_md, "bd" to R.drawable.figos_bd, "cd" to R.drawable.figos_cd)[face.id]
+    when {
+        url != null -> FacePreview(url, modifier)
+        own != null -> Image(painterResource(own), null, modifier.aspectRatio(1f).clip(CircleShape))
+        else -> FaceLetter(face.name.take(1), modifier)
+    }
+}
+
+/** The faces figOS has, its own and the installed apps' (`faces`), as the Watch tab shows the stock's. */
+@Composable
+private fun FigosFacesOnWatch(model: AppModel, faces: List<FigosFace>) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<FigosFace?>(null) }
+    // the apps' pictures are the store's
+    LaunchedEffect(Unit) { StoreApps.load() }
+    InstallErrorDialog(model)
+    fun change(op: suspend () -> Unit) = scope.launch {
+        busy = true
+        error = try { op(); null } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            str(R.string.faces_change_failed, e.message.toString())
+        }
+        busy = false
+    }
+    deleting?.let { face ->
+        DeleteFaceDialog(face.name, { deleting = null }) {
+            deleting = null
+            face.app?.let { change { AppUpdates.remove(context, model, it, FIGOS_SLOT) } }
+        }
+    }
+    Section(stringResource(R.string.watch_faces)) {
+        FaceRow(faces, { it.id }) { face ->
+            // figOS's own faces stay; only an installed app can go
+            val installed = model.loader?.figosApps.orEmpty().any { it.id == face.app }
+            FaceMenu(busy, { change { model.show(face) } }, if (installed) ({ deleting = face }) else null) { m ->
+                FaceTile(face.name, face.active, m) { FigosFacePicture(face, it) }
+            }
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun DeleteFaceDialog(name: String, cancel: () -> Unit, delete: () -> Unit) =
+    AlertDialog(cancel, title = { Text(stringResource(R.string.delete_face_title, name)) },
+        text = { Text(stringResource(R.string.delete_face_text)) },
+        confirmButton = { TextButton(delete) { Text(stringResource(R.string.delete), color = Fmc.danger) } },
+        dismissButton = { TextButton(cancel) { Text(stringResource(R.string.cancel)) } })
+
+/** A face in the row: a tap shows it on the watch, held it has the menu. No [delete]: the watch's own. */
+@Composable
+private fun FaceMenu(busy: Boolean, show: () -> Unit, delete: (() -> Unit)?, tile: @Composable (Modifier) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        tile(Modifier.alpha(if (busy) 0.4f else 1f).combinedClickable(enabled = !busy, onLongClick = { menu = true }, onClick = show))
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem({ Text(stringResource(R.string.show_on_watch)) }, { menu = false; show() })
+            if (delete != null) DropdownMenuItem({ Text(stringResource(R.string.delete), color = Fmc.danger) }, { menu = false; delete() })
+        }
+    }
+}
+
+/** The faces on the watch in a row, with a scroll thumb under it when they don't all fit. */
+@Composable
+private fun <T> FaceRow(faces: List<T>, key: (T) -> Any, tile: @Composable (T) -> Unit) {
+    val row = rememberLazyListState()
+    // edge to edge in the card: out over Section's 16 dp, the first face still lined up with the text
+    LazyRow(
+        Modifier.layout { m, c ->
+            val p = 16.dp.roundToPx()
+            val pl = m.measure(c.copy(maxWidth = c.maxWidth + 2 * p, minWidth = c.minWidth + 2 * p))
+            layout(pl.width - 2 * p, pl.height) { pl.place(-p, 0) }
+        },
+        state = row, contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(faces, key = key) { tile(it) }
+    }
+    // ponytail: Compose has no scrollbar for a row; a plain thumb, not draggable
+    val info = row.layoutInfo
+    if (info.visibleItemsInfo.size < info.totalItemsCount) {
+        val n = info.totalItemsCount.toFloat()
+        val w = info.visibleItemsInfo.firstOrNull()?.size?.coerceAtLeast(1) ?: 1
+        val start = (row.firstVisibleItemIndex + row.firstVisibleItemScrollOffset.toFloat() / w) / n
+        val shown = (info.viewportEndOffset - info.viewportStartOffset).toFloat() / (w + 14 * LocalDensity.current.density) / n
+        Row(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(Fmc.secondary.copy(alpha = 0.2f))) {
+            if (start > 0.001f) Spacer(Modifier.weight(start))
+            Box(Modifier.weight(shown.coerceIn(0.05f, 1f)).fillMaxHeight().clip(CircleShape).background(Fmc.secondary))
+            val rest = 1f - start - shown
+            if (rest > 0.001f) Spacer(Modifier.weight(rest))
+        }
     }
 }
 
@@ -472,13 +580,16 @@ fun WatchFrame(side: Dp, modifier: Modifier = Modifier, content: @Composable () 
     }
 
 @Composable
-fun DialTile(model: AppModel, slot: DialSlot, modifier: Modifier = Modifier, active: Boolean = false) {
-    val face = model.dials[slot.id]
+fun DialTile(model: AppModel, slot: DialSlot, modifier: Modifier = Modifier, active: Boolean = false) =
+    FaceTile(model.dials[slot.id]?.name ?: slot.label, active, modifier) { DialPicture(model, slot, it) }
+
+@Composable
+private fun FaceTile(name: String, active: Boolean, modifier: Modifier = Modifier, picture: @Composable (Modifier) -> Unit) {
     Column(modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val ring = if (active) Modifier.border(2.5.dp, Color(0xFFFFC700), CircleShape) else Modifier
-        Box(ring.padding(3.dp)) { DialPicture(model, slot, Modifier.fillMaxWidth()) }
-        Text(face?.name ?: slot.label, style = MaterialTheme.typography.labelMedium,
+        Box(ring.padding(3.dp)) { picture(Modifier.fillMaxWidth()) }
+        Text(name, style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -719,7 +830,10 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                     LaunchedEffect(Unit) { if (model.phase is Phase.Idle) check() }
                 }
             }
-            // faces and firmware are the watch's: only while it is connected; figOS shows no such faces
+            // figOS has faces of its own: the same row, from its console
+            val figosFaces = model.loader?.figosFaces
+            if (model.runsFigos && !figosFaces.isNullOrEmpty()) item { FigosFacesOnWatch(model, figosFaces) }
+            // faces and firmware are the watch's: only while it is connected; figOS shows none of the stock's
             if (model.phase is Phase.Checked && !model.runsFigos) item {
                 var reading by remember { mutableStateOf(false) }
                 var readError by remember { mutableStateOf<String?>(null) }
@@ -753,10 +867,7 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                     model.facesRead++
                 }
                 deleting?.let { slot ->
-                    AlertDialog({ deleting = null }, title = { Text(stringResource(R.string.delete_face_title, slot.label)) },
-                        text = { Text(stringResource(R.string.delete_face_text)) },
-                        confirmButton = { TextButton({ deleting = null; change { deleteFace(context, model.store, slot.id) } }) { Text(stringResource(R.string.delete), color = Fmc.danger) } },
-                        dismissButton = { TextButton({ deleting = null }) { Text(stringResource(R.string.cancel)) } })
+                    DeleteFaceDialog(slot.label, { deleting = null }) { deleting = null; change { deleteFace(context, model.store, slot.id) } }
                 }
                 val on = remember(model.facesRead) { facesOnWatch(context) }
                 LaunchedEffect(on.faces.map { it.id }) { model.resolveDials(on.faces.map { it.id }) }
@@ -764,41 +875,9 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                     val faces = on.faces
                     // as Nothing X and fmc.tools show them: the round previews in the watch's own order. An FMC face,
                     // from here or fmc.tools, is dialId(record id) and has its catalog preview.
-                    val row = rememberLazyListState()
-                    // edge to edge in the card: out over Section's 16 dp, the first face still lined up with the text
-                    if (faces.isNotEmpty()) LazyRow(
-                        Modifier.layout { m, c ->
-                            val p = 16.dp.roundToPx()
-                            val pl = m.measure(c.copy(maxWidth = c.maxWidth + 2 * p, minWidth = c.minWidth + 2 * p))
-                            layout(pl.width - 2 * p, pl.height) { pl.place(-p, 0) }
-                        },
-                        state = row, contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        items(faces, key = { it.index }) { slot ->
-                            var menu by remember { mutableStateOf(false) }
-                            Box {
-                                DialTile(model, slot, Modifier.alpha(if (busy) 0.4f else 1f).combinedClickable(enabled = !busy,
-                                    onLongClick = { menu = true }) { change { activateFace(context, model.store, slot.id) } },
-                                    active = slot.id == on.active)
-                                DropdownMenu(menu, { menu = false }) {
-                                    DropdownMenuItem({ Text(stringResource(R.string.show_on_watch)) }, { menu = false; change { activateFace(context, model.store, slot.id) } })
-                                    DropdownMenuItem({ Text(stringResource(R.string.delete), color = Fmc.danger) }, { menu = false; deleting = slot })
-                                }
-                            }
-                        }
-                    }
-                    // ponytail: Compose has no scrollbar for a row; a plain thumb, not draggable
-                    val info = row.layoutInfo
-                    if (faces.isNotEmpty() && info.visibleItemsInfo.size < info.totalItemsCount) {
-                        val n = info.totalItemsCount.toFloat()
-                        val w = info.visibleItemsInfo.firstOrNull()?.size?.coerceAtLeast(1) ?: 1
-                        val start = (row.firstVisibleItemIndex + row.firstVisibleItemScrollOffset.toFloat() / w) / n
-                        val shown = (info.viewportEndOffset - info.viewportStartOffset).toFloat() / (w + 14 * LocalDensity.current.density) / n
-                        Row(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(Fmc.secondary.copy(alpha = 0.2f))) {
-                            if (start > 0.001f) Spacer(Modifier.weight(start))
-                            Box(Modifier.weight(shown.coerceIn(0.05f, 1f)).fillMaxHeight().clip(CircleShape).background(Fmc.secondary))
-                            val rest = 1f - start - shown
-                            if (rest > 0.001f) Spacer(Modifier.weight(rest))
+                    if (faces.isNotEmpty()) FaceRow(faces, { it.index }) { slot ->
+                        FaceMenu(busy, { change { activateFace(context, model.store, slot.id) } }, { deleting = slot }) {
+                            DialTile(model, slot, it, active = slot.id == on.active)
                         }
                     }
                     if (reading) Text(stringResource(R.string.reading_watch), color = Fmc.secondary)
@@ -925,7 +1004,8 @@ private fun WatchStatus(model: AppModel, check: () -> Unit) {
                     when (phase) {
                         Phase.Checking -> CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
                         // the watch still names a stock face, but figOS is on its screen
-                        is Phase.Checked -> if (model.runsFigos) Text("figOS", color = Color.White, fontWeight = FontWeight.Bold)
+                        is Phase.Checked -> if (model.runsFigos) model.loader?.figosFaces?.firstOrNull { it.active }
+                            ?.let { FigosFacePicture(it, Modifier.fillMaxSize()) } ?: Text("figOS", color = Color.White, fontWeight = FontWeight.Bold)
                             else if (active != null) DialPicture(model, active, Modifier.fillMaxSize())
                         else -> Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(24.dp), tint = Color.White.copy(alpha = 0.6f))
                     }

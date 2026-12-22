@@ -61,6 +61,15 @@ import WireKit
         }
     }
 
+    /// Shows a figOS face on the watch; the list follows figOS's OK, without another read.
+    func show(_ face: FigosFace) async throws {
+        try await FirmwareModel.showFigos(face: face.id)
+        guard case .checked(var state?) = phase else { return }
+        state.figosFaces = state.figosFaces?.map { FigosFace(id: $0.id, name: $0.name, active: $0.id == face.id) }
+        phase = .checked(state)
+        lastLoader = state
+    }
+
     /// The RPC listener has the watch again after a drop (a restart, out of range): read it, so stub, loader and
     /// apps aren't the old ones. Not before the user's first read, not twice within 30 s, not during a restart wait;
     /// installs and flashes stop the listener, so none of them is running. Its own K session shares the link
@@ -103,7 +112,9 @@ import WireKit
                 state.figosApps = try await figosList(session)
             } catch {
                 await DevLog.shared.log("figOS app list: \(error)")
+                return state
             }
+            do { state.figosFaces = try await figosFaces(session) } catch { await DevLog.shared.log("figOS faces: \(error)") }
             return state
         }
     }

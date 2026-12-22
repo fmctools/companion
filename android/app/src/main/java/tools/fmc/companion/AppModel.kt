@@ -7,8 +7,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import tools.fmc.companion.wire.FigosFace
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.dialId
+import tools.fmc.companion.wire.figosShow
 import tools.fmc.companion.wire.recheckDue
 import tools.fmc.companion.wire.retry
 
@@ -268,6 +270,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         this.phase = phase
         lastCheck = System.currentTimeMillis()
         if (phase is Phase.Checked) runsFigos = phase.state?.figos == true
+    }
+
+    /** Shows a figOS face on the watch; the list follows figOS's OK, without another read. */
+    suspend fun show(face: FigosFace) {
+        kRun(getApplication(), this) { it.ping(); figosShow(it, face.id) }
+        val state = loader ?: return
+        phase = Phase.Checked(state.copy(figosFaces = state.figosFaces?.map { it.copy(active = it.id == face.id) }))
+        lastLoader = loader
     }
 
     fun check() = viewModelScope.launch {

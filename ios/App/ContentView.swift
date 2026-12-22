@@ -146,9 +146,10 @@ struct ContentView: View {
                 } footer: {
                     Text("Keep the watch connected in Nothing X. The app only reads from it.")
                 }
-                // faces and firmware are the watch's: only while it is connected; figOS shows no such faces
-                if case .checked = watch.phase, !watch.runsFigos {
-                    FacesOnWatchSection()
+                // faces and firmware are the watch's: only while it is connected; figOS has faces of its own
+                if case .checked(let state) = watch.phase {
+                    if !watch.runsFigos { FacesOnWatchSection() }
+                    else if let faces = state?.figosFaces, !faces.isEmpty { FigosFacesOnWatchSection(faces: faces) }
                 }
                 Section {
                     // figOS replaces the stock launcher and its cards
@@ -277,7 +278,9 @@ struct WatchStatus: View {
                     case .checking: ProgressView().tint(.white)
                     // the watch still names a stock face, but figOS is on its screen
                     case .checked where watch.runsFigos:
-                        Text(verbatim: "figOS").font(.system(.subheadline, design: .rounded, weight: .bold)).foregroundStyle(.white)
+                        if let face = watch.loader?.figosFaces?.first(where: \.active) { FigosFacePicture(face: face) } else {
+                            Text(verbatim: "figOS").font(.system(.subheadline, design: .rounded, weight: .bold)).foregroundStyle(.white)
+                        }
                     case .checked: if let active { DialPicture(slot: active) } else { Color.black }
                     case .idle, .failed:
                         Image(systemName: "antenna.radiowaves.left.and.right.slash")
@@ -358,37 +361,14 @@ struct FacesOnWatchSection: View {
     var body: some View {
         Section {
             if !faces.isEmpty {
-                // as Nothing X and fmc.tools show them: the round previews in the watch's own order
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 12) {
-                        ForEach(faces) { slot in
-                            // a Menu, not .contextMenu: in a List row that one lifts the whole row, not this face
-                            Menu {
-                                Button("Show on the watch", systemImage: "applewatch") {
-                                    Task { await change { try await FaceInstall.activate(slot.id) } }
-                                }
-                                // the menu's .primary tint reaches the icon too: red for this one
-                                Button("Delete", systemImage: "trash", role: .destructive) { deleting = slot }
-                                    .tint(.red)
-                            } label: {
-                                DialTile(slot: slot, active: slot.id == active)
-                            } primaryAction: {
-                                Task { await change { try await FaceInstall.activate(slot.id) } }
-                            }
-                            // the app's yellow tint would color the menu: system colors there, red for Delete
-                            .tint(.primary)
-                            .buttonStyle(.plain)
-                            .disabled(busy)
-                            .opacity(busy ? 0.4 : 1)
+                FaceRow {
+                    ForEach(faces) { slot in
+                        FaceMenu(busy: busy, show: { Task { await change { try await FaceInstall.activate(slot.id) } } },
+                                 delete: { deleting = slot }) {
+                            DialTile(slot: slot, active: slot.id == active)
                         }
                     }
                 }
-                .scrollIndicators(.visible)
-                // edge to edge in the row, the first face still lined up with the text
-                .contentMargins(.horizontal, 20, for: .scrollContent)
-                .contentMargins(.bottom, 10, for: .scrollContent)
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                .padding(.vertical, 6)
             }
             if reading {
                 HStack { Text("Reading the watch…").foregroundStyle(.secondary); Spacer(); ProgressView() }
@@ -461,6 +441,111 @@ struct FacesOnWatchSection: View {
     }
 }
 
+/// The faces figOS has, its own and the installed apps' (`faces`), as FacesOnWatchSection shows the stock's.
+struct FigosFacesOnWatchSection: View {
+    @Environment(WatchModel.self) private var watch
+    let faces: [FigosFace]
+    @State private var error: String?
+    @State private var busy = false
+    @State private var deleting: FigosFace?
+
+    var body: some View {
+        Section("Watch faces") {
+            FaceRow {
+                ForEach(faces) { face in
+                    // figOS's own faces stay; only an installed app can go
+                    let installed = watch.loader?.figosApps?.contains { $0.id == face.app } == true
+                    FaceMenu(busy: busy, show: { Task { await show(face) } }, delete: installed ? { deleting = face } : nil) {
+                        FaceTile(name: face.name, active: face.active) { FigosFacePicture(face: face) }
+                    }
+                }
+            }
+            if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+        }
+        // the apps' pictures are the store's
+        .task { await StoreApps.shared.load() }
+        .alert("Delete \(deleting?.name ?? "")?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }) {
+            Button("Delete", role: .destructive) {
+                if let id = deleting?.app { Task { busy = true; await AppUpdates.shared.remove(id, slot: figosInstallSlot, watch); busy = false } }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It goes from the watch. To get it back, install it again.")
+        }
+    }
+
+    private func show(_ face: FigosFace) async {
+        busy = true
+        defer { busy = false }
+        do {
+            try await watch.show(face)
+            error = nil
+        } catch {
+            self.error = String(localized: "Couldn't change the faces on the watch: \(error.localizedDescription)")
+        }
+    }
+}
+
+/// A figOS face's round picture: the store's for an app, a bundled shot of figOS's simulator for figOS's own,
+/// else its first letter.
+struct FigosFacePicture: View {
+    let face: FigosFace
+
+    var body: some View {
+        let listing = face.app.flatMap { StoreApps.shared.listing($0) }
+        if let url = listing?.screenshots.first ?? listing?.icon {
+            FacePreview(url: url)
+        } else if face.app == nil, let image = UIImage(named: "figos-\(face.id)") {
+            FacePreview(url: nil, image: image)
+        } else {
+            FaceLetter(text: String(face.name.prefix(1)))
+        }
+    }
+}
+
+/// The faces on the watch in a row, as Nothing X and fmc.tools show them: round previews in the watch's own order.
+private struct FaceRow<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: 12) { content }
+        }
+        .scrollIndicators(.visible)
+        // edge to edge in the row, the first face still lined up with the text
+        .contentMargins(.horizontal, 20, for: .scrollContent)
+        .contentMargins(.bottom, 10, for: .scrollContent)
+        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+        .padding(.vertical, 6)
+    }
+}
+
+/// A face in the row: a tap shows it on the watch, held it has the menu. No `delete`: the watch's own.
+private struct FaceMenu<Label: View>: View {
+    let busy: Bool
+    let show: () -> Void
+    let delete: (() -> Void)?
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        // a Menu, not .contextMenu: in a List row that one lifts the whole row, not this face
+        Menu {
+            Button("Show on the watch", systemImage: "applewatch", action: show)
+            // the menu's .primary tint reaches the icon too: red for this one
+            if let delete { Button("Delete", systemImage: "trash", role: .destructive, action: delete).tint(.red) }
+        } label: {
+            label
+        } primaryAction: {
+            show()
+        }
+        // the app's yellow tint would color the menu: system colors there, red for Delete
+        .tint(.primary)
+        .buttonStyle(.plain)
+        .disabled(busy)
+        .opacity(busy ? 0.4 : 1)
+    }
+}
+
 /// Zeron's welcome page (mark, title, tagline, capsule buttons) around a grouped section for the fields.
 /// A List, not a ScrollView: a TextField in a ScrollView loops layout on iOS 27.
 /// A face on the watch as Nothing X and fmc.tools show it: its round preview and name; the active one ringed yellow.
@@ -471,11 +556,21 @@ struct DialTile: View {
 
     var body: some View {
         let face = slot.face(in: catalog)
+        FaceTile(name: face?.name ?? slot.label, active: active) { DialPicture(slot: slot) }
+    }
+}
+
+private struct FaceTile<Picture: View>: View {
+    let name: String
+    let active: Bool
+    @ViewBuilder let picture: Picture
+
+    var body: some View {
         VStack(spacing: 6) {
-            DialPicture(slot: slot)
+            picture
             .padding(3)
             .overlay { if active { Circle().strokeBorder(Color.fmcAccent, lineWidth: 2.5) } }
-            Text(face?.name ?? slot.label).font(.caption.weight(.semibold)).lineLimit(1)
+            Text(name).font(.caption.weight(.semibold)).lineLimit(1)
         }
         .frame(width: 84)
     }
@@ -491,10 +586,17 @@ struct DialPicture: View {
             FacePreview(url: url)
         } else {
             // no picture anywhere for stock and Nothing X faces: the watch's place for it
-            Circle().fill(.black).aspectRatio(1, contentMode: .fit).overlay {
-                Text("\(slot.index + 1)").font(.system(.title, design: .rounded, weight: .bold))
-                    .foregroundStyle(Color.fmcAccent)
-            }
+            FaceLetter(text: "\(slot.index + 1)")
+        }
+    }
+}
+
+private struct FaceLetter: View {
+    let text: String
+
+    var body: some View {
+        Circle().fill(.black).aspectRatio(1, contentMode: .fit).overlay {
+            Text(text).font(.system(.title, design: .rounded, weight: .bold)).foregroundStyle(Color.fmcAccent)
         }
     }
 }

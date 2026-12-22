@@ -19,7 +19,9 @@ data class Stub(val version: Long, val abiMinor: Int?, val model: Int = MODEL_WP
  * and [figosApps] is its `app list` (null until read, or when it didn't answer).
  */
 data class LoaderState(val stub: Stub, val loader: PackageHeader?, val apps: Map<Int, PackageHeader>,
-                       val figos: Boolean = false, val figosApps: List<FigosApp>? = null) {
+                       val figos: Boolean = false, val figosApps: List<FigosApp>? = null,
+                       /** figOS's `faces`; null until read, and on a figOS that doesn't know the command. */
+                       val figosFaces: List<FigosFace>? = null) {
     /** How many app slots this stub has. */
     val slots get() = appSlots(stub.version, stub.model)
 }
