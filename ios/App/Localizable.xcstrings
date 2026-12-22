@@ -12275,30 +12275,58 @@
         }
       }
     },
-    "figOS has its own watch face and doesn't take faces from fmc.tools." : {
+    "It doesn't take this watch face. The ones for figOS are in the Watch faces tab." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "figOS tiene su propia esfera y no acepta esferas de fmc.tools."
+            "value" : "No acepta esta esfera. Las de figOS están en la pestaña Esferas."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "figOS का अपना वॉच फ़ेस है, वह fmc.tools के फ़ेस नहीं लेता।"
+            "value" : "यह वॉच फ़ेस इस पर नहीं चलता। figOS के फ़ेस “वॉच फ़ेस” टैब में हैं।"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У figOS свой циферблат, циферблаты с fmc.tools она не принимает."
+            "value" : "Этот циферблат она не принимает. Циферблаты для figOS — на вкладке «Циферблаты»."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "figOS має власний циферблат і не приймає циферблати з fmc.tools."
+            "value" : "Цей циферблат вона не приймає. Циферблати для figOS — на вкладці «Циферблати»."
+          }
+        }
+      }
+    },
+    "To switch faces, hold the watch face on the watch." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cambiar de esfera, mantén pulsada la esfera en el reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ेस बदलने के लिए घड़ी पर वॉच फ़ेस को दबाकर रखें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы сменить циферблат, удерживайте его на часах."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб змінити циферблат, утримуйте його на годиннику."
           }
         }
       }

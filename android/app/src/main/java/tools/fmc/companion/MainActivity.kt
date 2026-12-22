@@ -17,7 +17,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) Analytics.start(this)
-        if (model.runsFigos) nav.tab = 2 // no Watch faces tab
         if (savedInstanceState == null) handle(intent)
         if (model.services) RpcService.start(this)
         setContent { FmcTheme { App(model, nav) } }
@@ -37,11 +36,12 @@ class MainActivity : ComponentActivity() {
     /** A link to a face opens it. */
     private fun handle(intent: Intent) {
         intent.dataString?.let(FaceLink::watchface)?.let {
+            nav.tab = 0
             if (model.runsFigos) {
+                nav.root()
                 nav.figosLink = true
                 return@let
             }
-            nav.tab = 0
             nav.signingIn = false
             nav.face = it
         }

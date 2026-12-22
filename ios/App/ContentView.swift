@@ -9,7 +9,7 @@ struct FMCCompanionApp: App {
     @State private var catalog = Catalog()
     // DEBUG screenshots: `-watch` opens the Watch tab, `-apps` Apps, `-app <name>` that app's page
     @State private var tab = CommandLine.arguments.contains(where: { $0 == "-watch" || $0 == "-firmware" || $0 == "-widgets" }) ? 1
-        : CommandLine.arguments.contains(where: { $0 == "-apps" || $0 == "-app" }) || WatchModel.shared.runsFigos ? 2 : 0
+        : CommandLine.arguments.contains(where: { $0 == "-apps" || $0 == "-app" }) ? 2 : 0
     /// The catalog's navigation: face ids. A link to a face replaces it.
     @State private var path: [String] = []
     /// A `fmc://set` link waiting for the user's yes.
@@ -32,11 +32,10 @@ struct FMCCompanionApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                if !watch.runsFigos {
-                    CatalogView(path: $path)
-                        .tabItem { Label("Watch faces", systemImage: "square.grid.2x2") }
-                        .tag(0)
-                }
+                // figOS takes its own faces, which are apps, and none of the catalog's
+                Group { if watch.runsFigos { AppsTab(faces: true) } else { CatalogView(path: $path) } }
+                    .tabItem { Label("Watch faces", systemImage: "square.grid.2x2") }
+                    .tag(0)
                 AppsTab()
                     .tabItem { Label("Apps", systemImage: "square.grid.3x3.fill") }
                     .badge(watch.runsFigos ? 0 : Permissions.shared.pending.count)
@@ -61,11 +60,18 @@ struct FMCCompanionApp: App {
             .alert("Your watch runs figOS", isPresented: $figosLink) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("figOS has its own watch face and doesn't take faces from fmc.tools.")
+                Text("It doesn't take this watch face. The ones for figOS are in the Watch faces tab.")
             }
             .onChange(of: Permissions.shared.open) { if $1 != nil { tab = 2 } }
-            // the tab on screen is gone
-            .onChange(of: watch.runsFigos) { if $1, tab == 0 { tab = 1 } }
+            .alert(AppUpdates.shared.error?.title ?? "", isPresented: Binding { AppUpdates.shared.error != nil } set: { if !$0 { AppUpdates.shared.error = nil } },
+                   presenting: AppUpdates.shared.error) { e in
+                if let name = e.retry {
+                    Button("Try Again") { Task { await AppUpdates.shared.update(name, watch) } }
+                    Button("Cancel", role: .cancel) {}
+                } else {
+                    Button("OK") {}
+                }
+            } message: { Text($0.message) }
             .environment(account)
             .environment(watch)
             .environment(catalog)
@@ -95,11 +101,11 @@ extension FMCCompanionApp {
             return
         }
         guard let id = FaceLink.watchface(url) else { return }
+        tab = 0
         if watch.runsFigos {
             figosLink = true
             return
         }
-        tab = 0
         path = [id]
     }
 

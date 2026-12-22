@@ -30,8 +30,8 @@ import WireKit
         switch phase { case .idle, .checking: true; default: false }
     }
 
-    /// The last watch read runs figOS, which shows no watch faces: the app hides them. Kept over launches and failed
-    /// reads, so the Watch faces tab doesn't come and go with the connection.
+    /// The last watch read runs figOS, which takes its own faces and none of the catalog's. Kept over launches and
+    /// failed reads, so the Watch faces tab doesn't change with the connection.
     private(set) var runsFigos = UserDefaults.standard.bool(forKey: "runs-figos")
 
     /// When the last read began.

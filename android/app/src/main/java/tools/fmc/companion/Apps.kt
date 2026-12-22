@@ -147,12 +147,22 @@ class WatchApp(val name: String, val header: PackageHeader? = null, val slot: In
             return StoreApps.all.filter { l ->
                 // a figOS watch takes figOS apps only, and only it takes them; the store's apps for another watch only
                 // are left out, unless one is on this watch
-                if (loader?.figos == true) l.figos
+                // (figOS's faces have the Watch faces tab: figosFaces)
+                if (loader?.figos == true) l.figos && !l.figosFace
                 else !l.figos && (l.device.isEmpty() || l.device == lastWatchDevice ||
                     on.any { StoreApps.listing(it.name)?.slug == l.slug })
             }.map { l ->
                 on.firstOrNull { StoreApps.listing(it.name)?.slug == l.slug } ?: WatchApp(l.slug)
             } + all(loader, grants).filter { StoreApps.listing(it.name) == null }
+        }
+
+        /** The store's watch faces for figOS, the ones on the watch with their version. Not by `loader.figos`: the tab
+         *  keeps them while the watch is away. */
+        fun figosFaces(loader: LoaderState?, grants: Grants): List<WatchApp> {
+            val on = if (loader?.figos == true) all(loader, grants) else emptyList()
+            return StoreApps.all.filter { it.figosFace }.map { l ->
+                on.firstOrNull { StoreApps.listing(it.name)?.slug == l.slug } ?: WatchApp(l.slug)
+            }
         }
     }
 }
@@ -176,6 +186,8 @@ object StoreApps {
         val page get() = "$FMC/apps/$id"
         /** A figOS app (a kind-3 package; the store's publish hook sets the device): for a figOS watch only. */
         val figos get() = device == FIGOS_DEVICE
+        /** A figOS app that draws the watch face: the author's `Category: Watch faces`. */
+        val figosFace get() = figos && catalog.category == AppCategory.WATCH_FACES
         /** The download hook: counts the install as a download and redirects to the package. */
         val download get() = "$FMC/api/apps/$id/download"
     }

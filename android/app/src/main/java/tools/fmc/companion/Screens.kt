@@ -187,8 +187,8 @@ fun App(model: AppModel, nav: Nav) {
             else -> nav.face = null
         }
     }
-    // the tab on screen is gone
-    LaunchedEffect(model.runsFigos) { if (model.runsFigos && nav.tab == 0) { nav.root(); nav.tab = 1 } }
+    // a page of the catalog's, which the tab no longer shows
+    LaunchedEffect(model.runsFigos) { if (model.runsFigos) nav.pages.clear() }
     if (nav.figosLink) AlertDialog({ nav.figosLink = false }, title = { Text(stringResource(R.string.figos_faces_title)) },
         text = { Text(stringResource(R.string.figos_faces_text)) },
         confirmButton = { TextButton({ nav.figosLink = false }) { Text(stringResource(R.string.ok)) } })
@@ -196,7 +196,7 @@ fun App(model: AppModel, nav: Nav) {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                if (!model.runsFigos) NavigationBarItem(nav.tab == 0, { nav.tab = 0; nav.root() },
+                NavigationBarItem(nav.tab == 0, { nav.tab = 0; nav.root() },
                     icon = { Icon(Icons.Default.Home, null) }, label = { Text(stringResource(R.string.watch_faces)) })
                 val pending = if (model.runsFigos) 0 else liveGrants().pending().size
                 NavigationBarItem(nav.tab == 2, { nav.tab = 2; nav.root() }, label = { Text(stringResource(R.string.apps)) }, icon = {
@@ -219,7 +219,7 @@ fun App(model: AppModel, nav: Nav) {
                 nav.widgets -> "widgets"
                 nav.face?.startsWith("user:") == true -> "author:${nav.face}"
                 nav.face != null -> "face:${nav.face}"
-                nav.tab == 0 -> "catalog"
+                nav.tab == 0 -> if (model.runsFigos) "figosFaces" else "catalog"
                 nav.tab == 2 -> "apps"
                 else -> "watch"
             }
@@ -233,6 +233,8 @@ fun App(model: AppModel, nav: Nav) {
                     nav.widgets -> WidgetsScreen(model) { nav.widgets = false }
                     nav.face?.startsWith("user:") == true -> AuthorScreen(model, nav.face!!.removePrefix("user:"), { nav.face = it }) { nav.face = null }
                     nav.face != null -> FaceScreen(model, nav.face!!, { nav.face = "user:$it" }) { nav.face = null }
+                    // figOS takes its own faces, which are apps, and none of the catalog's
+                    nav.tab == 0 && model.runsFigos -> FigosFacesScreen(model) { nav.app = it }
                     nav.tab == 0 -> CatalogScreen(model) { nav.face = it }
                     nav.tab == 2 -> AppsScreen(model, firmware = { nav.firmware = true }) { nav.app = it }
                     else -> WatchScreen(model, nav) { nav.signingIn = true }

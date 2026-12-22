@@ -400,7 +400,8 @@
     <string name="figos_running">Працює figOS</string>
     <string name="figos_list_failed">figOS не надіслала список застосунків. Підключіться ще раз, щоб повторити.</string>
     <string name="figos_faces_title">На годиннику figOS</string>
-    <string name="figos_faces_text">figOS має власний циферблат і не приймає циферблати з fmc.tools.</string>
+    <string name="figos_faces_text">Цей циферблат вона не приймає. Циферблати для figOS — на вкладці «Циферблати».</string>
+    <string name="figos_faces_hold">Щоб змінити циферблат, утримуйте його на годиннику.</string>
     <string name="connect_failed_install">Не вдалося підключитися до годинника. Тримайте його поруч із телефоном і спробуйте ще раз.</string>
     <string name="delete_to_make_room">Видаліть непотрібний застосунок і спробуйте ще раз.</string>
     <plurals name="apps_on_watch">

@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +35,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,7 +58,7 @@ fun LazyListScope.storeHome(model: AppModel, apps: List<WatchApp>, open: (String
         FeaturedCarousel(model, (shots + rest).take(5), open)
     }
     item("new") { StoreShelf(model, str(R.string.store_new), "new", StoreFilter().apply(listed), open) }
-    item("categories") { CategoryGrid(listed, open) }
+    item("categories") { CategoryGrid(listed, model.runsFigos, open) }
     item("popular") { StoreShelf(model, str(R.string.sort_popular), "popular", popular, open, ranked = true) }
     item("games") {
         StoreShelf(model, categoryTitle(AppCategory.GAMES), "category:games",
@@ -172,10 +177,11 @@ fun StoreRow(model: AppModel, app: WatchApp, rank: Int? = null, side: Dp = 48.dp
 
 /** A coloured tile a category, two a row, with how many apps it has. */
 @Composable
-private fun CategoryGrid(apps: List<WatchApp>, open: (String) -> Unit) =
+private fun CategoryGrid(apps: List<WatchApp>, figos: Boolean, open: (String) -> Unit) =
     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.categories), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        AppCategory.entries.chunked(2).forEach { pair ->
+        // figOS's faces are in the Watch faces tab
+        AppCategory.entries.filter { it != AppCategory.WATCH_FACES || !figos }.chunked(2).forEach { pair ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { c ->
                     val n = apps.count { StoreApps.listing(it.name)?.catalog?.category == c }
@@ -193,6 +199,37 @@ private fun CategoryGrid(apps: List<WatchApp>, open: (String) -> Unit) =
             }
         }
     }
+
+/** The Watch faces tab on a watch with figOS: the store's figOS apps that draw the face, as the catalog shows faces. */
+@Composable
+fun FigosFacesScreen(model: AppModel, open: (String) -> Unit) {
+    LaunchedEffect(Unit) { StoreApps.load() }
+    val faces = StoreFilter().apply(WatchApp.figosFaces(model.listedLoader, liveGrants()))
+    InstallErrorDialog(model)
+    Column {
+        Bar(stringResource(R.string.watch_faces))
+        LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(faces, key = { it.name }) { app ->
+                val l = StoreApps.listing(app.name)
+                Surface({ open("store:${app.name}") }, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FacePreview(l?.screenshots?.firstOrNull() ?: l?.icon, Modifier.fillMaxWidth().padding(bottom = 2.dp))
+                        Text(app.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(l?.author.orEmpty(), style = MaterialTheme.typography.bodySmall, color = Fmc.secondary,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        GetButton(model, app)
+                    }
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                val note = if (faces.isNotEmpty()) R.string.figos_faces_hold else if (StoreApps.loaded) R.string.no_watch_faces_yet else R.string.loading
+                Text(stringResource(note), Modifier.padding(top = if (faces.isEmpty()) 80.dp else 0.dp),
+                    style = MaterialTheme.typography.bodySmall, color = Fmc.secondary, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
 
 /** See all and a category: every app of one kind ("new", "popular", "updates", "category:<id>", "companion:<id>"),
  *  with the filters as chips on top, each a menu with its value. */

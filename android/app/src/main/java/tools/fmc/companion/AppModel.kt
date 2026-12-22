@@ -209,8 +209,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The last watch read runs figOS, which shows no watch faces and whose apps call no phone services: the app hides
-     * both. Kept over launches and failed reads, so the Watch faces tab doesn't come and go with the connection.
+     * The last watch read runs figOS, which takes its own faces and none of the catalog's, and whose apps call no phone
+     * services. Kept over launches and failed reads, so the Watch faces tab doesn't change with the connection.
      */
     var runsFigos by mutableStateOf(prefs.getBoolean("figos", false))
         private set

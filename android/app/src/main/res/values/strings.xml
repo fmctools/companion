@@ -402,7 +402,8 @@
     <string name="figos_running">Running figOS</string>
     <string name="figos_list_failed">figOS didn\'t list its apps. Connect again to try once more.</string>
     <string name="figos_faces_title">Your watch runs figOS</string>
-    <string name="figos_faces_text">figOS has its own watch face and doesn\'t take faces from fmc.tools.</string>
+    <string name="figos_faces_text">It doesn\'t take this watch face. The ones for figOS are in the Watch faces tab.</string>
+    <string name="figos_faces_hold">To switch faces, hold the watch face on the watch.</string>
     <string name="connect_failed_install">Couldn’t connect to the watch. Keep it next to the phone, then try again.</string>
     <string name="delete_to_make_room">Delete an app you don’t use, then try again.</string>
     <plurals name="apps_on_watch">
