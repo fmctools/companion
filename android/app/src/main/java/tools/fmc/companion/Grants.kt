@@ -175,7 +175,22 @@ object Cookies {
  * with the default sound, quiet, and "find my phone" on the alarm stream, repeating until it is seen
  * (FLAG_INSISTENT). DND still wins unless the user lets the channel through.
  */
-fun postAlert(context: Context, pkg: String, a: tools.fmc.companion.wire.PhoneAlert) {
+fun postAlert(context: Context, pkg: String, a: tools.fmc.companion.wire.PhoneAlert) = postAlert(
+    context, pkg, a, appsIntent(context, pkg), "notify|$pkg|${System.nanoTime()}".hashCode(), 0)
+
+private const val FIND_ID = 2
+
+/** figOS's own find-phone tile: the "find my phone" alert, for 60 s if the watch doesn't stop it (as it does itself).
+ *  Whether it rings. */
+fun findPhone(context: Context, on: Boolean): Boolean {
+    val nm = context.getSystemService(NotificationManager::class.java)
+    nm.cancel(FIND_ID)
+    if (!on || !nm.areNotificationsEnabled()) return false
+    postAlert(context, "figOS", tools.fmc.companion.wire.PhoneAlert(sound = true, find = true, title = "", body = ""), appsIntent(context), FIND_ID, 60_000)
+    return nm.getNotificationChannel("find-phone")?.importance != NotificationManager.IMPORTANCE_NONE
+}
+
+private fun postAlert(context: Context, pkg: String, a: tools.fmc.companion.wire.PhoneAlert, open: PendingIntent, nid: Int, timeoutMs: Long) {
     val nm = context.getSystemService(NotificationManager::class.java)
     val id = when {
         a.find -> "find-phone".also {
@@ -194,12 +209,13 @@ fun postAlert(context: Context, pkg: String, a: tools.fmc.companion.wire.PhoneAl
         .setSmallIcon(R.drawable.ic_watch)
         .setContentTitle(if (a.find) context.getString(R.string.find_phone) else a.title.ifEmpty { app })
         .setContentText(if (a.find && a.body.isEmpty()) context.getString(R.string.find_phone_text, app) else a.body)
-        .setContentIntent(appsIntent(context, pkg))
+        .setContentIntent(open)
         .setAutoCancel(true)
+        .setTimeoutAfter(timeoutMs)
         .apply { if (a.find) setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX) }
         .build()
     if (a.find) n.flags = n.flags or android.app.Notification.FLAG_INSISTENT
-    nm.notify("notify|$pkg|${System.nanoTime()}".hashCode(), n)
+    nm.notify(nid, n)
 }
 
 /** Watch apps' background jobs (job.set), per package: prefs "jobs", "pkg" = JSON array. Not secret: an http job's

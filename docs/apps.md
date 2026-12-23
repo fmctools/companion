@@ -227,9 +227,9 @@ simulator (`figos-md`, `-bd`, `-cd`; `drawable-nodpi/figos_*`), and a face witho
 from before 2026-12-22 doesn't know `faces`: no list, and the watch at the top says "figOS".
 
 The app leaves out the stock's faces and Widgets. The services answer figOS's apps too ([miniapp-rpc.md](miniapp-rpc.md),
-"Who is asking"), but background refresh and Weather's card don't run: figOS takes no PUSH. A pending ask shows only on
-the firmware its app is for. A link to a catalog face says why it isn't opened. Firmware and
-Rescue stay: they are the way back.
+"Who is asking"). The phone tells figOS the time ("The time"), and figOS's find-phone tile rings the phone ("Find my
+phone"). Background refresh and Weather's card don't run: figOS takes no PUSH. A pending ask shows only on the firmware
+its app is for. A link to a catalog face says why it isn't opened. Firmware and Rescue stay: they are the way back.
 
 `runsFigos` (`WatchModel`, `AppModel`) is the last successful read, saved: the app opens on the catalog before it reads
 the watch, and a dropped link must not bring the catalog back. Screenshots: `-apps figos` (iOS), `--es demo figos` (Android).

@@ -248,6 +248,18 @@ import WireKit
             UNNotificationRequest(identifier: "notify-\(package)-\(UUID().uuidString)", content: n, trigger: nil))
     }
 
+    /// figOS's own find-phone tile: the notification above on, or taken away. Whether it's out with its sound.
+    func find(_ on: Bool) async -> Bool {
+        let c = UNUserNotificationCenter.current(), id = "find-phone"
+        c.removeDeliveredNotifications(withIdentifiers: [id])
+        guard on, await c.notificationSettings().soundSetting == .enabled else { return false }
+        let n = UNMutableNotificationContent()
+        n.title = String(localized: "Find my phone")
+        n.body = String(localized: "\("figOS") on your watch is looking for this phone.")
+        n.sound = .default
+        return (try? await c.add(UNNotificationRequest(identifier: id, content: n, trigger: nil))) != nil
+    }
+
     func battery() async throws -> (level: Int, charging: Bool) {
         let d = UIDevice.current
         d.isBatteryMonitoringEnabled = true

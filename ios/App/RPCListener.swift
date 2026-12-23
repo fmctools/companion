@@ -105,10 +105,13 @@ actor KLock {
             DevLog.shared.log(state.figos ? "listening (figOS)" : "listening")
             caller = FigosCaller()
             var card = CardSchedule()
+            var clock = FigosClock()
             while up, !Task.isCancelled {
                 if !state.figos { // figOS takes no PUSH: nothing to refresh
                     await runDueJobs(session)
                     await refreshWeatherCard(session, &card)
+                } else {
+                    await tellTime(session, &clock)
                 }
                 guard let m = try? await session.recvFrom(timeout: .seconds(5)) else { continue }
                 await handle(m.data, slot: Int(m.slot), session)
@@ -155,6 +158,23 @@ actor KLock {
             }
         } catch {
             DevLog.shared.log("\(line): push failed: \(error)")
+        }
+    }
+
+    /// The phone's time and zone to figOS (docs/miniapp-rpc.md, "The time"). An older figOS drops it.
+    private func tellTime(_ session: KSession, _ clock: inout FigosClock) async {
+        let offset = TimeZone.current.secondsFromGMT()
+        guard clock.due(now: .now, offset: offset) else { return }
+        do {
+            try await KLock.shared.run {
+                try Task.checkCancellation() // an install held the lock
+                try await session.send(figosTime(.now, offset: offset))
+            }
+            clock.settle(sent: true, now: .now, offset: offset)
+            DevLog.shared.log("told figOS the time")
+        } catch {
+            clock.settle(sent: false, now: .now, offset: offset)
+            DevLog.shared.log("time not sent: \(error)")
         }
     }
 
@@ -214,9 +234,24 @@ actor KLock {
         }
     }
 
+    /// figOS's find-phone tile (docs/miniapp-rpc.md, "Find my phone"). It asks nobody: the owner taps it on the watch.
+    private func ring(_ on: Bool, _ session: KSession) async {
+        let bg = UIApplication.shared.beginBackgroundTask(withName: "find")
+        defer { UIApplication.shared.endBackgroundTask(bg) }
+        let rings = await PhoneServices.shared.find(on)
+        guard on else { return DevLog.shared.log("find phone: stopped") }
+        do {
+            try await KLock.shared.run { try await session.send(figosFind(rings)) }
+            DevLog.shared.log("find phone: \(rings ? "rings" : "notifications are off")")
+        } catch {
+            DevLog.shared.log("find phone: answer not sent: \(error)")
+        }
+    }
+
     private func handle(_ message: Data, slot: Int, _ session: KSession) async {
         guard message.starts(with: rpcPrefix) else { return }
         let figos = slot == Int(figosSlot)
+        if figos, let on = parseFigosFind(message) { return await ring(on, session) }
         let named = figos ? caller.package(of: message) : nil
         if figos, named == nil { return }
         // the ~10 s a BLE wake gives, kept until the reply is out

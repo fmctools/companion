@@ -89,6 +89,10 @@ struct RPCVectors: Decodable {
     let jobs: [Job]
     let changed: String
     let changed_figos: String
+    struct Time: Decodable { let time: Double; let offset: Int; let hex: String }
+    let time_figos: [Time]
+    struct Find: Decodable { let ring: String, stop: String, bad: [String] }
+    let find_figos: Find
     struct Callers: Decodable { let messages: [String]; let packages: [String?]; let note: String }
     let callers: [Callers]
     let notifications: [Notif]
@@ -118,6 +122,33 @@ private let rv = RPCVectors.shared
 @Test func rpcChangedMessage() {
     #expect(rpcChanged == hex(rv.changed) && parseRequest(rpcChanged) == nil)
     #expect(figosChanged("agenda") == hex(rv.changed_figos) && parseRequest(figosChanged("agenda")) == nil)
+}
+
+@Test func rpcFigosTime() {
+    for t in rv.time_figos {
+        let m = figosTime(Date(timeIntervalSince1970: t.time), offset: t.offset)
+        #expect(m == hex(t.hex) && parseRequest(m) == nil)
+    }
+}
+
+@Test func rpcFigosFind() {
+    let f = rv.find_figos
+    #expect(parseFigosFind(hex(f.ring)) == true && parseFigosFind(hex(f.stop)) == false)
+    #expect(figosFind(true) == hex(f.ring) && figosFind(false) == hex(f.stop))
+    #expect(f.bad.allSatisfy { parseFigosFind(hex($0)) == nil })
+}
+
+@Test func figosTimeSchedule() {
+    var c = FigosClock()
+    let t = Date(timeIntervalSince1970: 1_798_012_800)
+    #expect(c.due(now: t, offset: 3600))
+    c.settle(sent: true, now: t, offset: 3600)
+    #expect(!c.due(now: t + 60, offset: 3600))
+    #expect(c.due(now: t + 60, offset: 7200)) // another time zone
+    #expect(c.due(now: t - 60, offset: 3600)) // the phone's clock was set back
+    #expect(c.due(now: t + 6 * 3600, offset: 3600))
+    c.settle(sent: false, now: t, offset: 7200)
+    #expect(!c.due(now: t + 299, offset: 7200) && c.due(now: t + 300, offset: 7200))
 }
 
 @Test func rpcFigosCallers() {

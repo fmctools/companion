@@ -1,6 +1,8 @@
 package tools.fmc.companion.wire
 
 import java.net.URI
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -84,6 +86,17 @@ val RPC_CHANGED = "R1C".toByteArray()
 
 /** The same on figOS, which has no slots: it passes it on if that app asked last. */
 fun figosChanged(pkg: String) = RPC_CHANGED + pkg.toByteArray()
+
+/** Phone → figOS, on its own: the time ([ms] since 1970) and the phone's offset from UTC in seconds. Not the stock's
+ *  time sync (0x8004), which a watch more than 2 min ahead answers with a factory recovery. */
+fun figosTime(ms: Long, offset: Int): ByteArray =
+    ByteBuffer.allocate(11).order(ByteOrder.LITTLE_ENDIAN).put("R1T".toByteArray()).putInt(((ms + 500) / 1000).toInt()).putInt(offset).array()
+
+/** figOS's find-phone tile: "R1F" ‖ 1 ring, 0 stop; null: another message. The phone answers a ring with [figosFind]. */
+fun parseFigosFind(m: ByteArray): Boolean? = listOf(true, false).firstOrNull { m.contentEquals(figosFind(it)) }
+
+/** Phone → figOS: whether the phone rings now. */
+fun figosFind(on: Boolean): ByteArray = "R1F".toByteArray() + (if (on) 1 else 0).toByte()
 
 const val RECORD_MAX = 121
 
