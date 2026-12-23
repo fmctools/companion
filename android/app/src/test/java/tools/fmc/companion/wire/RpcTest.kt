@@ -9,7 +9,9 @@ import org.json.JSONObject
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** rpc-vectors.json, as ios RpcTests read it. */
 class RpcTest {
@@ -35,6 +37,34 @@ class RpcTest {
         assertNull(parseRequest(RPC_CHANGED))
         assertEquals(v.getString("changed_figos"), figosChanged("agenda").hex())
         assertNull(parseRequest(figosChanged("agenda")))
+    }
+
+    @Test fun figosTimeMessage() = each("time_figos") { t ->
+        val m = figosTime(t.getLong("time") * 1000, t.getInt("offset"))
+        assertEquals(t.getString("hex"), m.hex())
+        assertNull(parseRequest(m))
+    }
+
+    @Test fun figosFindMessage() {
+        val f = v.getJSONObject("find_figos")
+        assertEquals(true, parseFigosFind(hex(f.getString("ring"))))
+        assertEquals(false, parseFigosFind(hex(f.getString("stop"))))
+        val bad = f.getJSONArray("bad")
+        for (i in 0 until bad.length()) assertNull(parseFigosFind(hex(bad.getString(i))))
+    }
+
+    @Test fun figosTimeSchedule() {
+        val c = FigosClock()
+        val t = 1_798_012_800_000
+        assertTrue(c.due(t, 3600))
+        c.settle(true, t, 3600)
+        assertFalse(c.due(t + 60_000, 3600))
+        assertTrue(c.due(t + 60_000, 7200)) // another time zone
+        assertTrue(c.due(t - 60_000, 3600)) // the phone's clock was set back
+        assertTrue(c.due(t + 6 * 3_600_000, 3600))
+        c.settle(false, t, 7200)
+        assertFalse(c.due(t + 299_000, 7200))
+        assertTrue(c.due(t + 300_000, 7200))
     }
 
     @Test fun figosCallers() = each("callers") { c ->

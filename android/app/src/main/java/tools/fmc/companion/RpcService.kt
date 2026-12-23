@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
+import java.util.TimeZone
 import tools.fmc.companion.wire.Cmd
 import tools.fmc.companion.wire.KSession
 import tools.fmc.companion.wire.Status
@@ -31,11 +32,14 @@ import tools.fmc.companion.wire.WireError
 import kotlinx.coroutines.withTimeoutOrNull
 import tools.fmc.companion.wire.CardSchedule
 import tools.fmc.companion.wire.FigosCaller
+import tools.fmc.companion.wire.FigosClock
 import tools.fmc.companion.wire.InstallError
 import tools.fmc.companion.wire.LOADER_SLOT
 import tools.fmc.companion.wire.PushKind
 import tools.fmc.companion.wire.SHELL_SLOT
 import tools.fmc.companion.wire.figosChanged
+import tools.fmc.companion.wire.figosFind
+import tools.fmc.companion.wire.figosTime
 import tools.fmc.companion.wire.WEATHER_PACKAGE
 import tools.fmc.companion.wire.canPushColumns
 import tools.fmc.companion.wire.weatherCardSlot
@@ -54,6 +58,7 @@ import tools.fmc.companion.wire.RpcStatus
 import tools.fmc.companion.wire.answer
 import tools.fmc.companion.wire.runJob
 import tools.fmc.companion.wire.bytes
+import tools.fmc.companion.wire.parseFigosFind
 import tools.fmc.companion.wire.parseHeader
 import tools.fmc.companion.wire.parseRequest
 import tools.fmc.companion.wire.u8
@@ -141,15 +146,23 @@ class RpcService : Service() {
         val push = PushTarget()
         val card = CardSchedule()
         val caller = FigosCaller() // figOS's apps have no slots
+        val clock = FigosClock()
         while (true) {
             if (!figos) { // figOS takes no PUSH: nothing to refresh
                 runDueJobs(s, phone, push)
                 refreshWeatherCard(s, phone, push, card)
+            } else {
+                tellTime(s, clock)
             }
             val (slot, m) = try {
                 s.recvFrom(60_000)
             } catch (_: WireError.Timeout) {
                 kLock.withLock { s.ping() } // registers again (a rebooted watch forgets us) and throws on a dead link
+                continue
+            }
+            val find = if (slot == SHELL_SLOT) parseFigosFind(m) else null
+            if (find != null) {
+                ring(s, find)
                 continue
             }
             val named = caller.packageOf(m)
@@ -165,6 +178,36 @@ class RpcService : Service() {
                 Log.w(TAG, "reply to $pkg: ${e.message}") // the app closed meanwhile
                 DevLog.log(this, "$line, send failed: ${e.message}")
             }
+        }
+    }
+
+    /** figOS's find-phone tile (docs/miniapp-rpc.md, "Find my phone"). It asks nobody: the owner taps it on the watch. */
+    private suspend fun ring(s: KSession, on: Boolean) {
+        val rings = findPhone(this, on)
+        if (!on) return DevLog.log(this, "find phone: stopped")
+        try {
+            kLock.withLock { s.send(figosFind(rings)) }
+            DevLog.log(this, "find phone: ${if (rings) "rings" else "notifications are off"}")
+        } catch (e: WireError) {
+            DevLog.log(this, "find phone: answer not sent: ${e.message}")
+        }
+    }
+
+    /** The phone's time and zone to figOS (docs/miniapp-rpc.md, "The time"). An older figOS drops it. */
+    private suspend fun tellTime(s: KSession, clock: FigosClock) {
+        fun now() = System.currentTimeMillis()
+        val offset = TimeZone.getDefault().getOffset(now()) / 1000
+        if (!clock.due(now(), offset)) return
+        try {
+            kLock.withLock {
+                if (WatchLink.busy) return // an install: the next pass
+                s.send(figosTime(now(), offset))
+            }
+            clock.settle(true, now(), offset)
+            DevLog.log(this, "told figOS the time")
+        } catch (e: WireError) {
+            clock.settle(false, now(), offset)
+            DevLog.log(this, "time not sent: ${e.message}")
         }
     }
 

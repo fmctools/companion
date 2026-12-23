@@ -44,6 +44,21 @@ public let rpcPrefix = Data("R1".utf8)
 public let rpcChanged = Data("R1C".utf8)
 /// The same on figOS, which has no slots: it passes it on if that app asked last.
 public func figosChanged(_ package: String) -> Data { rpcChanged + Data(package.utf8) }
+/// Phone → figOS, on its own: the time and the phone's offset from UTC in seconds. Not the stock's time sync (0x8004),
+/// which a watch more than 2 min ahead answers with a factory recovery.
+public func figosTime(_ now: Date, offset: Int) -> Data {
+    var d = Data("R1T".utf8)
+    d.le(UInt32(clamping: Int(now.timeIntervalSince1970.rounded())))
+    d.le(Int32(clamping: offset))
+    return d
+}
+
+/// figOS's find-phone tile: "R1F" ‖ 1 ring, 0 stop; nil: another message. The phone answers a ring with `figosFind`.
+public func parseFigosFind(_ m: Data) -> Bool? {
+    m == figosFind(true) ? true : m == figosFind(false) ? false : nil
+}
+/// Phone → figOS: whether the phone rings now.
+public func figosFind(_ on: Bool) -> Data { Data("R1F".utf8) + [on ? 1 : 0] }
 
 public enum RPCRequest: Equatable, Sendable {
     case call(id: UInt8, method: UInt8, args: Data)

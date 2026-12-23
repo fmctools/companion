@@ -80,8 +80,9 @@ collection for apps; it would only pre-fill these grants.
 ## Messages
 
 All integers little-endian. Every RPC message opens with `R1`, so a miniapp keeps its own messages (any other prefix)
-on the same channel. Only `R1Q` is a request, and only `R1C` (below) comes without one; any other `R1x` is dropped. An `R1Q` the phone cannot read (no method
-byte, unknown method, bad args) gets `BAD_REQUEST` if it has an id byte, else it is dropped.
+on the same channel. Only `R1Q` is a request, and only `R1C` and, with figOS, `R1T` and `R1F` (below) come without one;
+any other `R1x` is dropped. An `R1Q` the phone cannot read (no method byte, unknown method, bad args) gets `BAD_REQUEST`
+if it has an id byte, else it is dropped.
 
 Request (watch → phone):
 
@@ -113,6 +114,30 @@ Phone → watch, on its own (`changed` vector): the user changed the app's setti
 repeats a request that was refused. On figOS the phone sends `"R1C" ‖ the app's id` (`changed_figos` vector), and figOS
 hands the plain `R1C` to that app if it was the last to ask. It comes only to the app that's running and not paused, and may get lost: an app
 still reads its settings when it starts and resumes.
+
+### The time
+
+```
+"R1" ‖ 'T' ‖ time:u32 ‖ offset:i32
+```
+
+Phone → figOS only, on its own (`time_figos` vectors): UTC seconds since 1970 and the phone's offset from UTC in seconds
+(east is positive). `RPCListener` / `RpcService` send it when the link comes up, every 6 h and when the phone's zone
+changes (`FigosClock`). figOS sets its clock by it, and its zone when the offset is new; it doesn't answer, no app sees
+it, and a figOS from before it drops it. It isn't the stock's time sync (`0x8004`): a watch more than 2 min ahead of the
+phone answers that one with a factory recovery. The stock's link flag stays off too, so music still needs Nothing X.
+
+### Find my phone
+
+```
+"R1" ‖ 'F' ‖ on:u8
+```
+
+figOS → phone (`find_figos` vectors): its find-phone tile was tapped, 1 ring, 0 stop. Only from slot `0xFC`; figOS sends
+nothing of an app's but `R1Q`, so no app can. It needs no grant. The phone posts the "find my phone" alert of
+[`0x51 notify`](#0x51-notify), as loud as each phone lets it, and answers a ring (not a stop) with the same message: 1 it
+rings, 0 it can't (notifications are off). Without an answer in 8 s the tile goes off. figOS stops it after 60 s; Android
+takes it away then by itself too. With Nothing X connected figOS rings through that instead.
 
 ### Multi-part requests
 

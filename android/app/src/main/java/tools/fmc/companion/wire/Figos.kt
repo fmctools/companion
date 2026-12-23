@@ -45,6 +45,24 @@ class FigosCaller {
     }
 }
 
+/** When one session tells figOS the time ([figosTime]): once it opens, every 6 h, when the phone's zone changes or its
+ *  clock is set back; 5 min after a failure. */
+class FigosClock {
+    private var offset: Int? = null
+    private var next = 0L
+
+    fun due(now: Long, offset: Int) = offset != this.offset || now >= next || next - now > EVERY
+
+    fun settle(sent: Boolean, now: Long, offset: Int) {
+        this.offset = offset
+        next = now + if (sent) EVERY else 300_000
+    }
+
+    private companion object {
+        const val EVERY = 6 * 3_600_000L
+    }
+}
+
 private val listLine = Regex("""^@APP (\S+) "(.*)" (\d+) bytes(?: v(\d+))?((?:, [a-z]+)*)$""")
 private val countLine = Regex("""^@APP (\d+) installed$""")
 

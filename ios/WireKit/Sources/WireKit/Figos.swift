@@ -58,6 +58,24 @@ public struct FigosCaller {
     }
 }
 
+/// When one session tells figOS the time (`figosTime`): once it opens, every 6 h, when the phone's zone changes or its
+/// clock is set back; 5 min after a failure.
+public struct FigosClock: Sendable {
+    private static let every: TimeInterval = 6 * 3600
+    private var offset: Int?, next = Date.distantPast
+
+    public init() {}
+
+    public func due(now: Date, offset: Int) -> Bool {
+        offset != self.offset || now >= next || next.timeIntervalSince(now) > Self.every
+    }
+
+    public mutating func settle(sent: Bool, now: Date, offset: Int) {
+        self.offset = offset
+        next = now + (sent ? Self.every : 300)
+    }
+}
+
 public enum FigosError: Error, Equatable {
     /// `@ERR …`: figOS refused the command (busy, unknown, malformed).
     case refused(String)
