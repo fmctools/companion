@@ -88,6 +88,9 @@ struct RPCVectors: Decodable {
     }
     let jobs: [Job]
     let changed: String
+    let changed_figos: String
+    struct Callers: Decodable { let messages: [String]; let packages: [String?]; let note: String }
+    let callers: [Callers]
     let notifications: [Notif]
     let replies: [Reply]
 
@@ -114,6 +117,14 @@ private let rv = RPCVectors.shared
 
 @Test func rpcChangedMessage() {
     #expect(rpcChanged == hex(rv.changed) && parseRequest(rpcChanged) == nil)
+    #expect(figosChanged("agenda") == hex(rv.changed_figos) && parseRequest(figosChanged("agenda")) == nil)
+}
+
+@Test func rpcFigosCallers() {
+    for c in rv.callers {
+        var caller = FigosCaller()
+        #expect(c.messages.map { caller.package(of: hex($0)) } == c.packages, "\(c.note)")
+    }
 }
 
 @Test func rpcUtf8Cut() {

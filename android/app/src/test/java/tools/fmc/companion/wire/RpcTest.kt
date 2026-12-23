@@ -33,6 +33,15 @@ class RpcTest {
     @Test fun changed() {
         assertEquals(v.getString("changed"), RPC_CHANGED.hex())
         assertNull(parseRequest(RPC_CHANGED))
+        assertEquals(v.getString("changed_figos"), figosChanged("agenda").hex())
+        assertNull(parseRequest(figosChanged("agenda")))
+    }
+
+    @Test fun figosCallers() = each("callers") { c ->
+        val caller = FigosCaller()
+        val (m, want) = c.getJSONArray("messages") to c.getJSONArray("packages")
+        assertEquals((0 until want.length()).map { if (want.isNull(it)) null else want.getString(it) },
+            (0 until m.length()).map { caller.packageOf(hex(m.getString(it))) }, c.getString("note"))
     }
 
     @Test fun cut() {

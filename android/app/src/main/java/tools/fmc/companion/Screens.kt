@@ -200,7 +200,7 @@ fun App(model: AppModel, nav: Nav) {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 NavigationBarItem(nav.tab == 0, { nav.tab = 0; nav.root() },
                     icon = { Icon(Icons.Default.Home, null) }, label = { Text(stringResource(R.string.watch_faces)) })
-                val pending = if (model.runsFigos) 0 else liveGrants().pending().size
+                val pending = liveGrants().asks(model).size
                 NavigationBarItem(nav.tab == 2, { nav.tab = 2; nav.root() }, label = { Text(stringResource(R.string.apps)) }, icon = {
                     BadgedBox({ if (pending > 0) androidx.compose.material3.Badge { Text("$pending") } }) {
                         Icon(painterResource(R.drawable.ic_apps), null, Modifier.size(24.dp))
@@ -911,8 +911,7 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                     LanguageRow()
                 }
             }
-            // figOS's apps call no phone services
-            if (!model.runsFigos) item {
+            item {
                 Section(stringResource(R.string.settings), footer = stringResource(R.string.services_footer)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.services_switch), Modifier.weight(1f))

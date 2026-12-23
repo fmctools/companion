@@ -176,6 +176,12 @@ fun versionText(v: Long) = if (v >= 1024) "${v shr 20}.${v shr 10 and 1023}.${v 
 /** The store `device` of a figOS app. */
 const val FIGOS_DEVICE = "figos"
 
+/** The pending asks of the apps this watch runs: figOS's and the App Loader's each wait for their own firmware. */
+fun Grants.asks(model: AppModel): List<Pair<String, String>> {
+    val on = model.listedLoader?.figosApps.orEmpty()
+    return pending().filter { (pkg, _) -> (StoreApps.listing(pkg)?.figos == true || on.any { it.id == pkg }) == model.runsFigos }
+}
+
 object StoreApps {
     class Listing(val id: String, val slug: String, val name: String, val icon: String?, val pkg: String?,
                   val summary: String = "", val description: String = "", val author: String = "", val version: String = "",
@@ -211,9 +217,9 @@ object StoreApps {
 
     /** Reads the app's settings page again; offline keeps the one from before. */
     suspend fun loadSettingsPage(pkg: String) {
-        val l = listing(pkg)?.takeIf { !it.figos } ?: return
+        val l = listing(pkg) ?: return
         try {
-            settingsPages[pkg] = http("GET", settingsPageUrl(l.slug))
+            settingsPages[pkg] = http("GET", settingsPageUrl(l.slug, l.figos))
         } catch (e: ServerError) {
             if (e.status == 404) settingsPages.remove(pkg)
         } catch (_: java.io.IOException) {}
@@ -455,8 +461,7 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
             }
             if (!showAll && !editing && query.isBlank()) item { AppsHero(model, loader, all, firmware, connect) }
             // what the apps asked for and nobody answered yet: Allow / Don't Allow right here
-            // figOS's apps ask nothing: what is left is from the App Loader's apps, and waits for them
-            val asks = if (model.runsFigos) emptyList() else grants.pending()
+            val asks = grants.asks(model)
             if (!showAll && !editing && asks.isNotEmpty()) item("asks") {
                 Section(stringResource(R.string.waiting_answer), stringResource(R.string.requests_footer)) {
                     asks.forEachIndexed { i, (pkg, cap) ->

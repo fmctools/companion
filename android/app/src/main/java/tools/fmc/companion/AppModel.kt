@@ -211,8 +211,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The last watch read runs figOS, which takes its own faces and none of the catalog's, and whose apps call no phone
-     * services. Kept over launches and failed reads, so the Watch faces tab doesn't change with the connection.
+     * The last watch read runs figOS, which takes its own faces and none of the catalog's. Kept over launches and failed reads, so the Watch faces tab doesn't change with the connection.
      */
     var runsFigos by mutableStateOf(prefs.getBoolean("figos", false))
         private set
@@ -290,11 +289,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
         lastLoader = loader
         if (phase is Phase.Checked) {
-            val was = runsFigos
             runsFigos = loader?.figos == true
             prefs.edit().putBoolean("figos", runsFigos).apply()
-            // the services wait out figOS (RpcService.start); another firmware again: on, if they were
-            if (was && !runsFigos && services) RpcService.start(getApplication())
         }
         // an order the watch refused with Busy goes now
         if (AppOrder.unsent) viewModelScope.launch { AppOrder.send(getApplication(), this@AppModel) }

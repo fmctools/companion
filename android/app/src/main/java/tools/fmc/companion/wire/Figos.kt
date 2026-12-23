@@ -25,6 +25,26 @@ fun parseShellReply(r: ByteArray): Boolean =
 data class FigosApp(val id: String, val name: String, val bytes: Long, val version: Long,
                     val running: Boolean = false, val damaged: Boolean = false)
 
+private val figosId = Regex("[a-z0-9_-]{1,15}")
+
+/**
+ * Which figOS app a request is from (docs/miniapp-rpc.md, "Who is asking"): every one comes from figOS's own slot, and
+ * figOS says the app's id in a message of its own, `R1I` ‖ id, right before each. An app can't: figOS sends only its R1Q.
+ */
+class FigosCaller {
+    private var id: String? = null
+
+    /** The app to answer [m] for, or null: not a request, or one nobody is named for. A name counts for one request. */
+    fun packageOf(m: ByteArray): String? {
+        if (m.size >= 3 && String(m, 0, 3, Charsets.US_ASCII) == "R1I") {
+            id = String(m, 3, m.size - 3).takeIf(figosId::matches)
+            return null
+        }
+        if (parseRequest(m) == null) return null
+        return id.also { id = null }
+    }
+}
+
 private val listLine = Regex("""^@APP (\S+) "(.*)" (\d+) bytes(?: v(\d+))?((?:, [a-z]+)*)$""")
 private val countLine = Regex("""^@APP (\d+) installed$""")
 

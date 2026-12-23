@@ -39,6 +39,25 @@ public struct FigosApp: Equatable, Sendable {
     }
 }
 
+/// Which figOS app a request is from (docs/miniapp-rpc.md, "Who is asking"): every one comes from figOS's own slot, and
+/// figOS says the app's id in a message of its own, "R1I" ‖ id, right before each. An app can't: figOS sends only its R1Q.
+public struct FigosCaller {
+    private var id: String?
+    public init() {}
+
+    /// The app to answer `m` for, or nil: not a request, or one nobody is named for. A name counts for one request.
+    public mutating func package(of m: Data) -> String? {
+        if m.starts(with: Data("R1I".utf8)) {
+            let s = String(decoding: m.dropFirst(3), as: UTF8.self)
+            id = s.wholeMatch(of: /[a-z0-9_-]{1,15}/) == nil ? nil : s
+            return nil
+        }
+        guard parseRequest(m) != nil else { return nil }
+        defer { id = nil }
+        return id
+    }
+}
+
 public enum FigosError: Error, Equatable {
     /// `@ERR …`: figOS refused the command (busy, unknown, malformed).
     case refused(String)

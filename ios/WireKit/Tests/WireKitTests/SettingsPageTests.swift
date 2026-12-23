@@ -20,6 +20,8 @@ import Testing
     #expect(bridge.lowerBound < d.range(of: "<script>page")!.lowerBound)
     #expect(settingsPageURL("ha-remote").absoluteString
         == "https://raw.githubusercontent.com/fmctools/apps/main/apps/ha-remote/settings.html")
+    #expect(settingsPageURL("agenda", figos: true).absoluteString
+        == "https://raw.githubusercontent.com/fmctools/apps/main/figos/agenda/settings.html")
 }
 
 @Test func onlyAPageSavesLineBreaks() {

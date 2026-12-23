@@ -38,7 +38,7 @@ struct FMCCompanionApp: App {
                     .tag(0)
                 AppsTab()
                     .tabItem { Label("Apps", systemImage: "square.grid.3x3.fill") }
-                    .badge(watch.runsFigos ? 0 : Permissions.shared.pending.count)
+                    .badge(Permissions.shared.asks(watch).count)
                     .tag(2)
                 ContentView()
                     .tabItem { Label("Watch", systemImage: "applewatch") }

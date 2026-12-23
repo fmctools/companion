@@ -5,8 +5,8 @@ import Foundation
 
 /// Where the page of a store app is. Reviewed and merged with the app, so only that repo's pages ever run.
 /// ponytail: straight from GitHub; a file field on the store's record if GitHub ever is a problem
-public func settingsPageURL(_ slug: String) -> URL {
-    URL(string: "https://raw.githubusercontent.com/fmctools/apps/main/apps")!.appending(path: slug).appending(path: "settings.html")
+public func settingsPageURL(_ slug: String, figos: Bool = false) -> URL {
+    URL(string: "https://raw.githubusercontent.com/fmctools/apps/main")!.appending(path: figos ? "figos" : "apps").appending(path: slug).appending(path: "settings.html")
 }
 
 /// The page behind our policy and bridge. They come first: no script of the page runs before them, and a policy the

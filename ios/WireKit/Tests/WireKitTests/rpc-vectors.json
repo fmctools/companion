@@ -1,5 +1,33 @@
 {
  "changed": "523143",
+ "changed_figos": "5231436167656e6461",
+ "callers": [
+  {
+   "messages": ["5231496167656e6461", "523151011000070a", "523151021000070a"],
+   "packages": [null, "agenda", null],
+   "note": "R1I agenda, its request, and one nobody is named for"
+  },
+  {
+   "messages": ["52314961", "523149622d5f39", "5231510170", "5231510270"],
+   "packages": [null, null, "b-_9", null],
+   "note": "the last name counts, once"
+  },
+  {
+   "messages": ["5231496167656e6461", "523149", "5231510170"],
+   "packages": [null, null, null],
+   "note": "an empty name names nobody"
+  },
+  {
+   "messages": ["5231496167656e6461", "523149412f2e2e", "5231510170"],
+   "packages": [null, null, null],
+   "note": "not an id figOS takes"
+  },
+  {
+   "messages": ["52314930313233343536373839616263646566", "5231510170"],
+   "packages": [null, null],
+   "note": "16 characters: one too many"
+  }
+ ],
  "requests": [
   {
    "hex": "5231510701",

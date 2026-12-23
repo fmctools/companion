@@ -82,6 +82,9 @@ fun parseRequest(m: ByteArray): Request? {
 /** Phone → watch, on its own: the app's settings changed on the phone. */
 val RPC_CHANGED = "R1C".toByteArray()
 
+/** The same on figOS, which has no slots: it passes it on if that app asked last. */
+fun figosChanged(pkg: String) = RPC_CHANGED + pkg.toByteArray()
+
 const val RECORD_MAX = 121
 
 /** One message per record; none or an error: one message, total 0. */

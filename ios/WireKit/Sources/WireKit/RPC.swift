@@ -42,6 +42,8 @@ public enum RPCMethod {
 public let rpcPrefix = Data("R1".utf8)
 /// Phone → watch, on its own: the app's settings changed on the phone.
 public let rpcChanged = Data("R1C".utf8)
+/// The same on figOS, which has no slots: it passes it on if that app asked last.
+public func figosChanged(_ package: String) -> Data { rpcChanged + Data(package.utf8) }
 
 public enum RPCRequest: Equatable, Sendable {
     case call(id: UInt8, method: UInt8, args: Data)
