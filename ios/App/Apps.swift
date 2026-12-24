@@ -1167,13 +1167,13 @@ struct AppView: View {
                             }
                         }
                     }
-                    if caps.contains("calendar") || caps.contains("notifications") {
+                    if caps.contains("calendar") || caps.contains("notifications") || caps.contains("home") {
                         Toggle(isOn: Binding(get: { perms.showText(name) }, set: { perms.setShowText(name, $0) })) {
                             HStack(spacing: 12) {
                                 SettingsIcon(symbol: "text.bubble.fill", color: .gray)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text("Show text on the watch")
-                                    Text("Calendar titles and notification text").font(.footnote).foregroundStyle(.secondary)
+                                    Text("Calendar titles, notification text and Home names").font(.footnote).foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -1242,6 +1242,8 @@ struct AppView: View {
         case "transcription": String(localized: "Speech transcription")
         case "hosted": String(localized: "Allow audio uploads to your speech provider")
         case "documents": String(localized: "Documents folder")
+        case "home": String(localized: "Home")
+        case "home.secure": String(localized: "Locks, Garage Doors, Doors and Windows")
         default: cap.hasPrefix("http:") ? String(cap.dropFirst(5)) : cap
         }
     }
@@ -1256,6 +1258,8 @@ struct AppView: View {
         case "notify": "app.badge.fill"
         case "transcription", "hosted": "waveform"
         case "documents": "folder.fill"
+        case "home": "house.fill"
+        case "home.secure": "lock.fill"
         default: "globe"
         }
     }
@@ -1263,7 +1267,7 @@ struct AppView: View {
     static func color(_ cap: String) -> Color {
         switch cap {
         case "calendar", "notifications": .red
-        case "notify": .orange
+        case "notify", "home", "home.secure": .orange
         case "location", "reminders": .blue
         case "weather": .cyan
         case "transcription", "hosted": .purple
