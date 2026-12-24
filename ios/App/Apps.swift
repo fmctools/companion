@@ -568,6 +568,7 @@ struct GetButton: View {
 
 struct AppsView: View {
     @Environment(WatchModel.self) private var watch
+    @Environment(\.push) private var push
     private var perms = Permissions.shared
     @State private var showAll = AppsDemo.store
     @State private var editMode = EditMode.inactive
@@ -651,6 +652,15 @@ struct AppsView: View {
             if !editing { Task { await AppOrder.shared.send(watch) } }
         }
         .task { await StoreApps.shared.load() }
+        // which of the installed apps have a settings page: their rows get the gear
+        .task(id: StoreApps.shared.loaded ? WatchApp.onWatch(loader).map(\.name) : []) {
+            await withTaskGroup(of: Void.self) { group in
+                guard StoreApps.shared.loaded else { return }
+                for app in WatchApp.onWatch(watch.listedLoader) {
+                    group.addTask { await StoreApps.shared.loadSettingsPage(app.name) }
+                }
+            }
+        }
         // the list of installed apps is the watch's: read it here too, not only from Connect on the Watch tab
         .task { if watch.phase == .idle { await watch.check() } }
         .refreshable {
@@ -860,6 +870,15 @@ struct AppsView: View {
                 Spacer()
                 CountBadge(count: perms.pendingCount(app.name))
                 if app.update != nil { GetButton(app: app) }
+                if !editMode.isEditing, StoreApps.shared.settingsPages[app.name] != nil {
+                    Button { push("settings:\(app.name)") } label: {
+                        Image(systemName: "gearshape").font(.title3).foregroundStyle(Color.secondary)
+                            .frame(width: 44, height: 44).contentShape(.rect)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Settings")
+                    .padding(-6) // a full tap target without a taller row
+                }
             }
         }
         .swipeActions {
@@ -1382,7 +1401,7 @@ enum AppsDemo {
         // the store's own builds, so names, icons and versions are real; a release behind for `updates` and `asks`
         Task {
             await StoreApps.shared.load()
-            let names = ["weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "tetris", "reminders"]
+            let names = ["weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "wallet", "reminders"]
             let behind: Set = state == "updates" || state == "asks" || state == "store" ? ["weather", "calendar", "ha-remote"] : []
             var apps: [Int: PackageHeader] = [:]
             for i in 0..<(state == "full" ? 24 : names.count) {

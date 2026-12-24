@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -418,6 +419,11 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
         val l = StoreApps.listing(a.name)
         listOf(a.title, a.name, l?.summary.orEmpty(), l?.author.orEmpty()).any { it.contains(query.trim(), ignoreCase = true) }
     }
+    // which of the installed apps have a settings page: their rows get the gear
+    val installed = WatchApp.all(loader, grants).filter { it.slot != null }.map { it.name }
+    LaunchedEffect(StoreApps.loaded, installed) {
+        if (StoreApps.loaded) installed.forEach { launch { StoreApps.loadSettingsPage(it) } }
+    }
     // the Store: the front page (Store.kt) until a search, then what it finds by name
     val apps = if (showAll) StoreFilter(sort = StoreFilter.Sort.DOWNLOADS).apply(searched) else searched
     // first load: placeholder rows; a refresh keeps the rows it has
@@ -483,7 +489,12 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                         if (i > 0) HorizontalDivider()
                         if (showAll) StoreRow(model, app) { open("store:${app.name}") }
                         else NavRow(app.title, app.detail, grants.pendingCount(app.name), { open(app.name) },
-                            trailing = if (app.update != null) {{ GetButton(model, app) }} else null) { AppIcon(app.name) }
+                            trailing = {
+                                if (app.update != null) GetButton(model, app)
+                                if (app.name in StoreApps.settingsPages) IconButton({ open("settings:${app.name}") }) {
+                                    Icon(Icons.Default.Settings, stringResource(R.string.settings), tint = Fmc.secondary)
+                                }
+                            }) { AppIcon(app.name) }
                     }
                 }
             }
@@ -1147,7 +1158,7 @@ object AppsDemo {
         if (state == "stock" || state == "empty") return
         // the store's own builds, so names, icons and versions are real; a release behind for `updates` and `asks`
         StoreApps.load()
-        val names = listOf("weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "tetris", "reminders")
+        val names = listOf("weather", "calendar", "twenty48", "notes", "ha-remote", "snake", "wallet", "reminders")
         val behind = if (state == "updates" || state == "asks" || state == "store") setOf("weather", "calendar", "ha-remote") else emptySet()
         show((0 until if (state == "full") 24 else names.size).associateWith { i ->
             val name = names.getOrElse(i) { "app$i" }
