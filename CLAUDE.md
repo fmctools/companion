@@ -39,6 +39,7 @@ then make both ports pass. Some vectors are generated, not hand-written:
   frontend's own code via `tools/*.ts` (bun,
   `FMC_FRONTEND` defaults to `~/Developer/pet/fcm-group/fmc_frontend`); the header of each script has the command.
 - `card-vectors.json`: the widget cards, from the SDK's encoder via `tools/card-vectors.py` (`CMF_SDK`, the SDK's venv).
+- `dial-list-vectors.json`: `a055` face lists, hand-written from payloads of real watches (`docs/faces.md`).
 - `rpc-vectors.json`: the miniapp RPC; new methods go into `docs/miniapp-rpc.md` first.
 
 **Connection model.** The app does not pair. It rides the BLE link Nothing X already holds and opens a session with

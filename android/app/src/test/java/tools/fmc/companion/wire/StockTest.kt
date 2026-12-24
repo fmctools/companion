@@ -32,6 +32,45 @@ class StockWatch : Link {
     /** Nothing X's frames under the old session key, answered with authFailed in the middle of an upload. */
     var nothingX = false
 
+    /** The faces on the watch and the one on screen, under the firmware's own rules ([commit], the 0x9055 set). */
+    var dials = listOf(273L, 274L)
+    var active = 0
+    var watch3Pro = false
+
+    /** How many list requests are answered with an empty list first, as right after a boot. */
+    var notReady = 0
+    val uploads = mutableListOf<Pair<Long, Long>>()
+
+    /** The list change at the end of an upload (0x100DE10C; 0x100D6E98 on a Watch 3 Pro): false is an 0A. */
+    private fun commit(old: Long, new: Long): Boolean {
+        if (new == 0L) {
+            if (dials.size < 2 || old !in dials) return false
+            dials = dials - old
+            active = minOf(active, dials.size - 1)
+            return true
+        }
+        if (new in dials) return false
+        if (old != 0L) {
+            if (old !in dials) return false
+            active = dials.indexOf(old)
+            dials = dials.map { if (it == old) new else it }
+            return true
+        }
+        val ordinary = dials.count { it < 0xFFFF_FFFDL }
+        if (dials.size >= (if (watch3Pro) 14 else 7) || ordinary >= (if (watch3Pro) 11 else 6)) return false
+        dials = dials + new
+        active = dials.size - 1
+        return true
+    }
+
+    private fun sendDials() {
+        val empty = --notReady >= 0
+        val some = if (empty) emptyList() else dials.take(10)
+        reply(StockCmd.WF_INSTALLED, buf {
+            u8(1); u8(if (empty) 0 else active); u8(some.size); u8(if (watch3Pro) 14 else 7); some.forEach { le32(it) }
+        })
+    }
+
     override fun onNotify(handler: (String, ByteArray) -> Unit) { this.handler = handler }
 
     private fun reply(cmd: Long, p: ByteArray, key: ByteArray? = this.key) {
@@ -44,7 +83,9 @@ class StockWatch : Link {
         val size = init2!!.le32(9).toInt()
         if (received.size >= size) {
             finishes++
-            reply(StockCmd.WF_FINISH_ACK1, bytes(finish.getOrElse(finishes - 1) { finish.last() }))
+            val code = finish.getOrElse(finishes - 1) { finish.last() }
+            val ok = code != 1 || commit(init2!!.le32(1), init2!!.le32(5))
+            reply(StockCmd.WF_FINISH_ACK1, bytes(if (ok) code else 0x0A))
             return
         }
         reply(StockCmd.WF_CHUNK_REQ, buf {
@@ -94,9 +135,16 @@ class StockWatch : Link {
             StockCmd.WF_INIT1_REQ -> reply(StockCmd.WF_INIT1_REP, bytes(1))
             StockCmd.WF_INIT2_REQ -> {
                 init2 = p
+                uploads += p.le32(1) to p.le32(5)
                 received = ByteArray(0)
                 reply(StockCmd.WF_INIT2_REP, bytes(init2Answer))
                 if (init2Answer == 1) askNext()
+            }
+            StockCmd.FW_GET -> sendDials()
+            StockCmd.WF_LIST -> if (p.size == 1) sendDials() else {
+                val ids = (4 until p.size - 3 step 4).map { p.le32(it) }.filter { it in dials }
+                if (ids.isNotEmpty()) { dials = ids; active = p.u8(1) }
+                reply(StockCmd.WF_INSTALLED, bytes(0))
             }
         }
     }
@@ -173,6 +221,9 @@ class StockTest {
 
     private suspend fun paired(w: StockWatch) = StockSession(w).also { it.pair(w.secret) }
 
+    /** A session with the list read, as an install has it. */
+    private suspend fun opened(w: StockWatch) = paired(w).also { it.installedDials() }
+
     @Test fun pairsAndUploads() = runBlocking {
         val w = StockWatch()
         val s = StockSession(w)
@@ -180,50 +231,109 @@ class StockTest {
         assertContentEquals(w.k1, k1)
         val bin = testFace()
         val seen = mutableListOf<Int>()
-        val id = installFace(s, bin, "rec1", listOf(273, 274), 6) { seen += it }
+        assertEquals(listOf(273L, 274L), s.installedDials()?.entries)
+        val id = installFace(s, bin, "rec1", false) { seen += it }
         assertEquals(dialId("rec1"), id)
         assertContentEquals(uploadInit(0, id, bin.size), w.init2)
         assertContentEquals(bin, w.received)
         assertEquals(100, seen.last())
+        assertEquals(id, s.readDials().active)
     }
 
-    @Test fun reinstallReplacesItself() = runBlocking {
-        val w = StockWatch()
-        val s = paired(w)
+    @Test fun dialListsRead() {
+        val lists = Vectors.dialLists.getJSONArray("lists")
+        assertTrue(lists.length() > 0)
+        for (i in 0 until lists.length()) {
+            val v = lists.getJSONObject(i)
+            val name = v.getString("name")
+            val list = assertNotNull(DialList.of(hex(v.getString("a055"))), name)
+            assertEquals(v.getJSONArray("faces").let { a -> List(a.length()) { a.getLong(it) } }, list.faces, name)
+            assertEquals(if (v.isNull("active")) null else v.getLong("active"), list.active, name)
+            assertEquals(v.getBoolean("full"), list.full(v.getBoolean("watch3Pro")), name)
+            assertEquals(v.getBoolean("cut"), list.cut, name)
+        }
+        assertNull(DialList.of(bytes(0)), "a set's ack")
+    }
+
+    /** The watch refuses an id it has, old == new included: the face goes first, then comes back. */
+    @Test fun reinstallRemovesThenAppends() = runBlocking {
         val id = dialId("rec1")
-        installFace(s, testFace(), "rec1", listOf(1, 2, 3, 4, 5, id), 6) {}
-        assertContentEquals(uploadInit(id, id, testFace().size), w.init2)
+        val w = StockWatch().apply { dials = listOf(1, 2, id, 4, 5, 6) }
+        installFace(opened(w), testFace(), "rec1", false) {}
+        assertEquals(listOf(1, 2, 4, 5, 6, id), w.dials)
+        assertEquals(1, w.uploads.size, "the file goes once")
     }
 
     @Test fun fullWatchAsksBeforeSending() = runBlocking {
-        val w = StockWatch()
-        val s = paired(w)
-        assertFailsWith<UploadError.NoFreeSlot> { installFace(s, testFace(), "new", listOf(1, 2, 3, 4, 5, 6), 6) {} }
+        val w = StockWatch().apply { dials = listOf(273, 274, 275, 276, 277, 280) }
+        val s = opened(w)
+        assertFailsWith<UploadError.NoFreeSlot> { installFace(s, testFace(), "new", false) {} }
         assertNull(w.init2, "nothing shipped to be told no")
+        installFace(s, testFace(), "new", false, slot = 275) {}
+        assertEquals(listOf(273, 274, dialId("new"), 276, 277, 280), w.dials)
     }
 
-    @Test fun appendRefusedAtFinishAsksForSlot() = runBlocking {
-        val w = StockWatch().apply { finish = listOf(0x0A) }
-        val s = paired(w)
-        assertFailsWith<UploadError.NoFreeSlot> { installFace(s, testFace(), "new", emptyList(), 6) {} }
+    @Test fun albumTakesNoPlace() = runBlocking {
+        val w = StockWatch().apply { dials = listOf(273, 274, 0xFFFF_FFFFL, 276, 277, 280) }
+        installFace(opened(w), testFace(), "new", false) {}
+        assertEquals(7, w.dials.size)
+    }
+
+    @Test fun watch3ProTakesEleven() = runBlocking {
+        val w = StockWatch().apply { watch3Pro = true; dials = listOf(276, 403, 412, 821, 822, 823, 824) }
+        val s = opened(w)
+        for (i in 1..4) { installFace(s, testFace(), "f$i", true) {}; s.readDials() }
+        assertEquals(11, w.dials.size)
+        // the list ends at 10, so this one is found out by the watch
+        assertFailsWith<UploadError.NoFreeSlot> { installFace(s, testFace(), "f5", true) {} }
         Unit
     }
 
-    @Test fun staleGuessRetriesAsAppend() = runBlocking {
-        val w = StockWatch().apply { finish = listOf(0x0A, 1) }
-        val s = paired(w)
-        val id = dialId("rec1")
-        installFace(s, testFace(), "rec1", listOf(id), 6) {}
-        assertContentEquals(uploadInit(0, id, testFace().size), w.init2)
-        assertEquals(2, w.finishes)
+    /** Past ten faces the list is cut: a set from it would drop the rest. */
+    @Test fun cutListLosesNoFaces() = runBlocking {
+        val w = StockWatch().apply { watch3Pro = true; dials = (1L..11L).toList() }
+        val s = opened(w)
+        assertFailsWith<UploadError.ListCut> { s.setDials((1L..10L).toList(), 3) }
+        s.removeDial(2)
+        assertEquals(listOf(1L) + (3L..11L), w.dials)
+        // a face past the end of the list, installed again
+        w.dials = (1L..10L) + dialId("rec1")
+        s.readDials()
+        installFace(s, testFace(), "rec1", true) {}
+        assertEquals((1L..10L) + dialId("rec1"), w.dials)
     }
 
-    @Test fun installedDials() {
-        val p = buf { add(bytes(1, 5, 6, 7)); le32(273); le32(0xFFFF_FFFFL); le32(12345) }
-        assertEquals(listOf(273L, 12345L), parseInstalledDials(p))
-        assertEquals(DialCount(6, 7), parseDialCount(p))
-        assertEquals(null, parseDialCount(bytes(1, 0, 9, 7)))
-        assertEquals(null, parseDialCount(bytes(1, 0)))
+    /** A damaged transfer has the full watch's code: with room on the list it is no reason to ask for a face to replace. */
+    @Test fun failedTransferIsNotAFullWatch() = runBlocking {
+        val w = StockWatch().apply { finish = listOf(0x0A) }
+        val s = opened(w)
+        assertEquals("finish 0a", assertFailsWith<UploadError.Rejected> { installFace(s, testFace(), "new", false) {} }.why)
+        assertEquals(1, w.uploads.size)
+        w.init2Answer = 0x0A
+        assertEquals("init2 0a", assertFailsWith<UploadError.Rejected> { installFace(s, testFace(), "new", false) {} }.why)
+    }
+
+    @Test fun pickedDialGoneAppends() = runBlocking {
+        val w = StockWatch().apply { dials = (1L..6L).toList() }
+        val s = opened(w)
+        w.dials = (1L..5L).toList() // deleted on the watch meanwhile
+        installFace(s, testFace(), "new", false, slot = 6) {}
+        assertEquals((1L..5L) + dialId("new"), w.dials)
+    }
+
+    @Test fun emptyListIsAskedAgain() = runBlocking {
+        val w = StockWatch().apply { notReady = 1 }
+        assertEquals(listOf(273L, 274L), paired(w).installedDials()?.entries)
+    }
+
+    @Test fun removingKeepsTheFaceOnScreen() = runBlocking {
+        val w = StockWatch().apply { dials = listOf(1, 2, 3); active = 2 }
+        val s = opened(w)
+        s.removeDial(1)
+        assertEquals(listOf(2L, 3L) to 1, w.dials to w.active)
+        s.removeDial(2)
+        assertFailsWith<UploadError.Rejected> { s.removeDial(3) }
+        assertEquals(listOf(3L), w.dials, "the watch keeps its last face")
     }
 
     @Test fun confirmedPopupBindsAgain() = runBlocking {
@@ -240,7 +350,7 @@ class StockTest {
         val s = StockSession(w)
         s.authenticate(k1)
         assertEquals(1, w.binds)
-        assertNotNull(installFace(s, testFace(), "rec1", emptyList(), 6) {})
+        assertNotNull(installFace(s, testFace(), "rec1", false) {})
         Unit
     }
 
@@ -249,7 +359,7 @@ class StockTest {
         val s = paired(w)
         w.nothingX = true
         val bin = testFace(2000)
-        installFace(s, bin, "rec1", emptyList(), 6) {}
+        installFace(s, bin, "rec1", false) {}
         assertContentEquals(bin, w.received)
     }
 }

@@ -66,6 +66,8 @@
     <string name="face_no_file">This watch face has no file.</string>
     <string name="face_slot">Face %1$d</string>
     <string name="watch_full_error">The watch is full. Delete a face on the watch (long press the face, swipe one up) and try again.</string>
+    <string name="face_not_accepted">The watch didn\'t accept the face. Keep the phone close to the watch and try again.</string>
+    <string name="face_list_cut">This watch has more faces than it can report, so the app can\'t switch them without losing some. Switch the face on the watch.</string>
 
     <!-- Watch tab -->
     <string name="downloading_update">Downloading %1$s…</string>

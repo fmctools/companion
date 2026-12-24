@@ -61,6 +61,8 @@
     <string name="face_no_file">У этого циферблата нет файла.</string>
     <string name="face_slot">Циферблат %1$d</string>
     <string name="watch_full_error">На часах нет места. Удалите циферблат на часах (долгое нажатие на циферблат, смахните один вверх) и попробуйте снова.</string>
+    <string name="face_not_accepted">Часы не приняли циферблат. Держите телефон рядом с часами и попробуйте снова.</string>
+    <string name="face_list_cut">На часах больше циферблатов, чем они могут сообщить, поэтому приложение не может переключить их, не потеряв часть. Переключите циферблат на часах.</string>
 
     <string name="downloading_update">Скачивается %1$s…</string>
     <string name="update_to">Обновить до %1$s</string>

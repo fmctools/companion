@@ -129,19 +129,47 @@ public func pairKey(random1: Data, reply: Data, secret: Data) -> Data? {
 }
 public func sessionKey(nonce: Data, k1: Data) -> Data { Data(sha256(nonce, k1).prefix(16)) }
 
-/// `a055`: built-ins ‖ FFFFFFFF ‖ gallery ids after a 4-byte header, flattened.
-public func parseInstalledDials(_ p: Data) -> [UInt32] {
-    stride(from: 4, to: p.count - 3, by: 4).map { p.le(UInt32.self, at: $0) }.filter { $0 != 0xFFFF_FFFF }
+/// How many ordinary faces a watch takes, from its append (docs/faces.md). `a055`'s
+/// 4th byte (7, or 14 on a Watch 3 Pro) is the size of the watch's table, special faces included: not this.
+public func dialCapacity(watch3Pro: Bool) -> Int { watch3Pro ? 11 : 6 }
+
+/// The most entries `a055` lists. A Watch 3 Pro can hold more: a list this long may be cut.
+public let dialListMax = 10
+
+/// The photo face (FFFFFFFF), and a Watch 3 Pro's other two of its kind: in the list, but not in `dialCapacity`.
+public func isSpecialDial(_ id: UInt32) -> Bool { id >= 0xFFFF_FFFD }
+
+/// `a055`: `01 ‖ active ‖ count ‖ table size ‖ count × id`. Every face on the watch is listed, side-loaded ones too.
+/// nil: not a list (a set's ack is the single byte 00).
+public struct DialList: Equatable, Sendable {
+    /// Every entry, special ones included: what a set sends back.
+    public let entries: [UInt32]
+    /// The 4 bytes before the ids, for field reports.
+    public let header: Data
+
+    public init?(_ p: Data) {
+        guard p.count >= 4 else { return nil }
+        entries = stride(from: 4, to: p.count - 3, by: 4).map { p.le(UInt32.self, at: $0) }
+        header = Data(p.prefix(4))
+    }
+
+    /// The face on screen.
+    public var active: UInt32? {
+        let i = Int(header[header.startIndex + 1])
+        return entries.indices.contains(i) ? entries[i] : nil
+    }
+    /// The faces that take a place, in the watch's order.
+    public var faces: [UInt32] { entries.filter { !isSpecialDial($0) } }
+    /// There may be faces past the end of the list.
+    public var cut: Bool { entries.count >= dialListMax }
+    public func full(watch3Pro: Bool) -> Bool { faces.count >= dialCapacity(watch3Pro: watch3Pro) }
 }
 
-/// `a055`'s 4-byte header, read as `01 ‖ active? ‖ count ‖ capacity`. Unconfirmed reading from five samples
-/// (watch_health docs/cmf-protocol.md §9.5d-h, fmc_frontend ble.ts): `count` matched the dials on the watch side-loaded
-/// ones included (which the id list leaves out), `capacity` was always 7. nil when it doesn't look like that.
-public func parseDialCount(_ p: Data) -> (count: Int, capacity: Int)? {
-    guard p.count >= 4 else { return nil }
-    let count = Int(p[p.startIndex + 2]), capacity = Int(p[p.startIndex + 3])
-    return capacity > 0 && count <= capacity ? (count, capacity) : nil
-}
+/// What the watch pulls during a delete and throws away: the site's smallest face (rescue.model.ts FILLER).
+let deleteFiller = Data(hexString: "86156d3801000000464d43207265736375650000000000006d0000000000000000000000204600214300864000464d43"
+    + "207265736375650000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    + "0000000000000000000000000086156d3801000000464d43207265736375650000000000006d00000000000000000000"
+    + "00")!
 
 /// `init2`: ctr_type 3 ‖ old_wf_id ‖ new_wf_id ‖ size, little endian.
 public func uploadInit(old: UInt32, new: UInt32, size: Int) -> Data {
@@ -155,9 +183,10 @@ public func uploadInit(old: UInt32, new: UInt32, size: Int) -> Data {
 public enum UploadError: Error, Equatable {
     /// The watch has no free slot: ask which dial to replace.
     case noFreeSlot
-    /// The watch refused to replace this dial (it isn't there, or won't take it as a target).
-    case staleSlot(UInt32)
+    /// The watch said no. It has one code (0A) for every reason: full, an id it has, a damaged transfer.
     case rejected(String)
+    /// The watch has more faces than it lists, and a set drops what it doesn't name.
+    case listCut
     case stalled
     case authFailed
     /// The bind popup was confirmed on the watch, which zeroed the new authkey: bind again without touching it.
@@ -171,14 +200,8 @@ public actor StockSession {
     var key: Data?
     private var parser = StockParser()
     let inbox = Inbox<(UInt32, Data)>()
-    /// Latest `a055`: the dials the watch reported (side-loaded ones are missing from it).
-    public private(set) var reported: [UInt32]?
-    /// Every entry of the latest `a055`, the photo face (FFFFFFFF) included: what a set sends back.
-    public private(set) var listed: [UInt32]?
-    /// Latest `a055` header: how many dials, side-loaded included, and how many fit (`parseDialCount`).
-    public private(set) var dialCount: (count: Int, capacity: Int)?
-    /// Latest `a055` header, raw, for field reports.
-    public private(set) var dialHeader: Data?
+    /// Latest `a055`.
+    public private(set) var dials: DialList?
 
     public init(link: Link, mtu: Int = 180, key: Data? = nil) {
         (self.link, self.mtu, self.key) = (link, mtu, key)
@@ -204,12 +227,7 @@ public actor StockSession {
         } catch { return }
         guard let (cmd, p) = got else { return }
         // a set's ack is a055 with the single byte 00
-        if cmd == StockCmd.wfInstalled, p.count >= 4 {
-            listed = stride(from: 4, to: p.count - 3, by: 4).map { p.le(UInt32.self, at: $0) }
-            reported = parseInstalledDials(p)
-            dialHeader = Data(p.prefix(4))
-            dialCount = parseDialCount(p)
-        }
+        if cmd == StockCmd.wfInstalled, let list = DialList(p) { dials = list }
         await inbox.put((cmd, p))
     }
 
@@ -280,9 +298,9 @@ public actor StockSession {
     }
 
     /// The dials on the watch. a055 comes with the housekeeping after the time and fwGet the site sends right after
-    /// auth (ble.ts fetchInfo), not on auth alone; waits up to `timeout` for it.
-    public func installedDials(timeout: Duration = .seconds(4)) async -> [UInt32]? {
-        if reported == nil {
+    /// auth (ble.ts fetchInfo), not on auth alone; waits up to `timeout` for it. nil: the watch didn't say.
+    public func installedDials(timeout: Duration = .seconds(4)) async -> DialList? {
+        if dials == nil {
             let now = UInt32(Date().timeIntervalSince1970)
             let tz = UInt32(bitPattern: Int32(TimeZone.current.secondsFromGMT() * 1000))
             var t = Data()
@@ -291,19 +309,49 @@ public actor StockSession {
             try? await send(StockCmd.fwGet, Data())
             _ = try? await next([StockCmd.wfInstalled], timeout: timeout)
         }
-        return reported
+        // right after a boot the list isn't loaded and the watch reports none; it never really has none
+        for _ in 0..<5 where dials?.entries.isEmpty == true {
+            try? await Task.sleep(for: .seconds(1))
+            _ = try? await readDials()
+        }
+        return dials?.entries.isEmpty == true ? nil : dials
+    }
+
+    /// Asks for the list again: the watch doesn't send it after an upload or a set.
+    @discardableResult
+    public func readDials() async throws -> DialList {
+        dials = nil
+        try await send(StockCmd.wfList, Data([0]))
+        while true {
+            _ = try await next([StockCmd.wfInstalled], timeout: .seconds(4))
+            if let dials { return dials }
+        }
     }
 
     /// Sets the dial list: the watch keeps the given ids it has, in this order, drops the rest, and shows
     /// `ids[active]`. It can't add a face. Reads the list again (the ack says nothing about what matched).
     public func setDials(_ ids: [UInt32], active: Int) async throws {
+        if dials?.cut == true { throw UploadError.listCut }
         var p = Data([1, UInt8(active), UInt8(ids.count), 0])
         for id in ids { p.le(id) }
         try await send(StockCmd.wfList, p)
         _ = try await next([StockCmd.wfInstalled], timeout: .seconds(4))
-        reported = nil
-        try await send(StockCmd.wfList, Data([0]))
-        _ = try await next([StockCmd.wfInstalled], timeout: .seconds(4))
+        try await readDials()
+    }
+
+    /// Takes `id` off the watch; the face on screen stays, or the first one if it was that. The watch keeps its last
+    /// face: that one throws.
+    public func removeDial(_ id: UInt32) async throws {
+        if let dials, !dials.cut {
+            let kept = dials.entries.filter { $0 != id }
+            guard kept.count < dials.entries.count else { return }
+            try await setDials(kept, active: dials.active.flatMap { kept.firstIndex(of: $0) } ?? 0)
+        } else {
+            // the upload's own delete names one id, so the faces past the list stay; refused: the watch doesn't have it
+            do { try await upload(deleteFiller, old: id, new: 0) { _ in } } catch UploadError.rejected {}
+            try await readDials()
+        }
+        if dials?.entries.contains(id) == true { throw UploadError.rejected("the watch kept dial \(id)") }
     }
 
     private func openSession(k1: Data) async throws {
@@ -322,7 +370,7 @@ public actor StockSession {
         guard r1.first == 1 else { throw UploadError.rejected("init1 \(r1.hexString)") }
         try await send(StockCmd.wfInit2Req, uploadInit(old: old, new: new, size: bin.count))
         let (_, r2) = try await next([StockCmd.wfInit2Rep])
-        guard r2.first == 1 else { throw old == 0 ? UploadError.noFreeSlot : UploadError.staleSlot(old) }
+        guard r2.first == 1 else { throw UploadError.rejected("init2 \(r2.hexString)") }
         while true {
             let (cmd, p): (UInt32, Data)
             do {
@@ -331,8 +379,6 @@ public actor StockSession {
             if cmd == StockCmd.wfFinishAck1 {
                 try? await send(StockCmd.wfFinishAck2, Data([marker]))
                 if p.first == 1 { progress(100); return }
-                // 0x0A, "stored but not activated": on an append the only answer a full watch gives
-                if p.first == 0x0A { throw old == 0 ? UploadError.noFreeSlot : UploadError.staleSlot(old) }
                 throw UploadError.rejected("finish \(p.hexString)")
             }
             guard p.count >= 9 else { throw UploadError.rejected("short chunk request \(p.hexString)") }
@@ -345,27 +391,28 @@ public actor StockSession {
     }
 }
 
-/// `uploadWatchface`'s slot policy. `installed`: what the watch reported plus what this app put there; `slot`: the
-/// dial the user picked to replace. Returns the new dial id.
-public func installFace(_ s: StockSession, _ bin: Data, seed: String?, installed: [UInt32], capacity: Int,
-                        slot: UInt32? = nil, progress: @Sendable (Int) -> Void) async throws -> UInt32 {
+/// `uploadWatchface`'s slot policy, over the list the watch reported (`installedDials`). `slot`: the dial the user
+/// picked to replace. Returns the new dial id.
+public func installFace(_ s: StockSession, _ bin: Data, seed: String?, watch3Pro: Bool, slot: UInt32? = nil,
+                        progress: @Sendable (Int) -> Void) async throws -> UInt32 {
     guard let name = faceName(bin), bin.count <= 32 << 20 else { throw UploadError.rejected("not a watchface") }
     let id = dialId(seed ?? name)
-    let old = slot ?? (installed.contains(id) ? id : 0)
-    if old == 0, installed.count >= capacity { throw UploadError.noFreeSlot }
+    // the watch refuses an id it already has, a replace of itself included: off the list first, then a new one.
+    // In a list that is cut the face may be past the end, so it is asked to go either way.
+    if let dials = await s.dials, dials.cut || dials.entries.contains(id) { try await s.removeDial(id) }
+    let old = slot == id ? 0 : slot ?? 0
+    if old == 0, await s.dials?.full(watch3Pro: watch3Pro) == true { throw UploadError.noFreeSlot }
     do {
         try await s.upload(bin, old: old, new: id, progress: progress)
-    } catch UploadError.staleSlot(old) {
-        // a dial a055 listed is no guess: the watch has it and won't take it as a target; the user picks another
-        if (await s.reported ?? []).contains(old) { throw UploadError.staleSlot(old) }
-        // a guessed target the watch doesn't have (deleted on the watch, a reset): append instead
-        if installed.filter({ $0 != old }).count >= capacity { throw UploadError.noFreeSlot }
-        do {
-            try await s.upload(bin, old: 0, new: id, progress: progress)
-        } catch UploadError.noFreeSlot where slot != nil {
-            // 0A again on the append after the user's pick isn't about slots: no second slot dialog
-            throw UploadError.rejected("stored but not activated")
-        }
+    } catch UploadError.rejected(let why) {
+        // the code is the same whatever went wrong: only the list tells whether it was the room
+        let dials = try await s.readDials()
+        if old != 0, dials.entries.contains(old) { throw UploadError.rejected(why) }
+        // ponytail: on a cut list a failed transfer also reads as full, the watch can't be asked
+        if dials.full(watch3Pro: watch3Pro) || dials.cut { throw UploadError.noFreeSlot }
+        if old == 0 { throw UploadError.rejected(why) }
+        // the dial to replace is gone since the list was read, and there is room
+        try await s.upload(bin, old: 0, new: id, progress: progress)
     }
     return id
 }

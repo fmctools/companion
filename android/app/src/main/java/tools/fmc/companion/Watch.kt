@@ -4,12 +4,13 @@ import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import tools.fmc.companion.wire.DialCount
+import tools.fmc.companion.wire.DialList
 import tools.fmc.companion.wire.FaceRefusal
 import tools.fmc.companion.wire.FaceVerdict
 import tools.fmc.companion.wire.Fitted
@@ -23,6 +24,7 @@ import tools.fmc.companion.wire.Stub
 import tools.fmc.companion.wire.UploadError
 import tools.fmc.companion.wire.WireError
 import tools.fmc.companion.wire.checkFace
+import tools.fmc.companion.wire.dialCapacity
 import tools.fmc.companion.wire.dialId
 import tools.fmc.companion.wire.fitForWatch
 import tools.fmc.companion.wire.hex
@@ -179,7 +181,7 @@ class FacesOnWatch(
     val faces: List<DialSlot>,
     /** epoch ms, 0 = never */
     val at: Long,
-    /** "6 of 7" from the a055 header, side-loaded dials included */
+    /** "5 of 6", the photo face not counted; null when the watch's list may be cut */
     val count: String?,
     val header: String,
     /** Every entry of the last a055, the photo face included. */
@@ -195,15 +197,11 @@ fun facesOnWatch(context: Context): FacesOnWatch {
     return FacesOnWatch(
         ids.mapIndexed { i, d -> slot(context, prefs, d, i) },
         prefs.getLong("faces-on-watch-date", 0),
-        prefs.getString("faces-on-watch-count", null)?.split(",")?.let { (n, c) -> "$n of $c" },
+        prefs.getString("faces-on-watch-room", null)?.split(",")?.let { (n, c) -> "$n of $c" },
         prefs.getString("faces-on-watch-header", "")!!,
         prefs.getString("faces-on-watch-all", "")!!.split(",").mapNotNull { it.toLongOrNull() },
     )
 }
-
-/** ble.ts WF_CAPACITY */
-// ponytail: the watch takes 6; a055's 4th byte says 7 (a built-in face?), so it is ignored
-const val CAPACITY = 6
 
 /**
  * Connects and opens a stock session (a new bind only when the saved key is refused, and [bind] allows one: it
@@ -211,7 +209,7 @@ const val CAPACITY = 6
  */
 internal suspend fun <T> withStockSession(
     context: Context, store: SecureStore, bind: Boolean = true, before: suspend (BleLink) -> Unit = {},
-    body: suspend (StockSession, String) -> T,
+    body: suspend (StockSession, BleLink) -> T,
 ): T {
     val link = BleLink(context)
     WatchLink.using.incrementAndGet()
@@ -234,33 +232,24 @@ internal suspend fun <T> withStockSession(
             val k1 = session.pair(hexOrNull(secret) ?: ByteArray(0))
             store["stock-$watch"] = k1.hex()
         }
-        return body(session, "$watch") // the keys were "dials-$watch" before: null stays "null"
+        return body(session, link)
     } finally {
         WatchLink.using.decrementAndGet()
         link.disconnect()
     }
 }
 
-private class Dials(val mine: List<Long>, val installed: List<Long>, val counted: DialCount?, val header: String)
-
-/** What the watch reported in a055, plus the dials this app put there that the list leaves out. */
-private suspend fun dials(context: Context, session: StockSession, watch: String): Dials {
-    val prefs = context.getSharedPreferences("dials", Context.MODE_PRIVATE)
-    val mine = prefs.getString("dials-$watch", "")!!.split(",").mapNotNull { it.toLongOrNull() }
-    val reported = session.installedDials() ?: emptyList()
-    val installed = reported + mine.filter { it !in reported }
-    // the header counts side-loaded dials too; the hardcoded capacity and the id list are the fallback
-    val header = (session.dialHeader ?: ByteArray(0)).joinToString(" ") { "%02x".format(it) }
-    Log.i("dials", "a055 header $header, ${reported.size} listed, ${installed.size} known")
-    return Dials(mine, installed, session.dialCount, header)
-}
-
-/** What the Watch tab shows. */
-private fun remember(context: Context, onWatch: List<Long>, count: Int?, capacity: Int, header: String, all: List<Long>? = null) {
+/** What the Watch tab shows and [knownFull] goes by. null: the watch didn't say, the last read stays. */
+private fun remember(context: Context, dials: DialList?, watch3Pro: Boolean) {
+    if (dials == null) return
+    val header = dials.header.joinToString(" ") { "%02x".format(it) }
+    Log.i("dials", "a055 header $header, ${dials.entries.size} listed")
     context.getSharedPreferences("dials", Context.MODE_PRIVATE).edit()
-        .apply { all?.let { putString("faces-on-watch-all", it.joinToString(",")) } }
-        .putString("faces-on-watch", onWatch.joinToString(",")).putLong("faces-on-watch-date", System.currentTimeMillis())
-        .putString("faces-on-watch-count", count?.let { "$it,$capacity" })
+        .putString("faces-on-watch", dials.faces.joinToString(","))
+        .putString("faces-on-watch-all", dials.entries.joinToString(","))
+        .putLong("faces-on-watch-date", System.currentTimeMillis())
+        // no count for a list that may be cut
+        .putString("faces-on-watch-room", if (dials.cut) null else "${dials.faces.size},${dialCapacity(watch3Pro)}")
         .putString("faces-on-watch-header", header)
         .apply()
 }
@@ -269,39 +258,34 @@ private fun remember(context: Context, onWatch: List<Long>, count: Int?, capacit
  * Reads the dials off the watch for the Watch tab. [bind]: when the saved key is missing or refused, bind (a popup on
  * the watch, and Nothing X loses the watch, like an install); else that throws AuthFailed or Timeout.
  */
-suspend fun readFacesOnWatch(context: Context, store: SecureStore, bind: Boolean) = withStockSession(context, store, bind) { session, watch ->
-    val d = dials(context, session, watch)
-    remember(context, d.installed, d.counted?.count, CAPACITY, d.header, session.listed)
+suspend fun readFacesOnWatch(context: Context, store: SecureStore, bind: Boolean) = withStockSession(context, store, bind) { session, link ->
+    remember(context, session.installedDials(), isWatch3Pro(link.watchName))
 }
 
 /** Shows [id] on the watch. */
-suspend fun activateFace(context: Context, store: SecureStore, id: Long) =
-    editFaces(context, store) { all, _ -> all.indexOf(id).takeIf { it >= 0 }?.let { all to it } }
+suspend fun activateFace(context: Context, store: SecureStore, id: Long) = editFaces(context, store) { session, dials ->
+    dials.entries.indexOf(id).takeIf { it >= 0 }?.let { session.setDials(dials.entries, it) }
+}
 
 /**
  * Takes [id] off the watch; the face on screen stays, or the first one if it was that. A downloaded face's file goes at
  * the watch's next boot or upload; built-in faces stay on it, unlisted.
  */
-suspend fun deleteFace(context: Context, store: SecureStore, id: Long) = editFaces(context, store) { all, active ->
-    val kept = all.filter { it != id }
-    if (kept.size == all.size) null else kept to (active?.let { all.getOrNull(it) }?.let(kept::indexOf)?.takeIf { it >= 0 } ?: 0)
-}
+suspend fun deleteFace(context: Context, store: SecureStore, id: Long) =
+    editFaces(context, store) { session, _ -> session.removeDial(id) }
 
-/** Reads the full list, sends `change(list, active index)` (null: nothing to do), saves what the watch reports. */
-private suspend fun editFaces(context: Context, store: SecureStore, change: (List<Long>, Int?) -> Pair<List<Long>, Int>?) =
-    withStockSession(context, store) { session, watch ->
-        session.installedDials()
-        val active = session.dialHeader?.getOrNull(1)?.toInt()?.and(0xFF)
-        change(session.listed ?: emptyList(), active)?.let { (ids, i) ->
-            session.setDials(ids, i)
-            // a face taken off is no longer this app's either
-            val prefs = context.getSharedPreferences("dials", Context.MODE_PRIVATE)
-            val listed = session.listed ?: emptyList()
-            val mine = prefs.getString("dials-$watch", "")!!.split(",").mapNotNull { it.toLongOrNull() }
-            prefs.edit().putString("dials-$watch", mine.filter { it in listed }.joinToString(",")).apply()
+/** Reads the list, makes the change, saves what the watch reports after it. */
+private suspend fun editFaces(context: Context, store: SecureStore, change: suspend (StockSession, DialList) -> Unit) =
+    withStockSession(context, store) { session, link ->
+        val dials = session.installedDials() ?: throw WireError.Timeout("no a055")
+        try {
+            change(session, dials)
+        } catch (_: UploadError.ListCut) {
+            throw FaceInstallError(str(R.string.face_list_cut))
+        } catch (_: UploadError.Rejected) {
+            throw FaceInstallError(str(R.string.face_not_accepted))
         }
-        val d = dials(context, session, watch)
-        remember(context, d.installed, d.counted?.count, CAPACITY, d.header, session.listed)
+        remember(context, session.dials, isWatch3Pro(link.watchName))
     }
 
 /**
@@ -310,11 +294,9 @@ private suspend fun editFaces(context: Context, store: SecureStore, change: (Lis
  */
 fun knownFull(context: Context, seed: String): List<DialSlot>? {
     val on = facesOnWatch(context)
-    val ids = on.faces.map { it.id }
-    val count = context.getSharedPreferences("dials", Context.MODE_PRIVATE).getString("faces-on-watch-count", null)
-        ?.split(",")?.mapNotNull { it.toIntOrNull() }
-    val full = (count?.firstOrNull() ?: ids.size) >= CAPACITY
-    return if (full && ids.isNotEmpty() && dialId(seed) !in ids) on.faces else null
+    val (count, capacity) = context.getSharedPreferences("dials", Context.MODE_PRIVATE).getString("faces-on-watch-room", null)
+        ?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return null
+    return if (count >= capacity && on.faces.none { it.id == dialId(seed) }) on.faces else null
 }
 
 /**
@@ -327,36 +309,38 @@ suspend fun installFaceOnWatch(
     pick: suspend (List<DialSlot>) -> Long?, preset: Long? = null, progress: (Int) -> Unit,
 ): Int {
     var fitted = Fitted(file, 0)
-    withStockSession(context, store, before = { fitted = fitFace(file, it, store) }) { session, watch ->
-        val bin = fitted.bin
+    withStockSession(context, store, before = { fitted = fitFace(file, it, store) }) { session, link ->
+        val w3 = isWatch3Pro(link.watchName)
         val prefs = context.getSharedPreferences("dials", Context.MODE_PRIVATE)
-        val d = dials(context, session, watch)
-        val installed = d.installed
-        val cap = CAPACITY
-        val full = (d.counted?.count ?: installed.size) >= CAPACITY
+        val dials = session.installedDials()
         // which dial to replace (ble.ts NoFreeSlotError, slot-dialog.svelte)
-        suspend fun ask() = pick(installed.mapIndexed { i, id -> slot(context, prefs, id, i) })
+        suspend fun ask() = pick(session.dials?.faces.orEmpty().mapIndexed { i, id -> slot(context, prefs, id, i) })
             ?: throw CancellationException("no dial picked")
-        // full and not a re-install of this face: ask before sending anything
-        // a pick made from a stale list stands only while that dial is still there
-        var slot: Long? = preset?.takeIf { it in installed } ?: if (full && dialId(seed) !in installed) ask() else null
-        val id = try {
-            try {
-                installFace(session, bin, seed, installed, cap, slot, progress = progress)
+        // full and not a re-install of this face: ask before sending anything. A pick made from the last read stands
+        // only while the watch is still full and has that dial
+        var slot = if (dials != null && dials.full(w3) && dialId(seed) !in dials.entries)
+            preset?.takeIf { it in dials.faces } ?: ask() else null
+        suspend fun send() = installFace(session, fitted.bin, seed, w3, slot, progress)
+        try {
+            val id = try {
+                send()
             } catch (e: UploadError.NoFreeSlot) {
-                if (slot != null || installed.isEmpty()) throw e
-                // the count said there was room and the watch said no: the header reading is wrong, or it is missing
+                if (slot != null) throw e
+                // the list was missing, or too long to tell: the watch had to say it
                 slot = ask()
-                installFace(session, bin, seed, installed, cap, slot, progress = progress)
+                send()
             }
-        } catch (_: UploadError.NoFreeSlot) {
+            prefs.edit().putString("name-$id", name).apply()
+        } catch (e: UploadError.NoFreeSlot) {
             throw FaceInstallError(str(R.string.watch_full_error))
+        } catch (e: UploadError.Rejected) {
+            throw FaceInstallError(str(R.string.face_not_accepted))
+        } finally {
+            // on a failure too: a face may have gone before it
+            withContext(NonCancellable) {
+                remember(context, runCatching { session.readDials() }.getOrNull(), w3)
+            }
         }
-        val now = d.mine.filter { it != slot } + if (id in d.mine) emptyList() else listOf(id)
-        prefs.edit().putString("dials-$watch", now.joinToString(",")).putString("name-$id", name).apply()
-        val onWatch = slot?.let { sl -> installed.map { if (it == sl) id else it } }
-            ?: if (id in installed) installed else installed + id
-        remember(context, onWatch, d.counted?.let { if (slot != null || id in installed) it.count else it.count + 1 }, cap, d.header)
     }
     return fitted.compressed
 }
