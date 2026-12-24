@@ -149,8 +149,8 @@ reminders on Android. Details per method in [miniapp-rpc.md](miniapp-rpc.md).
 
 An app can bring its own settings screen: `apps/<slug>/settings.html` in fmctools/apps (`figos/<slug>/` for figOS), one HTML file with its CSS and
 JS inside. With one there, the app's page in the companion has a Settings row that opens it in a web view, instead of
-the plain fields iOS lists. It runs only while it's on the screen. Code: `SettingsPage.swift` in WireKit and
-`ios/App`, `wire/SettingsPage.kt` and `SettingsPage.kt` on Android.
+the plain fields iOS lists, and its row on the Installed list has a gear that opens it directly. It runs only while
+it's on the screen. Code: `SettingsPage.swift` in WireKit and `ios/App`, `wire/SettingsPage.kt` and `SettingsPage.kt` on Android.
 
 What a page has, on both platforms, each call a Promise:
 
@@ -206,8 +206,8 @@ changed") to the watch app if it's the one on the screen, half a second after th
 
 - The page itself gets no network (a content security policy ahead of its first byte, images from `data:` only), can't
   navigate or open links, and has no `localStorage`. It reaches its own app's values, and through `request` the hosts the user allowed.
-- It's read from the main branch on GitHub when the app's page opens, so a merge there publishes it and the PR review
-  is the gate. Offline, it's there if it was read since the companion started.
+- It's read from the main branch on GitHub when the Installed list or the app's page opens, so a merge there
+  publishes it and the PR review is the gate. Offline, it's there if it was read since the companion started.
 - Its look is its own; it starts from the system font and `color-scheme: light dark`.
 - An installed figOS app's page has the same settings, headers and permissions as any other's; its settings page is
   `figos/<slug>/settings.html`.
