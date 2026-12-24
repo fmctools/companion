@@ -24,6 +24,8 @@ enum Cmd {
     static let push: UInt16 = 0x90A8
     /// DATA on a Watch 3 Pro stub: its stock firmware handles 0x90A2 itself (Do Not Disturb sync).
     static let dataWp3: UInt16 = 0x90A9
+    /// The app pages a Watch 3 Pro stub keeps apart from the card list (stub 42, Pages.swift).
+    static let pages: UInt16 = 0x90AB
 }
 
 public enum Status: UInt8 {
