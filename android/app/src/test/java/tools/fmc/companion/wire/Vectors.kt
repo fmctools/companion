@@ -27,6 +27,8 @@ object Vectors {
     val cards: JSONObject by lazy { load("card-vectors.json") }
     /** Hand-written: a055 off real watches, and what it means. */
     val dialLists: JSONObject by lazy { load("dial-list-vectors.json") }
+    /** Made by tools/pages-vectors.py with the SDK's wp2apps.cards and wp2apps.install. */
+    val pages: JSONObject by lazy { load("pages-vectors.json") }
 
     val pkg get() = k.getJSONObject("package")
     /** INFO's reply for a slot holding the vector package, without the status byte. */
