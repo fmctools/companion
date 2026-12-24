@@ -61,6 +61,8 @@
     <string name="face_no_file">इस वॉच फ़ेस की कोई फ़ाइल नहीं है।</string>
     <string name="face_slot">फ़ेस %1$d</string>
     <string name="watch_full_error">घड़ी भर गई है। घड़ी पर एक फ़ेस हटाएँ (फ़ेस को दबाकर रखें, किसी एक को ऊपर स्वाइप करें) और फिर से कोशिश करें।</string>
+    <string name="face_not_accepted">घड़ी ने फ़ेस स्वीकार नहीं किया। फ़ोन को घड़ी के पास रखें और फिर से कोशिश करें।</string>
+    <string name="face_list_cut">इस घड़ी में उतने से ज़्यादा फ़ेस हैं जितने वह बता सकती है, इसलिए ऐप कुछ खोए बिना उन्हें नहीं बदल सकता। फ़ेस घड़ी पर बदलें।</string>
 
     <string name="downloading_update">%1$s डाउनलोड हो रहा है…</string>
     <string name="update_to">%1$s पर अपडेट करें</string>

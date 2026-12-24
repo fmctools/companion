@@ -61,6 +61,8 @@
     <string name="face_no_file">Esta esfera no tiene archivo.</string>
     <string name="face_slot">Esfera %1$d</string>
     <string name="watch_full_error">El reloj está lleno. Elimina una esfera en el reloj (mantén pulsada la esfera y desliza una hacia arriba) y vuelve a intentarlo.</string>
+    <string name="face_not_accepted">El reloj no aceptó la esfera. Mantén el teléfono cerca del reloj e inténtalo de nuevo.</string>
+    <string name="face_list_cut">Este reloj tiene más esferas de las que puede indicar, así que la app no puede cambiar de esfera sin perder algunas. Cámbiala en el reloj.</string>
 
     <string name="downloading_update">Descargando %1$s…</string>
     <string name="update_to">Actualizar a %1$s</string>

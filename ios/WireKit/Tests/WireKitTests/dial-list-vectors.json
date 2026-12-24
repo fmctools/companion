@@ -1,0 +1,13 @@
+{
+  "note": "a055 payloads and what they mean. Hand-written: the ones marked hardware are off real watches, the limits are the stock firmware's append (docs/faces.md).",
+  "lists": [
+    {"name": "hardware: 5 faces and Album, one more fitted", "watch3Pro": false, "a055": "010006076b01000068010000450100003001000018010000ffffffff", "faces": [363, 360, 325, 304, 280], "active": 363, "full": false, "cut": false},
+    {"name": "hardware: that one more, and nothing fitted after it", "watch3Pro": false, "a055": "010607076b01000068010000450100003001000018010000ffffffff3d010000", "faces": [363, 360, 325, 304, 280, 317], "active": 317, "full": true, "cut": false},
+    {"name": "hardware: the factory six, 6 of 7 in the header, an append was refused", "watch3Pro": false, "a055": "01040607140100001201000013010000110100001501000018010000", "faces": [276, 274, 275, 273, 277, 280], "active": 277, "full": true, "cut": false},
+    {"name": "hardware: side-loaded faces are listed", "watch3Pro": false, "a055": "0101040745010000d03f5171dc9c4d3a41ee2f20", "faces": [325, 1901150160, 978164956, 540012097], "active": 1901150160, "full": false, "cut": false},
+    {"name": "hardware: the list is not loaded yet", "watch3Pro": false, "a055": "01000007", "faces": [], "active": null, "full": false, "cut": false},
+    {"name": "hardware: a Watch 3 Pro with 7 factory faces and one more", "watch3Pro": true, "a055": "0107080e14010000930100009c0100003503000036030000370300003803000023a25948", "faces": [276, 403, 412, 821, 822, 823, 824, 1213833763], "active": 1213833763, "full": false, "cut": false},
+    {"name": "a Watch 3 Pro lists 10 at most: there may be more", "watch3Pro": true, "a055": "01000a0e0100000002000000030000000400000005000000060000000700000008000000090000000a000000", "faces": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "active": 1, "full": false, "cut": true},
+    {"name": "a Watch 3 Pro's three special faces", "watch3Pro": true, "a055": "0101040efffffffffefffffffdffffff14010000", "faces": [276], "active": 4294967294, "full": false, "cut": false}
+  ]
+}

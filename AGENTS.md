@@ -7,5 +7,7 @@
   against the cmf-watch-sdk emulator from the Android emulator.
 - [docs/rescue.md](docs/rescue.md): Rescue a stuck watch. What it needs (a key the app already holds), the command,
   how it waits for the watch and how fast it gets there.
+- [docs/faces.md](docs/faces.md): the faces on the watch. The list it reports, how many fit on each model, what a refused
+  upload means, and why the app keeps no list of its own.
 - [docs/widgets.md](docs/widgets.md): the watch's widget cards: the stock command, how the Watch Pro 2 and Watch 3 Pro differ,
   the catalog and its pictures, the test vectors.

@@ -349,7 +349,7 @@ struct FacesOnWatchSection: View {
     @Environment(WatchModel.self) private var watch
     @State private var faces: [DialSlot] = []
     @State private var date: Date?
-    /// [count, capacity] from the a055 header, side-loaded dials included
+    /// [faces, how many fit], the photo face not counted; nil when the watch's list may be cut
     @State private var count: [Int]?
     @State private var header = ""
     @State private var reading = false
@@ -436,7 +436,7 @@ struct FacesOnWatchSection: View {
         let ids = UserDefaults.standard.array(forKey: "faces-on-watch") as? [UInt32] ?? []
         faces = ids.enumerated().map { DialSlot(id: $1, index: $0) }
         date = UserDefaults.standard.object(forKey: "faces-on-watch-date") as? Date
-        count = UserDefaults.standard.array(forKey: "faces-on-watch-count") as? [Int]
+        count = UserDefaults.standard.array(forKey: "faces-on-watch-room") as? [Int]
         header = UserDefaults.standard.string(forKey: "faces-on-watch-header") ?? ""
     }
 }

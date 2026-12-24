@@ -3,6 +3,7 @@ package tools.fmc.companion.wire
 import java.security.MessageDigest
 import java.security.SecureRandom
 import kotlinx.coroutines.channels.Channel as Queue
+import kotlinx.coroutines.delay
 
 // The stock session (Nothing X's protocol) and the watchface upload over it: port of fmc_frontend device/lib
 // ble-protocol.ts (Codec) and ble.ts (pair, authenticate, uploadWatchface); docs/cmf-protocol.md §9.5.
@@ -135,23 +136,48 @@ fun pairKey(random1: ByteArray, reply: ByteArray, secret: ByteArray): ByteArray?
 
 fun sessionKey(nonce: ByteArray, k1: ByteArray) = sha256(nonce, k1).copyOf(16)
 
-/** `a055`: built-ins ‖ FFFFFFFF ‖ gallery ids after a 4-byte header, flattened. */
-fun parseInstalledDials(p: ByteArray): List<Long> =
-    (4 until p.size - 3 step 4).map { p.le32(it) }.filter { it != 0xFFFF_FFFFL }
+/**
+ * How many ordinary faces a watch takes, from its append (docs/faces.md). `a055`'s
+ * 4th byte (7, or 14 on a Watch 3 Pro) is the size of the watch's table, special faces included: not this.
+ */
+fun dialCapacity(watch3Pro: Boolean) = if (watch3Pro) 11 else 6
+
+/** The most entries `a055` lists. A Watch 3 Pro can hold more: a list this long may be cut. */
+const val DIAL_LIST_MAX = 10
+
+/** The photo face (FFFFFFFF), and a Watch 3 Pro's other two of its kind: in the list, but not in [dialCapacity]. */
+fun isSpecialDial(id: Long) = id >= 0xFFFF_FFFDL
 
 /**
- * `a055`'s 4-byte header, read as `01 ‖ active? ‖ count ‖ capacity`. Unconfirmed reading from five samples
- * (watch_health docs/cmf-protocol.md §9.5d-h, fmc_frontend ble.ts): `count` matched the dials on the watch side-loaded
- * ones included (which the id list leaves out), `capacity` was always 7. null when it doesn't look like that.
+ * `a055`: `01 ‖ active ‖ count ‖ table size ‖ count × id`. Every face on the watch is listed, side-loaded ones too.
+ * [entries]: special ones included, what a set sends back; [header]: the 4 bytes before the ids.
  */
-data class DialCount(val count: Int, val capacity: Int)
+class DialList(val entries: List<Long>, val header: ByteArray) {
+    /** The face on screen. */
+    val active get() = entries.getOrNull(header.u8(1))
 
-fun parseDialCount(p: ByteArray): DialCount? {
-    if (p.size < 4) return null
-    val count = p[2].toInt() and 0xFF
-    val capacity = p[3].toInt() and 0xFF
-    return if (capacity > 0 && count <= capacity) DialCount(count, capacity) else null
+    /** The faces that take a place, in the watch's order. */
+    val faces get() = entries.filterNot(::isSpecialDial)
+
+    /** There may be faces past the end of the list. */
+    val cut get() = entries.size >= DIAL_LIST_MAX
+
+    fun full(watch3Pro: Boolean) = faces.size >= dialCapacity(watch3Pro)
+
+    companion object {
+        /** null: not a list (a set's ack is the single byte 00). */
+        fun of(p: ByteArray) =
+            if (p.size < 4) null else DialList((4 until p.size - 3 step 4).map { p.le32(it) }, p.copyOf(4))
+    }
 }
+
+/** What the watch pulls during a delete and throws away: the site's smallest face (rescue.model.ts FILLER). */
+private val DELETE_FILLER = hex(
+    "86156d3801000000464d43207265736375650000000000006d0000000000000000000000204600214300864000464d43" +
+        "207265736375650000000000000000000000000000000000000000000000000000000000000000000000000000000000" +
+        "0000000000000000000000000086156d3801000000464d43207265736375650000000000006d00000000000000000000" +
+        "00",
+)
 
 /** `init2`: ctr_type 3 ‖ old_wf_id ‖ new_wf_id ‖ size, little endian. */
 fun uploadInit(old: Long, new: Long, size: Int) = buf { u8(3); le32(old); le32(new); le32(size.toLong()) }
@@ -160,8 +186,10 @@ sealed class UploadError(message: String) : Exception(message) {
     /** The watch has no free slot: ask which dial to replace. */
     data object NoFreeSlot : UploadError("no free slot")
 
-    /** The watch refused to replace this dial (it isn't there, or won't take it as a target). */
-    data class StaleSlot(val id: Long) : UploadError("the watch refused to replace dial $id")
+    /** The watch has more faces than it lists, and a set drops what it doesn't name. */
+    data object ListCut : UploadError("the watch lists only some of its faces")
+
+    /** The watch said no. It has one code (0A) for every reason: full, an id it has, a damaged transfer. */
     data class Rejected(val why: String) : UploadError(why)
     data object Stalled : UploadError("the watch stopped asking for data")
     data object AuthFailed : UploadError("the watch refused the key")
@@ -176,14 +204,8 @@ class StockSession(internal val link: Link, internal val mtu: Int = 180, key: By
     private val parser = StockParser()
     internal val inbox = Queue<Pair<Long, ByteArray>>(Queue.UNLIMITED)
 
-    /** Latest `a055`: the dials the watch reported (side-loaded ones are missing from it). */
-    @Volatile var reported: List<Long>? = null
-    /** Every entry of the latest `a055`, the photo face (FFFFFFFF) included: what a set sends back. */
-    @Volatile var listed: List<Long>? = null
-    /** Latest `a055` header: how many dials, side-loaded included, and how many fit ([parseDialCount]). */
-    @Volatile var dialCount: DialCount? = null
-    /** Latest `a055` header, raw, for field reports. */
-    @Volatile var dialHeader: ByteArray? = null
+    /** Latest `a055`. */
+    @Volatile var dials: DialList? = null
         private set
 
     init {
@@ -207,12 +229,7 @@ class StockSession(internal val link: Link, internal val mtu: Int = 180, key: By
             return
         } ?: return
         // a set's ack is a055 with the single byte 00
-        if (got.first == StockCmd.WF_INSTALLED && got.second.size >= 4) {
-            listed = (4 until got.second.size - 3 step 4).map { got.second.le32(it) }
-            reported = parseInstalledDials(got.second)
-            dialHeader = got.second.copyOf(minOf(4, got.second.size))
-            dialCount = parseDialCount(got.second)
-        }
+        if (got.first == StockCmd.WF_INSTALLED) DialList.of(got.second)?.let { dials = it }
         inbox.trySend(got)
     }
 
@@ -282,17 +299,33 @@ class StockSession(internal val link: Link, internal val mtu: Int = 180, key: By
 
     /**
      * The dials on the watch. a055 comes with the housekeeping after the time and fwGet the site sends right after
-     * auth (ble.ts fetchInfo), not on auth alone; waits up to [timeoutMs] for it.
+     * auth (ble.ts fetchInfo), not on auth alone; waits up to [timeoutMs] for it. null: the watch didn't say.
      */
-    suspend fun installedDials(timeoutMs: Long = 4000): List<Long>? {
-        if (reported == null) {
+    suspend fun installedDials(timeoutMs: Long = 4000): DialList? {
+        if (dials == null) {
             val now = System.currentTimeMillis() / 1000
             val tz = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()).toLong() // ms, as tz * 1000
             runCatching { send(StockCmd.TIME, buf { be32(now); be32(tz and 0xFFFF_FFFFL) }) }
             runCatching { send(StockCmd.FW_GET, ByteArray(0)) }
             runCatching { next(setOf(StockCmd.WF_INSTALLED), timeoutMs) }
         }
-        return reported
+        // right after a boot the list isn't loaded and the watch reports none; it never really has none
+        for (i in 1..5) {
+            if (dials?.entries?.isEmpty() != true) break
+            delay(1000)
+            runCatching { readDials() }
+        }
+        return dials?.takeIf { it.entries.isNotEmpty() }
+    }
+
+    /** Asks for the list again: the watch doesn't send it after an upload or a set. */
+    suspend fun readDials(): DialList {
+        dials = null
+        send(StockCmd.WF_LIST, bytes(0))
+        while (true) {
+            next(setOf(StockCmd.WF_INSTALLED), 4000)
+            dials?.let { return it }
+        }
     }
 
     /**
@@ -300,11 +333,28 @@ class StockSession(internal val link: Link, internal val mtu: Int = 180, key: By
      * It can't add a face. Reads the list again (the ack says nothing about what matched).
      */
     suspend fun setDials(ids: List<Long>, active: Int) {
+        if (dials?.cut == true) throw UploadError.ListCut
         send(StockCmd.WF_LIST, buf { u8(1); u8(active); u8(ids.size); u8(0); ids.forEach { le32(it) } })
         next(setOf(StockCmd.WF_INSTALLED), 4000)
-        reported = null
-        send(StockCmd.WF_LIST, bytes(0))
-        next(setOf(StockCmd.WF_INSTALLED), 4000)
+        readDials()
+    }
+
+    /**
+     * Takes [id] off the watch; the face on screen stays, or the first one if it was that. The watch keeps its last
+     * face: that one throws.
+     */
+    suspend fun removeDial(id: Long) {
+        val list = dials
+        if (list != null && !list.cut) {
+            val kept = list.entries.filter { it != id }
+            if (kept.size == list.entries.size) return
+            setDials(kept, kept.indexOf(list.active ?: 0L).coerceAtLeast(0))
+        } else {
+            // the upload's own delete names one id, so the faces past the list stay; refused: the watch doesn't have it
+            try { upload(DELETE_FILLER, id, 0) {} } catch (_: UploadError.Rejected) {}
+            readDials()
+        }
+        if (dials?.entries?.contains(id) == true) throw UploadError.Rejected("the watch kept dial $id")
     }
 
     private suspend fun openSession(k1: ByteArray) {
@@ -323,7 +373,7 @@ class StockSession(internal val link: Link, internal val mtu: Int = 180, key: By
         if (r1.firstOrNull()?.toInt() != 1) throw UploadError.Rejected("init1 ${r1.hex()}")
         send(StockCmd.WF_INIT2_REQ, uploadInit(old, new, bin.size))
         val (_, r2) = next(setOf(StockCmd.WF_INIT2_REP))
-        if (r2.firstOrNull()?.toInt() != 1) throw if (old == 0L) UploadError.NoFreeSlot else UploadError.StaleSlot(old)
+        if (r2.firstOrNull()?.toInt() != 1) throw UploadError.Rejected("init2 ${r2.hex()}")
         while (true) {
             val (cmd, p) = try {
                 next(setOf(StockCmd.WF_CHUNK_REQ, StockCmd.WF_FINISH_ACK1), 30_000)
@@ -334,8 +384,6 @@ class StockSession(internal val link: Link, internal val mtu: Int = 180, key: By
                 runCatching { send(StockCmd.WF_FINISH_ACK2, bytes(MARKER)) }
                 when (p.firstOrNull()?.toInt()) {
                     1 -> { progress(100); return }
-                    // 0x0A, "stored but not activated": on an append the only answer a full watch gives
-                    0x0A -> throw if (old == 0L) UploadError.NoFreeSlot else UploadError.StaleSlot(old)
                     else -> throw UploadError.Rejected("finish ${p.hex()}")
                 }
             }
@@ -354,32 +402,31 @@ class StockSession(internal val link: Link, internal val mtu: Int = 180, key: By
 }
 
 /**
- * `uploadWatchface`'s slot policy. `installed`: what the watch reported plus what this app put there; `slot`: the
- * dial the user picked to replace. Returns the new dial id.
+ * `uploadWatchface`'s slot policy, over the list the watch reported ([StockSession.installedDials]). [slot]: the dial
+ * the user picked to replace. Returns the new dial id.
  */
 suspend fun installFace(
-    s: StockSession, bin: ByteArray, seed: String?, installed: List<Long>, capacity: Int, slot: Long? = null,
-    progress: (Int) -> Unit,
+    s: StockSession, bin: ByteArray, seed: String?, watch3Pro: Boolean, slot: Long? = null, progress: (Int) -> Unit,
 ): Long {
     val name = faceName(bin)
     if (name == null || bin.size > 32 shl 20) throw UploadError.Rejected("not a watchface")
     val id = dialId(seed ?: name)
-    val old = slot ?: if (id in installed) id else 0L
-    if (old == 0L && installed.size >= capacity) throw UploadError.NoFreeSlot
+    // the watch refuses an id it already has, a replace of itself included: off the list first, then a new one.
+    // In a list that is cut the face may be past the end, so it is asked to go either way.
+    s.dials?.let { if (it.cut || id in it.entries) s.removeDial(id) }
+    val old = slot?.takeIf { it != id } ?: 0L
+    if (old == 0L && s.dials?.full(watch3Pro) == true) throw UploadError.NoFreeSlot
     try {
         s.upload(bin, old, id, progress)
-    } catch (e: UploadError.StaleSlot) {
-        if (e.id != old) throw e
-        // a dial a055 listed is no guess: the watch has it and won't take it as a target; the user picks another
-        if (old in (s.reported ?: emptyList())) throw e
-        // a guessed target the watch doesn't have (deleted on the watch, a reset): append instead
-        if (installed.count { it != old } >= capacity) throw UploadError.NoFreeSlot
-        try {
-            s.upload(bin, 0, id, progress)
-        } catch (e2: UploadError.NoFreeSlot) {
-            // 0A again on the append after the user's pick isn't about slots: no second slot dialog
-            if (slot != null) throw UploadError.Rejected("stored but not activated") else throw e2
-        }
+    } catch (e: UploadError.Rejected) {
+        // the code is the same whatever went wrong: only the list tells whether it was the room
+        val dials = s.readDials()
+        if (old != 0L && old in dials.entries) throw e
+        // ponytail: on a cut list a failed transfer also reads as full, the watch can't be asked
+        if (dials.full(watch3Pro) || dials.cut) throw UploadError.NoFreeSlot
+        if (old == 0L) throw e
+        // the dial to replace is gone since the list was read, and there is room
+        s.upload(bin, 0, id, progress)
     }
     return id
 }

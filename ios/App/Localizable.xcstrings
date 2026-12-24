@@ -7395,6 +7395,34 @@
         }
       }
     },
+    "The watch didn't accept the face. Keep the phone close to the watch and try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы не приняли циферблат. Держите телефон рядом с часами и попробуйте снова."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Годинник не прийняв циферблат. Тримайте телефон поруч із годинником і спробуйте знову."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj no aceptó la esfera. Mantén el teléfono cerca del reloj e inténtalo de nuevo."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी ने वॉच फ़ेस स्वीकार नहीं किया। फ़ोन को घड़ी के पास रखें और फिर से कोशिश करें।"
+          }
+        }
+      }
+    },
     "The watch didn't keep all of it. Here is what it has now." : {
       "localizations" : {
         "ru" : {
@@ -7895,6 +7923,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "इस वॉच फ़ेस की कोई फ़ाइल नहीं है।"
+          }
+        }
+      }
+    },
+    "This watch has more faces than it can report, so the app can't switch them without losing some. Switch the face on the watch." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На часах больше циферблатов, чем они могут сообщить, поэтому приложение не может переключить их, не потеряв часть. Переключите циферблат на часах."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На годиннику більше циферблатів, ніж він може повідомити, тому застосунок не може перемкнути їх, не втративши частину. Перемкніть циферблат на годиннику."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este reloj tiene más esferas de las que puede indicar, así que la app no puede cambiar de esfera sin perder algunas. Cámbiala en el reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस घड़ी में उतने से ज़्यादा वॉच फ़ेस हैं जितने वह बता सकती है, इसलिए ऐप कुछ खोए बिना उन्हें नहीं बदल सकता। वॉच फ़ेस घड़ी पर बदलें।"
           }
         }
       }
