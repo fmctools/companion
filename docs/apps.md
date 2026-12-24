@@ -45,13 +45,16 @@ with a made-up watch and the real store; states in `AppsDemo` (none, stock, empt
 
 ## The Store
 
-The Store segment is laid out as the App Store's Apps page (`ios/App/Store.swift`, `android/.../Store.kt`): updates
-for the watch's apps on top, a carousel of the most downloaded (those with screenshots first), shelves of three rows a
-column (New, Popular, Games, Works with FMC Companion) with See All, and a tile a category. A search replaces it with
-the apps it finds. See All and a tile open `list:<kind>` (new, popular, updates, `category:<id>`, `companion:<id>`):
-every app of that kind, with the filters as chips, each a menu with its value: Sort (newest, recently updated, most
-downloaded, name), Category, Show (all, not installed, installed, with an update) and Companion (standalone, FMC
-Companion, its own companion app). Newest goes by the record's `created`, as the shelf on fmc.tools does.
+The Store segment (`ios/App/Store.swift`, `android/.../Store.kt`) is one list of every app for this watch, most
+downloaded first, narrowed in place. On top are the category chips with how many apps each has, the biggest first; All
+clears every filter. The menu next to the list's title sorts (newest, recently updated, popular, name) and narrows by Show
+(all, not installed, installed, with an update) and Companion (standalone, FMC Companion, its own companion app). Until
+something is picked or searched for, updates for the watch's apps and a shelf of new ones sit above the list. Newest goes
+by the record's `created`, as the shelf on fmc.tools does.
+
+The search field is always in sight. Every word has to be in the app's name, summary, author or category; apps with the
+search in their name come first, and the chips then count the matches. A listing is found by package slug, then by name:
+figOS and the App Loader both have a Calendar, so a figOS app never takes a name another app has (`StoreApps`).
 
 The store's records carry no category, so the site works it out (fmc_frontend `store/lib/app-catalog.ts`,
 `resolveCatalog`): a "Category: …" or "Companion: …" line in the description, else its table of the shelf's apps, else

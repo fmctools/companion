@@ -423,21 +423,12 @@
     <string name="cat_productivity_utilities">प्रोडक्टिविटी और उपयोगिताएं</string>
     <string name="cat_games">गेम्स</string>
     <string name="cat_watch_faces">वॉच फ़ेस</string>
-    <string name="apps_of_count">%2$d में से %1$d ऐप</string>
     <string name="no_apps_match">इन फ़िल्टर से कोई ऐप मेल नहीं खाता।</string>
     <string name="clear_filters">फ़िल्टर हटाएँ</string>
-    <string name="reset_filters">फ़िल्टर रीसेट करें</string>
     <string name="store_new">नए</string>
-    <string name="works_with_fmc">FMC Companion के साथ चलते हैं</string>
     <string name="updates_for_watch">आपकी घड़ी के ऐप्स के लिए</string>
     <string name="see_all">सभी देखें</string>
-    <string name="categories">श्रेणियाँ</string>
     <string name="all_apps">सभी ऐप्स</string>
-    <string name="all_categories">सभी श्रेणियाँ</string>
-    <plurals name="apps_count">
-        <item quantity="one">%1$d ऐप</item>
-        <item quantity="other">%1$d ऐप्स</item>
-    </plurals>
 
     <!-- Widgets -->
     <string name="widget_steps">कदम</string>

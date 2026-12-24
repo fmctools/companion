@@ -32,6 +32,7 @@
 		94690F0210B1CB6B222AFA1A /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFE5E368010B5633223144B /* Store.swift */; };
 		A27A8475C527109BC36727F0 /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C16EC1DD8FAD5CE42DE3D5 /* SettingsPage.swift */; };
 		A5F75E2D6DB5DC0CB27D038D /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = 1649FF7BFD931ABDEE3ECD6D /* MarkdownUI */; };
+		AFE6159A44994808EEB793A2 /* StoreAppsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04C15F92BFC4FF98C8627659 /* StoreAppsTests.swift */; };
 		C53783A1C3D61D4925FC130C /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 1D54B42BE6C7586EF4AEFC81 /* Localizable.xcstrings */; };
 		CEE94ED61DE7141BB77FC827 /* Apps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71CB9B7025162812B720746B /* Apps.swift */; };
 		D6D3564BAC7E915C04695771 /* stock-dials.json in Resources */ = {isa = PBXBuildFile; fileRef = 49774F9C3C84BAA91D96604A /* stock-dials.json */; };
@@ -53,6 +54,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		04C15F92BFC4FF98C8627659 /* StoreAppsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreAppsTests.swift; sourceTree = "<group>"; };
 		146C4636E72C043782279ABE /* SettingsPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPageTests.swift; sourceTree = "<group>"; };
 		1D54B42BE6C7586EF4AEFC81 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		2BC5DDCA55F73C76DE5A0A1A /* RPCListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RPCListener.swift; sourceTree = "<group>"; };
@@ -162,6 +164,7 @@
 				57A3D1CF5F5908418B680B52 /* CatalogQueryTests.swift */,
 				79E717189BB9272DA6A41F8F /* FaceLinkTests.swift */,
 				146C4636E72C043782279ABE /* SettingsPageTests.swift */,
+				04C15F92BFC4FF98C8627659 /* StoreAppsTests.swift */,
 			);
 			path = AppTests;
 			sourceTree = "<group>";
@@ -283,6 +286,7 @@
 				FA958F75D0012AC7DC29669B /* CatalogQueryTests.swift in Sources */,
 				6D7388A2D57938D53D35A746 /* FaceLinkTests.swift in Sources */,
 				5B977D6F5A6AC725520090E0 /* SettingsPageTests.swift in Sources */,
+				AFE6159A44994808EEB793A2 /* StoreAppsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

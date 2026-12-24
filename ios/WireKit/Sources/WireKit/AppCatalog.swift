@@ -60,6 +60,16 @@ private let table: [String: (AppCategory, AppCompanion)] = [
     "tetris": (.games, .standalone), "tic-tac-toe": (.games, .standalone), "twenty48": (.games, .standalone),
     "vault-rush": (.games, .standalone), "word-guess": (.games, .standalone), "wrist-doom": (.games, .standalone),
     "face-clock": (.watchFaces, .standalone),
+    "workout": (.healthFitness, .standalone), "reps": (.healthFitness, .standalone), "gym-log": (.healthFitness, .standalone),
+    "race-pace": (.healthFitness, .standalone), "golf-scorecard": (.healthFitness, .standalone), "tennis-score": (.healthFitness, .standalone),
+    "handwash": (.healthFitness, .standalone), "fall-alert": (.healthFitness, .fmcCompanion), "baby-log": (.healthFitness, .standalone),
+    "nocturne": (.mediaAudio, .companionNeeded), "guitar-chords": (.mediaAudio, .standalone), "ringtone": (.mediaAudio, .fmcCompanion),
+    "backtrack": (.navigationTransit, .standalone), "where-i-parked": (.navigationTransit, .standalone),
+    "show-this": (.communicationAssistants, .standalone),
+    "chess": (.games, .standalone), "cmf-gbc": (.games, .standalone), "cmf-doom": (.games, .standalone),
+    "lights-out": (.games, .standalone), "double-up": (.games, .standalone), "code-breaker": (.games, .standalone),
+    "slumber-cafe": (.games, .companionNeeded), "tiltmaze": (.games, .standalone),
+    "pebble-carousel": (.watchFaces, .standalone),
 ]
 
 /// Listing names → the table's slug, for records whose slug is another.
@@ -121,7 +131,7 @@ private func guessCompanion(_ text: String) -> AppCompanion {
 private func guessCategory(_ text: String) -> AppCategory {
     if matches(#"\b(game|puzzle|arcade|score|play)\b"#, text) { return .games }
     if matches(#"\b(music|song|podcast|player|audio|volume|metronome)\b"#, text) { return .mediaAudio }
-    if matches(#"\b(navigation|route|turn|drive|map|gps|transit)\b"#, text) { return .navigationTransit }
+    if matches(#"\b(navigation|route|turn-by-turn|drive|map|gps|transit)\b"#, text) { return .navigationTransit }
     if matches(#"\b(chat|message|reply|assistant|telegram|whatsapp)\b"#, text) { return .communicationAssistants }
     if matches(#"\b(workout|health|fitness|sleep|meditation|speed|trip)\b"#, text) { return .healthFitness }
     return .productivityUtilities

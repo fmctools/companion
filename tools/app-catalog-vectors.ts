@@ -30,6 +30,7 @@ const made: Rec[] = [
   r("Ask", "ask", "Weather from FMC Companion"),
   r("Displayed", "displayed", "Shows the day"), // no \bplay\b inside "displayed"
   r("Gameplay", "gameplay", "Gameplay tips"), // nor \bgame\b inside "gameplay"
+  r("Tea", "tea", "Turn the crown to set the timer"), // turning the crown is not navigation
 ];
 const cases = [...live, ...made].map((rec) => ({ ...rec, expect: resolveCatalog(rec) }));
 console.log(JSON.stringify(cases, null, 2));

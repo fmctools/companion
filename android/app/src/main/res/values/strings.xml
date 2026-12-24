@@ -435,21 +435,12 @@
     <string name="cat_productivity_utilities">Productivity &amp; Utilities</string>
     <string name="cat_games">Games</string>
     <string name="cat_watch_faces">Watch Faces</string>
-    <string name="apps_of_count">%1$d of %2$d apps</string>
     <string name="no_apps_match">No apps match these filters.</string>
     <string name="clear_filters">Clear filters</string>
-    <string name="reset_filters">Reset filters</string>
     <string name="store_new">New</string>
-    <string name="works_with_fmc">Works with FMC Companion</string>
     <string name="updates_for_watch">For the apps on your watch</string>
     <string name="see_all">See all</string>
-    <string name="categories">Categories</string>
     <string name="all_apps">All apps</string>
-    <string name="all_categories">All categories</string>
-    <plurals name="apps_count">
-        <item quantity="one">%1$d app</item>
-        <item quantity="other">%1$d apps</item>
-    </plurals>
 
     <!-- Widgets -->
     <string name="widget_steps">Steps</string>

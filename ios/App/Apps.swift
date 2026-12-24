@@ -35,6 +35,13 @@ struct WatchApp: Identifiable {
         return latest
     }
 
+    /// Every word of the search is in its name, summary, author or category (its English id too: "game").
+    @MainActor func matches(_ query: String) -> Bool {
+        let l = StoreApps.shared.listing(name)
+        let text = [title, name, l?.summary ?? "", l?.author ?? "", l?.catalog.category.title ?? "", l?.catalog.category.rawValue ?? ""].joined(separator: "\n")
+        return query.split(separator: " ").allSatisfy { text.localizedStandardContains($0) }
+    }
+
     /// The apps on the watch, by slot; on figOS its `app list` (id, the version figOS kept with it, its size).
     static func onWatch(_ loader: LoaderState?) -> [WatchApp] {
         guard let loader else { return [] }
@@ -254,6 +261,16 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
         }
     }
 
+    /// By slug, else by name. A slug always wins and a figOS app never takes a name from another: both have a Calendar,
+    /// and the wrong one here is the wrong package installed.
+    nonisolated static func index(_ all: [Listing]) -> [String: Listing] {
+        var out: [String: Listing] = [:]
+        for l in all where l.device == figosDevice { out[l.name.lowercased()] = l }
+        for l in all where l.device != figosDevice { out[l.name.lowercased()] = l }
+        for l in all { out[l.slug.lowercased()] = l }
+        return out
+    }
+
     func listing(_ package: String) -> Listing? { byKey[package.lowercased()] }
     func latest(_ package: String) -> PackageHeader? { listing(package).flatMap { headers[$0.slug] } }
 
@@ -274,7 +291,7 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
         guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)),
               let page = try? JSONDecoder().decode(Page.self, from: data) else { return }
         loaded = true
-        var byKey: [String: Listing] = [:], all: [Listing] = []
+        var all: [Listing] = []
         for r in page.items {
             // ponytail: SVG icons have no image decoder here, those apps keep the letter tile
             let files = Account.base.appending(path: "api/files/\(r.collectionId)/\(r.id)")
@@ -286,12 +303,10 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
                             downloads: r.downloads ?? 0,
                             screenshots: (r.screenshots ?? []).map { files.appending(path: $0) },
                             catalog: resolveCatalog(name: r.name, slug: r.slug, summary: r.summary ?? "", description: r.description ?? ""))
-            byKey[r.slug.lowercased()] = l
-            byKey[r.name.lowercased()] = l
             all.append(l)
         }
         all.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        (self.byKey, self.all) = (byKey, all)
+        (byKey, self.all) = (Self.index(all), all)
         // ponytail: one 64-byte request per store app, a few dozen at most; a field with the header's u32 on the
         // store record would make this one request
         headers = await withTaskGroup(of: (String, PackageHeader)?.self) { group in
@@ -358,7 +373,6 @@ struct AppsTab: View {
                     // "store:<name>" from All: the store page; a bare name: the app's settings
                     // "headers:<name>|<host>": the headers its requests to that host carry
                     if value == "firmware" { FirmwareView() }
-                    else if value.hasPrefix("list:") { StoreListView(kind: String(value.dropFirst(5))) }
                     else if value.hasPrefix("store:") { AppView(name: String(value.dropFirst(6)), store: true) }
                     else if value.hasPrefix("headers:") {
                         let p = value.dropFirst(8).split(separator: "|", maxSplits: 1).map(String.init)
@@ -574,6 +588,7 @@ struct AppsView: View {
     @State private var editMode = EditMode.inactive
     @State private var picking = false
     @State private var query = ""
+    @State private var filter = StoreFilter()
     /// the app a swipe asked to delete, till the dialog answers
     @State private var deleting: WatchApp?
 
@@ -581,12 +596,11 @@ struct AppsView: View {
         // Installed is the watch's list: nothing until it is read, not the apps that only asked for something
         let loader = watch.listedLoader
         let all = showAll ? WatchApp.store(loader, perms) : loader == nil ? [] : WatchApp.all(loader, perms).filter { $0.slot != nil }
-        let searched = query.isEmpty ? all : all.filter { matches($0, query) }
-        let apps = searched
+        let apps = all.filter { $0.matches(query) }
         // first load: placeholder rows; a refresh keeps the rows it has
         let loading = all.isEmpty && (showAll ? !StoreApps.shared.loaded : watch.isChecking)
-        // the Store's front page goes edge to edge: an inset grouped List clips its rows to the inset
-        let storefront = showAll && query.isEmpty && !loading
+        // the Store goes edge to edge: an inset grouped List clips its rows to the inset
+        let storefront = showAll && !loading
         List {
             Section {
                 Picker("Show", selection: $showAll) {
@@ -601,11 +615,7 @@ struct AppsView: View {
             if loading {
                 placeholders
             } else if showAll {
-                if query.isEmpty {
-                    StoreHome(apps: all)
-                } else if !apps.isEmpty {
-                    Section { ForEach(apps) { StoreRow(app: $0) } }
-                }
+                if !all.isEmpty { StoreHome(apps: all, query: query, filter: $filter) }
             } else {
                 if query.isEmpty, !editMode.isEditing { hero(loader, all) }
                 if !editMode.isEditing { requests }
@@ -617,12 +627,13 @@ struct AppsView: View {
         .overlay {
             if showAll, all.isEmpty, !loading {
                 ContentUnavailableView("No apps", systemImage: "square.grid.2x2", description: Text("Couldn't load the FMC store."))
-            } else if !query.isEmpty, searched.isEmpty, !loading {
+            } else if !showAll, !query.isEmpty, apps.isEmpty, !loading {
                 ContentUnavailableView.search(text: query)
             }
         }
         .navigationTitle("Apps")
-        .searchable(text: $query, prompt: showAll ? Text("Search the Store") : Text("Search"))
+        // always in sight: iOS hides it above the list until a pull
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: showAll ? Text("Search the Store") : Text("Search"))
         .toolbar {
             // a .wp2app from Files, for app developers: no store, no computer link to the watch
             if let file = AppUpdates.shared.fromFile {
@@ -668,11 +679,6 @@ struct AppsView: View {
             await watch.check()
             await store
         }
-    }
-
-    private func matches(_ app: WatchApp, _ q: String) -> Bool {
-        let l = StoreApps.shared.listing(app.name)
-        return [app.title, app.name, l?.summary ?? "", l?.author ?? ""].contains { $0.localizedStandardContains(q) }
     }
 
     private var placeholders: some View {
@@ -1434,12 +1440,15 @@ struct StoreFilter: Equatable {
     var category: AppCategory?
     var companion: AppCompanion?
     var show = Show.all
-    var sort = Sort.newest
+    var sort = Sort.downloads
 
-    @MainActor func apply(_ apps: [WatchApp]) -> [WatchApp] {
+    /// With a search, the apps with it in the name come first.
+    @MainActor func apply(_ apps: [WatchApp], query: String = "") -> [WatchApp] {
+        let query = query.trimmingCharacters(in: .whitespaces)
         let store = StoreApps.shared
         return apps.filter { a in
             let l = store.listing(a.name)
+            if !a.matches(query) { return false }
             if let category, l?.catalog.category != category { return false }
             if let companion, l?.catalog.companion != companion { return false }
             switch show {
@@ -1449,8 +1458,9 @@ struct StoreFilter: Equatable {
             case .updates: return a.update != nil
             }
         }
-        .map { (app: $0, l: store.listing($0.name)) }
+        .map { (app: $0, l: store.listing($0.name), named: !query.isEmpty && $0.title.localizedStandardContains(query)) }
         .sorted { x, y in
+            if x.named != y.named { return x.named }
             // as the shelf: newest by `created`, ties by name
             let order: ComparisonResult = switch sort {
             case .newest: (y.l?.created ?? "").compare(x.l?.created ?? "")
@@ -1481,7 +1491,7 @@ extension StoreFilter.Sort {
         switch self {
         case .newest: String(localized: "Newest")
         case .updated: String(localized: "Recently Updated")
-        case .downloads: String(localized: "Most Downloaded")
+        case .downloads: String(localized: "Popular")
         case .name: String(localized: "Name A–Z")
         }
     }

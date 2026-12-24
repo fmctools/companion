@@ -429,21 +429,12 @@
     <string name="cat_productivity_utilities">Productividad y utilidades</string>
     <string name="cat_games">Juegos</string>
     <string name="cat_watch_faces">Esferas</string>
-    <string name="apps_of_count">%1$d de %2$d apps</string>
     <string name="no_apps_match">Ninguna app coincide con estos filtros.</string>
     <string name="clear_filters">Quitar filtros</string>
-    <string name="reset_filters">Restablecer filtros</string>
     <string name="store_new">Nuevas</string>
-    <string name="works_with_fmc">Funciona con FMC Companion</string>
     <string name="updates_for_watch">Para las apps de tu reloj</string>
     <string name="see_all">Ver todo</string>
-    <string name="categories">Categorías</string>
     <string name="all_apps">Todas las apps</string>
-    <string name="all_categories">Todas las categorías</string>
-    <plurals name="apps_count">
-        <item quantity="one">%1$d app</item>
-        <item quantity="other">%1$d apps</item>
-    </plurals>
 
     <!-- Widgets -->
     <string name="widget_steps">Pasos</string>

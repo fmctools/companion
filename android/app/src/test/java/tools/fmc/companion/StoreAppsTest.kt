@@ -45,4 +45,15 @@ class StoreAppsTest {
         assertFalse(m["tally"]!!.figosFace)
         assertFalse(m["dial"]!!.figosFace) // the App Loader's, not figOS's
     }
+
+    @Test
+    fun aFigosAppDoesNotTakeAnothersName() {
+        val both = listOf("""{"collectionId":"c1","icon":"","id":"a","name":"Calendar","slug":"calendar","device":""}""",
+            """{"collectionId":"c1","icon":"","id":"b","name":"Calendar","slug":"agenda","device":"figos"}""")
+        for (items in listOf(both, both.reversed())) {
+            val m = StoreApps.parse("""{"items":[${items.joinToString(",")}]}""")
+            assertFalse(m["calendar"]!!.figos)
+            assertTrue(m["agenda"]!!.figos)
+        }
+    }
 }

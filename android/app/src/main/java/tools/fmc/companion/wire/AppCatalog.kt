@@ -51,6 +51,16 @@ private val table: Map<String, Pair<AppCategory, AppCompanion>> = run {
         "spin-decide" to ("games" to s), "tetris" to ("games" to s), "tic-tac-toe" to ("games" to s),
         "twenty48" to ("games" to s), "vault-rush" to ("games" to s), "word-guess" to ("games" to s), "wrist-doom" to ("games" to s),
         "face-clock" to ("watch-faces" to s),
+        "workout" to ("health-fitness" to s), "reps" to ("health-fitness" to s), "gym-log" to ("health-fitness" to s),
+        "race-pace" to ("health-fitness" to s), "golf-scorecard" to ("health-fitness" to s), "tennis-score" to ("health-fitness" to s),
+        "handwash" to ("health-fitness" to s), "fall-alert" to ("health-fitness" to f), "baby-log" to ("health-fitness" to s),
+        "nocturne" to ("media-audio" to n), "guitar-chords" to ("media-audio" to s), "ringtone" to ("media-audio" to f),
+        "backtrack" to ("navigation-transit" to s), "where-i-parked" to ("navigation-transit" to s),
+        "show-this" to ("communication-assistants" to s),
+        "chess" to ("games" to s), "cmf-gbc" to ("games" to s), "cmf-doom" to ("games" to s),
+        "lights-out" to ("games" to s), "double-up" to ("games" to s), "code-breaker" to ("games" to s),
+        "slumber-cafe" to ("games" to n), "tiltmaze" to ("games" to s),
+        "pebble-carousel" to ("watch-faces" to s),
     ).mapValues { (_, v) -> c.getValue(v.first) to v.second }
 }
 
@@ -101,7 +111,7 @@ private fun guessCompanion(t: String) = when {
 private fun guessCategory(t: String) = when {
     rx("\\b(game|puzzle|arcade|score|play)\\b").containsMatchIn(t) -> AppCategory.GAMES
     rx("\\b(music|song|podcast|player|audio|volume|metronome)\\b").containsMatchIn(t) -> AppCategory.MEDIA_AUDIO
-    rx("\\b(navigation|route|turn|drive|map|gps|transit)\\b").containsMatchIn(t) -> AppCategory.NAVIGATION_TRANSIT
+    rx("\\b(navigation|route|turn-by-turn|drive|map|gps|transit)\\b").containsMatchIn(t) -> AppCategory.NAVIGATION_TRANSIT
     rx("\\b(chat|message|reply|assistant|telegram|whatsapp)\\b").containsMatchIn(t) -> AppCategory.COMMUNICATION_ASSISTANTS
     rx("\\b(workout|health|fitness|sleep|meditation|speed|trip)\\b").containsMatchIn(t) -> AppCategory.HEALTH_FITNESS
     else -> AppCategory.PRODUCTIVITY_UTILITIES
