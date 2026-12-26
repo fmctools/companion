@@ -122,25 +122,29 @@ actor KLock {
         let now = Date.now
         for (package, jobs) in Jobs.shared.all {
             for j in jobs where j.due(now) {
+                let generation = Jobs.shared.generation(package, j.id)
                 Jobs.shared.ran(package, j.id, at: now) // first: a failing job waits its interval
                 do {
                     let records = try await withDeadline(.seconds(8)) { @MainActor in
                         try await runJob(j, package: package, host: PhoneServices.shared)
                     }
-                    await deliver(package, j, records, session, now)
+                    await deliver(package, j, generation, records, session, now)
                 } catch {
                     DevLog.shared.log("\(package) job \(j.id): \(error)")
-                    Jobs.shared.record(package, String(j.id), String(localized: "Didn't run: \(error.localizedDescription)"))
+                    Jobs.shared.record(package, String(j.id), String(localized: "Didn't run: \(error.localizedDescription)"),
+                                       generation: generation)
                 }
             }
         }
     }
 
     /// Writes a job's records to the app's widget card or start blob (PUSH, stub 8, cmf-watch-sdk docs/widget-push.md).
-    private func deliver(_ package: String, _ job: RefreshJob, _ records: [Data], _ session: KSession, _ now: Date) async {
+    /// `generation`: the job's count when the run started; a job replaced meanwhile keeps its own line.
+    private func deliver(_ package: String, _ job: RefreshJob, _ generation: Int, _ records: [Data], _ session: KSession,
+                         _ now: Date) async {
         let line = "\(package) job \(job.id)"
         // the one line the app's page shows for this job
-        func outcome(_ text: String) { Jobs.shared.record(package, String(job.id), text, at: now) }
+        func outcome(_ text: String) { Jobs.shared.record(package, String(job.id), text, at: now, generation: generation) }
         guard let data = job.pushData(records) else {
             outcome(String(localized: "Ran, with nothing to show on the watch."))
             return DevLog.shared.log("\(line): nothing to push (\(records.count) records)")
@@ -160,7 +164,7 @@ actor KLock {
                 DevLog.shared.log("\(line): pushed to slot \(slot)")
             case .later(let ms):
                 // due again once the watch takes a write for this slot
-                Jobs.shared.ran(package, job.id, at: now + Double(ms) / 1000 - Double(job.minutes * 60))
+                Jobs.shared.ran(package, job.id, at: now + Double(ms) / 1000 - Double(job.minutes * 60), generation: generation)
                 outcome(String(localized: "The watch got an update for this app less than a minute ago. It runs again in a minute."))
             case .refused(let s):
                 outcome(String(localized: "Not sent: \(WireError.refused(s).localizedDescription)"))
