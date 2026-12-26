@@ -13,19 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.io.File
 
-internal val dictateNotes by lazy {
-    DictateNotes(File(appContext.noBackupFilesDir, "dictate"), AndroidDictateDocuments(appContext))
-}
-
-private class AndroidDictateDocuments(context: Context) : DictateDocuments {
+internal class AndroidDictateDocuments(context: Context) : DictateDocuments {
     private val resolver = context.contentResolver
 
     override fun permit(tree: String): String {
@@ -58,25 +56,6 @@ private class AndroidDictateDocuments(context: Context) : DictateDocuments {
         return checkNotNull(resolver.openInputStream(doc)).use { it.readBytes() }
     }
 
-    override fun line(tree: String, document: String): String {
-        val doc = Uri.parse(document)
-        val prefix = runCatching {
-            checkNotNull(resolver.openInputStream(doc)).use { input ->
-                val out = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(4096)
-                var left = 4096
-                while (left > 0) {
-                    val n = input.read(buffer, 0, minOf(buffer.size, left))
-                    if (n < 0) break
-                    out.write(buffer, 0, n)
-                    left -= n
-                }
-                out.toByteArray()
-            }
-        }.getOrNull() ?: return ""
-        return dictateSnippet(prefix)
-    }
-
     override fun write(document: String, bytes: ByteArray) {
         checkNotNull(resolver.openOutputStream(Uri.parse(document), "rwt")).use { it.write(bytes) }
     }
@@ -105,21 +84,21 @@ private class AndroidDictateDocuments(context: Context) : DictateDocuments {
 }
 
 @Composable
-internal fun DictateStorageLocation() {
-    val notes = dictateNotes
-    val status by notes.status.collectAsState()
+internal fun DocumentFolderSection(pkg: String) {
+    var folder by remember(pkg) { mutableStateOf(documentFolderName(pkg)) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) notes.select(uri.toString())
+        if (uri != null) folder = selectDocumentFolder(pkg, uri.toString())
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Storage location", Modifier.weight(1f), fontWeight = FontWeight.Medium)
-        Text(status.folder ?: "No folder selected", color = Fmc.secondary)
+        Text(stringResource(R.string.doc_folder), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+        Text(folder ?: stringResource(R.string.doc_no_folder), color = Fmc.secondary)
     }
-    Text("${status.pending} pending exports", style = MaterialTheme.typography.bodySmall, color = Fmc.secondary)
-    if (status.failed) Text("Couldn’t save to the selected folder", style = MaterialTheme.typography.bodySmall, color = Fmc.warning)
-    if (status.recovered) Text("Recovered from Companion. Outside edits or old copies may remain.", style = MaterialTheme.typography.bodySmall, color = Fmc.secondary)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PrimaryButton("Choose folder") { picker.launch(null) }
-        SecondaryButton("Retry exports") { notes.retry() }
+        PrimaryButton(stringResource(R.string.doc_choose_folder)) { picker.launch(null) }
+        Text(
+            stringResource(R.string.doc_folder_disclosure),
+            style = MaterialTheme.typography.bodySmall,
+            color = Fmc.secondary,
+        )
     }
 }
