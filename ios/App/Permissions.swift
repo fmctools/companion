@@ -10,12 +10,29 @@ import WireKit
     static let shared = Permissions()
     private static let key = "rpc-permissions"
 
+    enum TranscriberOrder: String, Codable, CaseIterable, Sendable {
+        case systemFirst
+        case groqFirst
+    }
+
     struct Store: Codable {
         /// package → cap → allowed
         var grants: [String: [String: Bool]] = [:]
         /// package → cap → last notified
         var asked: [String: [String: Date]] = [:]
         var showText: Set<String> = []
+        /// package → speech recognition priority order
+        var transcriberOrder: [String: TranscriberOrder] = [:]
+
+        init() {}
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            grants = try c.decodeIfPresent([String: [String: Bool]].self, forKey: .grants) ?? [:]
+            asked = try c.decodeIfPresent([String: [String: Date]].self, forKey: .asked) ?? [:]
+            showText = try c.decodeIfPresent(Set<String>.self, forKey: .showText) ?? []
+            transcriberOrder = try c.decodeIfPresent([String: TranscriberOrder].self, forKey: .transcriberOrder) ?? [:]
+        }
     }
 
     private(set) var store: Store
@@ -54,17 +71,20 @@ import WireKit
 
     func pendingCount(_ package: String) -> Int { caps(package).filter { isPending(package, $0) }.count }
 
-    /// Forgets every answer, the headers, the sign-ins and the cookies: the next calls ask again.
+    /// Forgets every answer, the headers, the sign-ins, the Groq key and the cookies: the next calls ask again.
     func reset(_ package: String) {
         for cap in caps(package) where cap.hasPrefix("http:") {
             setHeaders(package, String(cap.dropFirst(5)), [])
             Logins.shared.set(package, String(cap.dropFirst(5)), nil)
         }
+        setGroqKey(package, "")
         PhoneServices.shared.clearCookies(package)
         Jobs.shared.clear(package)
+        Task { await Documents.shared.reset(package) }
         store.grants[package] = nil
         store.asked[package] = nil
         store.showText.remove(package)
+        store.transcriberOrder[package] = nil
         save()
     }
 
@@ -111,6 +131,26 @@ import WireKit
         save()
     }
 
+    /// The Groq API key of audio.transcribe: in the Keychain (account `g|<package>`), never logged or sent to the watch.
+    func groqKey(_ package: String) -> String? {
+        guard let key = Keychain.get("g|\(package)")?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else { return nil }
+        return key
+    }
+
+    func setGroqKey(_ package: String, _ key: String) {
+        let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        Keychain.set("g|\(package)", k.isEmpty ? nil : k)
+    }
+
+    func transcriberOrder(_ package: String) -> TranscriberOrder {
+        store.transcriberOrder[package] ?? .systemFirst
+    }
+
+    func setTranscriberOrder(_ package: String, _ order: TranscriberOrder) {
+        store.transcriberOrder[package] = order
+        save()
+    }
+
     func showText(_ package: String) -> Bool { store.showText.contains(package) }
 
     func setShowText(_ package: String, _ on: Bool) {
@@ -126,6 +166,8 @@ import WireKit
         case "weather": String(localized: "the weather where you are")
         case "notifications": String(localized: "your notifications")
         case "notify": String(localized: "to send you notifications")
+        case "groq": String(localized: "to send your voice to Groq for transcription")
+        case "documents": String(localized: "to read and write files in a folder you choose")
         default: cap.hasPrefix("http:") ? String(localized: "the web: \(String(cap.dropFirst(5)))") : cap
         }
     }

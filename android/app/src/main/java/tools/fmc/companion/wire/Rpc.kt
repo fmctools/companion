@@ -11,6 +11,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 // Miniapp services RPC (docs/miniapp-rpc.md): requests from a watch app, replies from the phone's services.
@@ -27,6 +28,8 @@ object Method {
     const val WEATHER = 0x30
     const val HTTP = 0x40
     const val HTTP_REQUEST = 0x41
+    /** Speech to text through the phone's Groq upload (docs/miniapp-rpc.md, `audio.transcribe`): a stream of chunks. */
+    const val AUDIO = 0x42
     const val NOTIFICATIONS = 0x50
     const val STORAGE_GET = 0x60
     const val STORAGE_PUT = 0x61
@@ -37,17 +40,25 @@ object Method {
     const val MEDIA_CONTROL = 0x81
     const val JOB_SET = 0x90
     const val JOB_DELETE = 0x91
+    const val DOC_LIST = 0xA0
+    const val DOC_READ = 0xA1
+    const val DOC_CREATE = 0xA2
+    const val DOC_WRITE = 0xA3
+    const val DOC_APPEND = 0xA4
+    const val DOC_DELETE = 0xA5
 
     /** No cap: in `caps` always, after the others. */
     val FREE = listOf(STORAGE_GET, STORAGE_PUT, STORAGE_DELETE, BATTERY, JOB_SET, JOB_DELETE)
 
     /** Methods whose request comes in parts (`index ‖ total ‖ chunk`). */
-    val MULTI_PART = setOf(HTTP_REQUEST, STORAGE_PUT, JOB_SET)
+    val MULTI_PART = setOf(HTTP_REQUEST, STORAGE_PUT, JOB_SET, DOC_WRITE, DOC_APPEND)
+    fun maxParts(method: Int) = if (method == DOC_WRITE || method == DOC_APPEND) 32 else 9
 }
 
 /** What the phone keeps between requests: the parts of a request not joined yet, and each package's store. */
 class RpcState(val storage: KeyValueStore) {
     val parts = RequestParts()
+    val audio = SpeechStreams()
     var now: () -> Long = System::currentTimeMillis
     private val notified = mutableMapOf<String, Long>()
 
@@ -66,6 +77,8 @@ object RpcStatus {
     const val UNAVAILABLE = 3
     const val ASK = 4
     const val TOO_LARGE = 5
+    const val CONFLICT = 6
+    const val NOT_FOUND = 7
 }
 
 /** A service's answer other than OK. */
@@ -291,10 +304,12 @@ class RequestParts {
     private val open = mutableMapOf<String, Open>()
 
     /** The joined payload after the last part, null before it. `BAD_REQUEST` for a part out of order, a new id
-     *  (or another multi-part method) before the last part, or total outside 1..9; the open request is dropped then. */
+     *  (or another multi-part method) before the last part, or total outside 1..maxParts(method); the open request
+     *  is dropped then. */
     @Synchronized fun add(pkg: String, id: Int, args: ByteArray, method: Int = Method.HTTP_REQUEST): ByteArray? {
         val prev = open.remove(pkg)
-        if (args.size < 2 || args.size - 2 > RECORD_MAX || args.u8(1) !in 1..9) throw RpcError(RpcStatus.BAD_REQUEST)
+        val max = Method.maxParts(method)
+        if (args.size < 2 || args.size - 2 > RECORD_MAX || args.u8(1) !in 1..max) throw RpcError(RpcStatus.BAD_REQUEST)
         val index = args.u8(0)
         val total = args.u8(1)
         val chunk = args.copyOfRange(2, args.size)
@@ -311,6 +326,8 @@ class RequestParts {
     }
 }
 
+const val DOC_CONTENT_MAX = 32 * RECORD_MAX - 36
+
 /** The cap a request needs; null: unknown method or args it can't take. */
 fun capOf(method: Int, args: ByteArray): String? = when (method) {
     Method.CALENDAR -> "calendar".takeIf { args.size == 3 }
@@ -324,6 +341,13 @@ fun capOf(method: Int, args: ByteArray): String? = when (method) {
     Method.MEDIA -> "media"
     Method.JOB_SET -> parseJob(args)?.cap
     Method.MEDIA_CONTROL -> "media".takeIf { args.size == 1 && args.u8(0) <= MediaAction.PREVIOUS }
+    Method.DOC_LIST -> "documents".takeIf { args.size == 8 }
+    Method.DOC_READ -> "documents".takeIf { args.size == 20 }
+    Method.DOC_CREATE -> "documents".takeIf {
+        args.size >= 17 && args.u8(16) in 1..96 && args.size == 17 + args.u8(16)
+    }
+    Method.DOC_WRITE, Method.DOC_APPEND -> "documents".takeIf { args.size in 36..(36 + DOC_CONTENT_MAX) }
+    Method.DOC_DELETE -> "documents".takeIf { args.size == 36 }
     else -> null
 }
 
@@ -347,6 +371,14 @@ interface Phone {
     /** The records of a granted call; `RpcError` for any other status. For http.request `args` is the joined
      *  payload. */
     suspend fun call(pkg: String, method: Int, args: ByteArray): List<ByteArray>
+
+    /** audio.transcribe finalization: on-device recognition first, Groq only when enabled and allowed; DENIED
+     *  without a usable provider. The WAV stays in memory and is never written to disk. */
+    suspend fun transcribe(pkg: String, wav: ByteArray): String
+
+    /** A granted `documents.*` call; the service enforces folder grants, revisions, sizes and idempotency. */
+    suspend fun documents(pkg: String, method: Int, args: ByteArray): List<ByteArray> =
+        throw RpcError(RpcStatus.BAD_REQUEST)
 }
 
 /** The reply messages to one message of `pkg`; null: not a request, nothing to send. */
@@ -357,10 +389,24 @@ suspend fun answer(pkg: String, msg: ByteArray, phone: Phone, budgetMs: Long = 7
     fun ok(cap: String) = grants[cap] == true && phone.osAllows(cap)
     if (method == Method.CAPS) {
         val fixed = listOf(Method.CALENDAR to "calendar", Method.LOCATION to "location", Method.WEATHER to "weather",
-            Method.NOTIFICATIONS to "notifications", Method.NOTIFY to "notify", Method.MEDIA to "media",
-            Method.MEDIA_CONTROL to "media").filter { ok(it.second) }.map { it.first }
+            Method.AUDIO to "groq", Method.NOTIFICATIONS to "notifications", Method.NOTIFY to "notify",
+            Method.MEDIA to "media", Method.MEDIA_CONTROL to "media").filter { ok(it.second) }.map { it.first }
+        val docs = if (ok("documents")) (Method.DOC_LIST..Method.DOC_DELETE).toList() else emptyList()
         val http = if (grants.any { it.key.startsWith("http:") && it.value }) listOf(Method.HTTP, Method.HTTP_REQUEST) else emptyList()
-        return replies(r.id, RpcStatus.OK, listOf(((fixed + http).sorted() + Method.FREE).map { it.toByte() }.toByteArray()))
+        return replies(r.id, RpcStatus.OK, listOf(((fixed + docs + http).sorted() + Method.FREE).map { it.toByte() }.toByteArray()))
+    }
+    // audio.transcribe: chunks before finish get no reply, so it has its own branch
+    if (method == Method.AUDIO) {
+        return try {
+            val records = answerAudio(pkg, r.id, r.args, phone) ?: return emptyList()
+            replies(r.id, RpcStatus.OK, records)
+        } catch (e: RpcError) {
+            replies(r.id, e.status)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            replies(r.id, RpcStatus.UNAVAILABLE)
+        }
     }
     // multi-part: no reply before the last part, then the joined payload stands for the args
     val args = if (method !in Method.MULTI_PART) r.args else try {
@@ -394,6 +440,85 @@ suspend fun answer(pkg: String, msg: ByteArray, phone: Phone, budgetMs: Long = 7
     val result = withTimeoutOrNull(budgetMs) { run.await() }
         ?: return replies(r.id, RpcStatus.UNAVAILABLE).also { run.cancel() }
     return result.fold({ replies(r.id, RpcStatus.OK, it) }, { replies(r.id, (it as? RpcError)?.status ?: RpcStatus.UNAVAILABLE) })
+}
+
+private fun speechRecords(r: SpeechResult): List<ByteArray> {
+    r.error?.let { throw RpcError(it) }
+    return when {
+        r.pending -> listOf(byteArrayOf(SPEECH_PENDING.toByte()))
+        r.text.isNullOrEmpty() -> listOf(byteArrayOf(SPEECH_EMPTY.toByte()))
+        else -> listOf(byteArrayOf(SPEECH_FINAL.toByte())) + transcriptRecords(r.text)
+    }
+}
+
+/** audio.transcribe: 0 start, 1 chunk, 2 finish (starts async finalization), 3 cancel, 4 result. */
+private suspend fun answerAudio(pkg: String, id: Int, args: ByteArray, phone: Phone): List<ByteArray>? {
+    val audio = phone.state.audio
+    fun permit() {
+        when (phone.grants(pkg)["groq"]) {
+            null -> { phone.ask(pkg, "groq", false); throw RpcError(RpcStatus.ASK) }
+            false -> throw RpcError(RpcStatus.DENIED)
+            true -> if (!phone.osAllows("groq")) throw RpcError(RpcStatus.DENIED)
+        }
+    }
+    fun operation(at: Int = 1): ByteArray {
+        if (args.size != at + 16) throw RpcError(RpcStatus.BAD_REQUEST)
+        return args.copyOfRange(at, at + 16)
+    }
+    val step = args.firstOrNull()?.toInt()?.and(0xFF) ?: throw RpcError(RpcStatus.BAD_REQUEST)
+    return when (step) {
+        0 -> {
+            if (args.size != 2 || args.u8(1) != 1) throw RpcError(RpcStatus.BAD_REQUEST)
+            permit()
+            listOf(audio.start(pkg, id))
+        }
+        1 -> {
+            if (!audio.isOpen(pkg, id)) return null
+            if (args.size < 4) throw RpcError(RpcStatus.BAD_REQUEST)
+            audio.chunk(pkg, id, args.le16(1), args.copyOfRange(3, args.size))
+            null
+        }
+        2 -> {
+            val op = operation()
+            permit()
+            audio.result(pkg, op)?.takeIf { !it.pending }?.let { return speechRecords(it) }
+            if (audio.result(pkg, op) == null) throw RpcError(RpcStatus.NOT_FOUND)
+            val (blocks, samples) = audio.take(pkg, op) ?: return listOf(byteArrayOf(SPEECH_PENDING.toByte()))
+            val pcm = ShortArray(samples)
+            var o = 0
+            for (b in blocks) {
+                val s = decodeAdpcm(b) ?: run {
+                    audio.fail(pkg, op, RpcStatus.BAD_REQUEST)
+                    throw RpcError(RpcStatus.BAD_REQUEST)
+                }
+                s.copyInto(pcm, o)
+                o += s.size
+            }
+            val wav = wavPcm16(pcm)
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    audio.complete(pkg, op, phone.transcribe(pkg, wav))
+                } catch (e: RpcError) {
+                    audio.fail(pkg, op, e.status)
+                } catch (_: Throwable) {
+                    audio.fail(pkg, op, RpcStatus.UNAVAILABLE)
+                }
+            }
+            listOf(byteArrayOf(SPEECH_PENDING.toByte()))
+        }
+        3 -> {
+            val op = operation()
+            permit()
+            audio.cancel(pkg, op)
+            emptyList()
+        }
+        4 -> {
+            val op = operation()
+            permit()
+            speechRecords(audio.result(pkg, op) ?: throw RpcError(RpcStatus.NOT_FOUND))
+        }
+        else -> throw RpcError(RpcStatus.BAD_REQUEST)
+    }
 }
 
 private fun storage(st: KeyValueStore, pkg: String, method: Int, args: ByteArray): List<ByteArray> = when (method) {

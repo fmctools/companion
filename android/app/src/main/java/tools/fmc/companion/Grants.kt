@@ -21,6 +21,8 @@ import tools.fmc.companion.wire.RefreshJob
 // header. SharedPreferences "grants": "g|pkg|cap" = allowed, "p|pkg|cap" = asked at (ms, pending until answered),
 // "show|pkg" = text on the watch. The headers the user set per (pkg, host) are secrets: SecureStore "h|pkg|host".
 
+enum class TranscribePriority { SYSTEM_FIRST, GROQ_FIRST }
+
 class Grants(context: Context) {
     val prefs = context.getSharedPreferences("grants", Context.MODE_PRIVATE)!!
     private val secure = SecureStore(context)
@@ -42,16 +44,17 @@ class Grants(context: Context) {
 
     fun pendingCount(pkg: String) = caps(pkg).count { isPending(pkg, it) }
 
-    /** Forgets every answer, the headers, the sign-ins and the cookies: the next calls ask again. */
+    /** Forgets every answer, the headers, the sign-ins, the Groq key and the cookies: the next calls ask again. */
     fun reset(pkg: String) {
         caps(pkg).filter { it.startsWith("http:") }.map { it.removePrefix("http:") }.forEach {
             secure["h|$pkg|$it"] = null
             secure["o|$pkg|$it"] = null // Logins
         }
+        secure["g|$pkg"] = null
         Cookies.clear(pkg)
         jobs.clear(pkg)
         val e = prefs.edit()
-        prefs.all.keys.filter { it.startsWith("g|$pkg|") || it.startsWith("p|$pkg|") || it == "show|$pkg" }.forEach { e.remove(it) }
+        prefs.all.keys.filter { it.startsWith("g|$pkg|") || it.startsWith("p|$pkg|") || it == "show|$pkg" || it == "transcribe_priority|$pkg" }.forEach { e.remove(it) }
         e.apply()
     }
 
@@ -89,8 +92,24 @@ class Grants(context: Context) {
             prefs.edit().putLong("p|$pkg|http:$host", System.currentTimeMillis()).apply()
     }
 
+    /** The Groq API key of audio.transcribe: encrypted on the phone (`g|<package>`), never logged or sent to the watch. */
+    fun groqKey(pkg: String): String? = secure["g|$pkg"]?.trim()?.takeIf { it.isNotEmpty() }
+
+    fun setGroqKey(pkg: String, key: String) {
+        val k = key.trim()
+        secure["g|$pkg"] = if (k.isEmpty()) null else k
+    }
+
     fun showText(pkg: String) = prefs.getBoolean("show|$pkg", false)
     fun setShowText(pkg: String, on: Boolean) = prefs.edit().putBoolean("show|$pkg", on).apply()
+
+    fun transcribePriority(pkg: String): TranscribePriority =
+        if (prefs.getString("transcribe_priority|$pkg", null) == TranscribePriority.GROQ_FIRST.name)
+            TranscribePriority.GROQ_FIRST
+        else TranscribePriority.SYSTEM_FIRST
+
+    fun setTranscribePriority(pkg: String, priority: TranscribePriority) =
+        prefs.edit().putString("transcribe_priority|$pkg", priority.name).apply()
 }
 
 /** The ask notification's title: "‹package› wants ‹cap›". */
@@ -102,6 +121,8 @@ fun askTitle(context: Context, pkg: String, cap: String, write: Boolean) = when 
     cap == "notifications" -> context.getString(R.string.ask_notifications, pkg)
     cap == "notify" -> context.getString(R.string.ask_notify, pkg)
     cap == "media" -> context.getString(R.string.ask_media, pkg)
+    cap == "groq" -> context.getString(R.string.ask_groq, pkg)
+    cap == "documents" -> context.getString(R.string.ask_documents, pkg)
     else -> context.getString(R.string.ask_http, pkg, cap.removePrefix("http:"))
 }
 
@@ -110,6 +131,7 @@ fun osPermission(cap: String) = when (cap) {
     "calendar" -> Manifest.permission.READ_CALENDAR
     "location", "weather" -> Manifest.permission.ACCESS_COARSE_LOCATION
     "notify" -> Manifest.permission.POST_NOTIFICATIONS
+    "groq" -> Manifest.permission.RECORD_AUDIO
     else -> null
 }
 

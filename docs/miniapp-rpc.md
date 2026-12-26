@@ -23,7 +23,7 @@ From cmf-watch-sdk (`docs/app-guide.md` §4, `docs/abi-1.4.md`):
 - **Anyone in BLE range can read K and with it every app message.** The SDK says not to send personal data. See
   "Personal data".
 - iOS: the companion runs in the background only while woken by BLE (`bluetooth-central`), about 10 s per wake.
-  Every method answers within 8 s. Whether a notify on the link Nothing X holds wakes the app at all is checked by the
+  Every method answers within 8 s, except `audio.transcribe`'s `finish`: up to 25 s for the upload. Whether a notify on the link Nothing X holds wakes the app at all is checked by the
   DEBUG Wake probe (`ios/App/WakeProbe.swift`) and not yet verified on hardware.
 
 ## Who is asking
@@ -61,6 +61,7 @@ Capabilities:
 | `notifications` | `notifications` | Android: notification listener access. iOS: none possible, the method answers `UNAVAILABLE` |
 | `media` | `media.now_playing`, `media.control` | Android: notification listener access (the same switch as `notifications`). iOS: none possible, the methods answer `UNAVAILABLE` |
 | `notify` | `notify` | iOS: notification authorization (a turned-off one drops it silently); Android: `POST_NOTIFICATIONS` |
+| `groq` | `audio.transcribe` | — (the user's Groq API key for the package: iOS Keychain, Android SecureStore) |
 
 Flow:
 
@@ -101,7 +102,8 @@ Reply (phone → watch):
   `KSession.send` (it retries `FULL`/`PAUSED`), so the app drains `recv` in its loop.
 - Empty result or any error: one message, `index` 0, `total` 0, no record.
 - The phone handles one request at a time, in order of arrival, and keeps no state per request, except the parts of
-  a multi-part request (`http.request`, `storage.put`, `job.set`) not joined yet: one per package, whatever its method.
+  a multi-part request (`http.request`, `storage.put`, `job.set`) not joined yet: one per package, whatever its method,
+  and the open `audio.transcribe` stream with its last finished transcript: one per package.
 
 ### Settings changed
 
@@ -177,6 +179,7 @@ Characters the watch has no glyph for stay as they are (they draw as `?`).
 | `0x30` | `weather` | `weather` |
 | `0x40` | `http.get` | `http:<host>` |
 | `0x41` | `http.request` | `http:<host>` |
+| `0x42` | `audio.transcribe` | `groq` |
 | `0x50` | `notifications` | `notifications` |
 | `0x51` | `notify` | `notify` |
 | `0x60` | `storage.get` | — |
@@ -193,7 +196,7 @@ Characters the watch has no glyph for stay as they are (they draw as `?`).
 Args: none. One record: the method ids this package may call now (granted and OS permission on), one byte each,
 without `0x01` itself; `0x40` and `0x41` when any host is granted; the methods without a cap of their own (`0x60`–`0x62`, `0x70`, `0x90`, `0x91`) always,
 after the others.
-A miniapp calls it at start to tell "allow on your phone" from an empty result.
+`0x42` is listed when `groq` is granted. A miniapp calls it at start to tell "allow on your phone" from an empty result.
 
 ### `0x10 calendar.events`
 
@@ -349,6 +352,57 @@ watch, and the phone never logs them.
 - **Cookies.** A jar per (package, host): what the host sets comes back on the next request. In memory, so a login
   by cookie lasts while the companion runs. On iOS, cookies set on a redirect's own response are not kept.
 - Reset permissions and Delete from the Watch clear both.
+
+### `0x42 audio.transcribe`
+
+Speech to text on the phone: the app streams recorded audio, the phone transcribes it using the configured provider
+order (**system speech recognizer first, guarded Groq fallback** by default; configurable per app in Companion) and
+answers the transcript.
+- **System provider** (`SpeechRecognizer` on Android, `SFSpeechRecognizer` on iOS): no Groq key required; uses OS
+  speech recognition permissions.
+- **Groq provider** (`groq` cap): optional fallback or primary provider using the user's own Groq API key
+  (`whisper-large-v3-turbo`; iOS keeps the key in the Keychain, Android in Keystore/SecureStore). The key goes only
+  to `api.groq.com` and never to the watch or the log; Groq is only called when `groq` is granted and a key is set.
+- **Developer log (`rpc.log`)**: records only `<package> audio.transcribe [<system|groq>] → <STATUS>` without audio,
+  transcripts, or keys.
+
+A stream is one `start`, many `chunk`s and an async `finish`/`result` (or `cancel`), all using `audio.rs` framing:
+
+| Step | Args | Answer |
+|---|---|---|
+| start | `00 01` | `OK`, no records; the stream is open. A new start drops an open stream and cached result |
+| chunk | `01 seq:u16 block` | nothing; see below |
+| finish | `02` | Record 0 is `SPEECH_PENDING` (`0`), `SPEECH_FINAL` (`1`) + transcript records, or `SPEECH_EMPTY` (`2`) |
+| cancel | `03` | `OK`, no records; drops the open stream and cached result |
+| result | `04` | Poll for an in-flight `finish`: `SPEECH_PENDING`, `SPEECH_FINAL` + transcript records, or `SPEECH_EMPTY` |
+
+Unknown steps are `BAD_REQUEST`. A chunk is taken only for an open stream with the start request ID.
+
+`format` is 1: IMA ADPCM as in cmf-watch-sdk `adpcm.rs` (`encode_block`), 8 kHz mono. Each `block` is one
+self-contained ADPCM block — `predictor:i16` LE, `index:u8` 0–88, then 4-bit codes, low nibble first — of 4 to 120
+bytes (3 + n, so 2n samples). A chunk's args are at most 123 bytes, so `block` is at most 120 bytes: 234 samples,
+29.25 ms (`audio.adpcm` vectors). At 34 chunks a second a minute of speech is about 2400 chunks, 250 KB.
+
+The blocks are decoded and made into mono 8 kHz PCM16 WAV in memory. Audio is never retained in storage or logged.
+The open stream keeps the blocks for a repeated `finish`; `cancel`, a new `start` or the phone process ending drops
+them.
+
+- **chunk**: no reply, also when the watch's outbox drops one. `seq` counts the blocks the app sent; gaps are allowed
+  (each block carries its own state, so a lost one costs only its 29 ms). A chunk with a block under 4 or over 120
+  bytes, or an `index` over 88, is `BAD_REQUEST` and drops the open stream. A chunk whose `id` is not the open
+  stream's is ignored. A stream is at most 60 s (480000 samples): a chunk that would pass that is `TOO_LARGE` and
+  drops the open stream.
+- **finish / result**: decodes the open stream (at least 8000 samples, 1 s; fewer is `BAD_REQUEST` and drops it) and
+  runs transcription on the phone's configured provider order (System → Groq by default, or Groq → System if
+  configured). When Groq is used, it POSTs to `https://api.groq.com/openai/v1/audio/transcriptions` with
+  `Authorization: Bearer ‹key›`, multipart: `file` (`audio.wav`, `audio/wav`, the WAV), `model`
+  `whisper-large-v3-turbo`, `response_format` `text`, `temperature` `0` (`audio.wav`, `audio.multipart` vectors; no
+  `language`, so Groq detects it). Transcripts are trimmed and answered after record 0 (`SPEECH_FINAL`) as records of
+  1–121 UTF-8 bytes cut on code points, at most 24 records (2904 bytes; the rest is dropped); empty is `OK` with
+  `SPEECH_EMPTY` (`audio.transcript` vectors). `401`/`403` is `DENIED`; `413` `TOO_LARGE`; `429`, another status, no
+  network or timeout is `UNAVAILABLE`. On an error the open stream is kept, so `finish` can be sent again without
+  re-recording. On success the open stream is dropped and the transcript cached per package and `id` for `result`
+  polling.
 
 ### `0x60 storage.get`, `0x61 storage.put`, `0x62 storage.delete`
 
@@ -555,6 +609,42 @@ client, so anyone in range can read them off the air.
   turns them on, with a line saying others nearby could read them.
 - Location: only 0.1° and the locality, and only after the user allowed `location` for that package, with the same
   line on the permission screen.
+- Audio and transcripts (`audio.transcribe`): the app's recorded speech goes over the channel to the companion, which
+  transcribes it using the phone's speech recognizer by default or Groq when configured/selected as fallback. The
+  transcript travels back over the same channel, and any saved notes are stored via generic `documents.*` in the
+  user-chosen folder. Developer logs contain RPC status and provider tag (`[system]` or `[groq]`) only.
+  Before public release, resolve whether this Bluetooth link is acceptable for recorded speech and transcripts, and
+  verify locked-screen recording, the advertised maximum hold, and folder recovery on a real Watch Pro 2 paired with
+  both Android and iOS.
 - Never sent: event locations, attendees, notes; notification senders' details beyond the text; precise coordinates.
 
 A real fix needs a key the watch and phone share that does not leave over the air; out of scope here.
+
+
+### `0xA0–0xA5` `documents.*` (scoped folder documents)
+
+Operations `0xA0` (`documents.list`), `0xA1` (`documents.read`), `0xA2` (`documents.create`),
+`0xA3` (`documents.write`), `0xA4` (`documents.append`), and `0xA5` (`documents.delete`)
+are gated on the `documents` grant and a user-selected folder per package.
+Only direct-child `.md`, `.markdown`, or `.txt` files with valid UTF-8 content up to 64 KiB are visible.
+Opaque 16-byte document IDs are bound by the companion to backend files; watch requests never supply file paths.
+
+- `0xA0 documents.list`: `[offset:u32le, snapshot:u32le]`. `snapshot == 0` scans the folder and
+  returns `[total:u32le, snapshot:u32le]` followed by up to 15 entry records
+  `[id:16, rev:u32le, name_len:u8, name, preview_len:u8, preview]`. Non-zero `snapshot`
+  pages an existing snapshot (or returns `CONFLICT` if invalidated).
+- `0xA1 documents.read`: `[id:16, byte_offset:u32le]`. Record 0 is
+  `[more:u8, actual_offset:u32le, rev:u32le]`; subsequent records contain up to 2400 bytes
+  of UTF-8 text in chunks of at most 120 bytes aligned to UTF-8 code-point boundaries.
+- `0xA2 documents.create`: `[op:16, name_len:u8, name]`. Idempotent on `op`; returns
+  `[pending:u8, id:16, rev:u32le, name_len:u8, name]`.
+- `0xA3 documents.write` / `0xA4 documents.append`: multi-part `[op:16, id:16, expected_rev:u32le, content]`.
+  Revision-checked (`CONFLICT` on mismatch), journaled for idempotent retries on `op`.
+- `0xA5 documents.delete`: `[op:16, id:16, expected_rev:u32le]`. Revision-checked and idempotent on `op`.
+  Failure retains the visible note and offers retry. Recovery metadata records a
+  tombstone before deletion so export retries cannot resurrect deleted notes.
+
+Missing/revoked folders, removed files, invalid text and provider errors return
+`UNAVAILABLE`; malformed arguments return `BAD_REQUEST`. Old companions reject
+these operations. Text windows use the same indexed reply framing and pacing as
+transcripts, but are independent of the recording session.

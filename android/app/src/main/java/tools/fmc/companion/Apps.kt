@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -57,6 +58,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -82,6 +84,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -667,6 +670,8 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
     }
     // "list:<kind>": See all or a category of the Store (Store.kt)
     if (value.startsWith("list:")) return StoreListScreen(model, value.removePrefix("list:"), open, back)
+    // "groqkey:<name>": the Groq API key of audio.transcribe
+    if (value.startsWith("groqkey:")) return GroqKeyScreen(value.removePrefix("groqkey:"), back)
     // "store:<name>" from All: the store page; a bare name: the app's settings (permissions, Update, Delete)
     val store = value.startsWith("store:")
     val name = value.removePrefix("store:")
@@ -798,6 +803,7 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                     }
                 }
             }
+            if ("documents" in caps) item { Section { DocumentFolderSection(name) } }
             if (caps.isEmpty()) item {
                 Section { Text(stringResource(R.string.asked_nothing, app.title), color = Fmc.secondary) }
             } else {
@@ -832,6 +838,29 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                                     Text(if (n == 0) stringResource(R.string.none) else "$n", color = Fmc.secondary)
                                     Text("  ›", color = Fmc.secondary)
                                 }
+                            }
+                            if (cap == "groq") {
+                                val priority = grants.transcribePriority(name)
+                                Row(Modifier.fillMaxWidth().padding(start = 50.dp).clickable { open("groqkey:$name") },
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(R.string.transcribe_priority), Modifier.weight(1f))
+                                    Text(stringResource(if (priority == TranscribePriority.GROQ_FIRST) R.string.transcribe_groq_first else R.string.transcribe_system_first),
+                                        color = Fmc.secondary)
+                                    Text("  ›", color = Fmc.secondary)
+                                }
+                                Row(Modifier.fillMaxWidth().padding(start = 50.dp).clickable { open("groqkey:$name") },
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(R.string.groq_key), Modifier.weight(1f))
+                                    Text(stringResource(if (grants.groqKey(name) == null) R.string.groq_key_not_set else R.string.groq_key_set),
+                                        color = Fmc.secondary)
+                                    Text("  ›", color = Fmc.secondary)
+                                }
+                                Text(
+                                    stringResource(R.string.transcribe_on_device_hint),
+                                    Modifier.padding(start = 50.dp, top = 4.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Fmc.secondary,
+                                )
                             }
                         }
                         HorizontalDivider()
@@ -897,6 +926,8 @@ fun capTitle(cap: String) = when (cap) {
     "notifications" -> str(R.string.cap_notifications)
     "notify" -> str(R.string.cap_notify)
     "media" -> str(R.string.cap_media)
+    "groq" -> str(R.string.cap_groq)
+    "documents" -> str(R.string.cap_documents)
     else -> cap.removePrefix("http:")
 }
 
@@ -908,6 +939,8 @@ private fun CapTile(cap: String) = when (cap) {
     "notifications" -> IconTile(Icons.Default.Notifications, Color(0xFFE53935))
     "notify" -> IconTile(Icons.Default.Notifications, Color(0xFFFB8C00))
     "media" -> IconTile(Icons.Default.PlayArrow, Color(0xFFD81B60))
+    "groq" -> IconTile(Icons.Default.Call, Color(0xFF8E24AA))
+    "documents" -> IconTile(Icons.Default.Edit, Color(0xFF546E7A))
     else -> IconTile(painterResource(R.drawable.ic_public), Color(0xFF757575))
 }
 
@@ -1099,6 +1132,48 @@ private fun ColumnScope.InfoStrip(app: WatchApp, listing: StoreApps.Listing) {
         }
     }
     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+}
+
+/** The Groq API key and transcription priority of audio.transcribe: encrypted on the phone, never sent to the watch. */
+@Composable
+fun GroqKeyScreen(pkg: String, back: () -> Unit) {
+    val context = LocalContext.current
+    val grants = remember { Grants(context) }
+    var key by remember { mutableStateOf(grants.groqKey(pkg) ?: "") }
+    var priority by remember { mutableStateOf(grants.transcribePriority(pkg)) }
+    Column {
+        Bar(stringResource(R.string.groq_key), back)
+        LazyColumn {
+            item {
+                Section(stringResource(R.string.transcribe_priority), footer = stringResource(R.string.transcribe_priority_footer)) {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        listOf(
+                            TranscribePriority.SYSTEM_FIRST to R.string.transcribe_system_first,
+                            TranscribePriority.GROQ_FIRST to R.string.transcribe_groq_first,
+                        ).forEachIndexed { i, (option, labelId) ->
+                            SegmentedButton(
+                                selected = priority == option,
+                                onClick = {
+                                    priority = option
+                                    grants.setTranscribePriority(pkg, option)
+                                },
+                                shape = SegmentedButtonDefaults.itemShape(i, 2),
+                            ) {
+                                Text(stringResource(labelId))
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                Section("api.groq.com", footer = stringResource(R.string.groq_key_footer, pkg)) {
+                    androidx.compose.material3.OutlinedTextField(key, { key = it; grants.setGroqKey(pkg, it) },
+                        Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.groq_key_label)) },
+                        singleLine = true, visualTransformation = PasswordVisualTransformation())
+                }
+            }
+        }
+    }
 }
 
 /** Name/value pairs the app's requests to `host` carry (an API key, `Authorization: Bearer …`). Kept encrypted on the
