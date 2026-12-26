@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -1167,7 +1168,8 @@ fun GroqKeyScreen(pkg: String, back: () -> Unit) {
             item {
                 Section("api.groq.com", footer = stringResource(R.string.groq_key_footer, pkg)) {
                     androidx.compose.material3.OutlinedTextField(key, { key = it; grants.setGroqKey(pkg, it) },
-                        Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.groq_key_label)) }, singleLine = true)
+                        Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.groq_key_label)) },
+                        singleLine = true, visualTransformation = PasswordVisualTransformation())
                 }
             }
         }
