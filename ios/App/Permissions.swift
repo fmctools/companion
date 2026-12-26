@@ -136,27 +136,85 @@ import WireKit
 @MainActor @Observable final class Jobs {
     static let shared = Jobs()
     private static let key = "rpc-jobs"
+    private static let outcomesKey = "rpc-job-outcomes"
     private(set) var all: [String: [RefreshJob]]
+
+    /// What became of a job's last run, or of another push the phone makes for an app (Weather's card, `card`): shown
+    /// under it on the app's page.
+    struct Outcome: Codable, Equatable {
+        var at: Date
+        var text: String
+    }
+    /// "package#job id" → the last outcome
+    private(set) var outcomes: [String: Outcome]
+    /// "package#job id" → how many times the job was replaced or deleted. A run carries the count from its start, and
+    /// what it finishes with is dropped if the job changed meanwhile, so an old run can't speak for the new job.
+    private var generations: [String: Int] = [:]
 
     private init() {
         all = UserDefaults.standard.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([String: [RefreshJob]].self, from: $0) } ?? [:]
+        outcomes = UserDefaults.standard.data(forKey: Self.outcomesKey).flatMap { try? JSONDecoder().decode([String: Outcome].self, from: $0) } ?? [:]
     }
 
     private func save() { UserDefaults.standard.set(try? JSONEncoder().encode(all), forKey: Self.key) }
 
+    /// The job's count now, for a run to carry (see `generations`).
+    func generation(_ package: String, _ id: Int) -> Int { generations["\(package)#\(id)"] ?? 0 }
+
+    /// `generation`: the count the run started with; nil for a push that isn't a job (Weather's card).
+    func record(_ package: String, _ id: String, _ text: String, at: Date = .now, generation: Int? = nil) {
+        if let generation, generation != generations["\(package)#\(id)"] ?? 0 { return }
+        outcomes["\(package)#\(id)"] = Outcome(at: at, text: text)
+        UserDefaults.standard.set(try? JSONEncoder().encode(outcomes), forKey: Self.outcomesKey)
+    }
+
+    func outcome(_ package: String, _ id: String) -> Outcome? { outcomes["\(package)#\(id)"] }
+
+    /// The line under a job: its last run and what became of it, or why it hasn't run.
+    func status(_ package: String, _ job: RefreshJob) -> String {
+        guard job.on else { return String(localized: "Off.") }
+        guard let o = outcome(package, String(job.id)) else {
+            return String(localized: "Not run yet. It runs while the phone is connected to the watch.")
+        }
+        return Self.line(o)
+    }
+
+    /// "Today 14:05: Sent to the watch."
+    static func line(_ o: Outcome) -> String {
+        let when = Calendar.current.isDateInToday(o.at) ? o.at.formatted(date: .omitted, time: .shortened)
+            : o.at.formatted(date: .abbreviated, time: .shortened)
+        return String(localized: "\(when): \(o.text)")
+    }
+
     func of(_ package: String) -> [RefreshJob] { (all[package] ?? []).sorted { $0.id < $1.id } }
 
-    /// A new job with that id replaces the old one and runs soon; the user's switch stays as it was.
+    /// A new job with that id replaces the old one and runs soon; the user's switch stays as it was. What the old one
+    /// did goes with it: the line says "Not run yet" until the new one runs.
     func set(_ package: String, _ job: RefreshJob) {
         var j = job
         j.on = all[package]?.first { $0.id == job.id }?.on ?? true
         j.last = nil
         all[package] = (all[package] ?? []).filter { $0.id != job.id } + [j]
         save()
+        generations["\(package)#\(job.id)", default: 0] += 1
+        outcomes["\(package)#\(job.id)"] = nil
+        UserDefaults.standard.set(try? JSONEncoder().encode(outcomes), forKey: Self.outcomesKey)
     }
 
-    func delete(_ package: String, _ id: Int) { all[package]?.removeAll { $0.id == id }; save() }
-    func clear(_ package: String) { all[package] = nil; save() }
+    func delete(_ package: String, _ id: Int) {
+        all[package]?.removeAll { $0.id == id }
+        save()
+        generations["\(package)#\(id)", default: 0] += 1
+        outcomes["\(package)#\(id)"] = nil
+        UserDefaults.standard.set(try? JSONEncoder().encode(outcomes), forKey: Self.outcomesKey)
+    }
+
+    func clear(_ package: String) {
+        all[package] = nil
+        save()
+        outcomes = outcomes.filter { !$0.key.hasPrefix(package + "#") }
+        UserDefaults.standard.set(try? JSONEncoder().encode(outcomes), forKey: Self.outcomesKey)
+    }
 
     func setOn(_ package: String, _ id: Int, _ on: Bool) {
         guard let i = all[package]?.firstIndex(where: { $0.id == id }) else { return }
@@ -164,7 +222,8 @@ import WireKit
         save()
     }
 
-    func ran(_ package: String, _ id: Int, at: Date) {
+    func ran(_ package: String, _ id: Int, at: Date, generation: Int? = nil) {
+        if let generation, generation != generations["\(package)#\(id)"] ?? 0 { return }
         guard let i = all[package]?.firstIndex(where: { $0.id == id }) else { return }
         all[package]![i].last = at
         save()
