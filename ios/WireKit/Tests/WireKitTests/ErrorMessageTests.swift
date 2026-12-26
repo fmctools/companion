@@ -16,7 +16,10 @@ import Testing
         #expect(text.hasSuffix("."), "\(error)")
     }
     #expect(InstallError.noFreeSlot(slots: 24).localizedDescription.contains("24"))
-    #expect(WireError.refused(Status.full.rawValue).localizedDescription.contains("full"))
+    // FULL in an install is storage; FULL on a message is the app's inbox, so it never says to delete an app
+    #expect(InstallError.refused(Status.full.rawValue).localizedDescription.contains("full"))
+    #expect(WireError.refused(Status.full.rawValue).localizedDescription.contains("busy receiving"))
+    #expect(!WireError.refused(Status.full.rawValue).localizedDescription.contains("Delete"))
     // the timeout's detail is for the log only
     #expect(!WireError.timeout("no 90A0").localizedDescription.contains("90A0"))
 }

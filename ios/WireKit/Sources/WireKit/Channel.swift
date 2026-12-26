@@ -15,6 +15,8 @@ public enum WireError: LocalizedError, Equatable {
         switch self {
         case .timeout: String(localized: "The watch didn't answer in time. Keep it next to the phone and connected in Nothing X, then try again.")
         case .noApp: String(localized: "The app isn't open on the watch.")
+        // FULL here is the running app's inbox, which send() already retried: a moment, not storage
+        case .refused(Status.full.rawValue): String(localized: "The watch app is busy receiving messages. Wait a moment and try again.")
         case .refused(let code): refusedMessage(code)
         case .closed: String(localized: "The connection to the watch closed. Try again.")
         }
