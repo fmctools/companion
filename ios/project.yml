@@ -48,6 +48,7 @@ targets:
         NSCalendarsFullAccessUsageDescription: Watch apps you allow show your upcoming events on the watch.
         NSRemindersFullAccessUsageDescription: Watch apps you allow show your reminders on the watch and mark them done.
         NSLocationWhenInUseUsageDescription: Watch apps you allow get the weather and your town, rounded to about 10 km.
+        NSSpeechRecognitionUsageDescription: Watch apps you allow transcribe your voice recordings on this iPhone.
         ITSAppUsesNonExemptEncryption: false
         # fmc://install?url=… from the Install button on fmc.tools (FaceLink in Catalog.swift)
         CFBundleURLTypes:

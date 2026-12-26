@@ -1081,9 +1081,6 @@ struct AppView: View {
                     Text("\(app.title) asked the phone to fetch these on its own, for its widget or page on the watch. They run while the phone is connected to the watch.")
                 }
             }
-            if name == "dictate" {
-                Section { DictateStorageLocation() }
-            }
             if caps.isEmpty {
                 Section {
                     Text("\(app.title) hasn't asked for anything on your phone.").foregroundStyle(.secondary)
@@ -1120,6 +1117,18 @@ struct AppView: View {
                                 }
                                 .padding(.leading, 41)
                             }
+                            Picker("Transcription order", selection: Binding(
+                                get: { perms.transcriberOrder(name) },
+                                set: { perms.setTranscriberOrder(name, $0) }
+                            )) {
+                                Text("System first, Groq fallback").tag(Permissions.TranscriberOrder.systemFirst)
+                                Text("Groq first, System fallback").tag(Permissions.TranscriberOrder.groqFirst)
+                            }
+                            .padding(.leading, 41)
+                            Text("System uses Apple Speech Recognition (on-device when supported; allow Speech Recognition when prompted). Groq is optional and requires an API key.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .padding(.leading, 41)
                         }
                     }
                     Toggle(isOn: Binding(get: { perms.showText(name) }, set: { perms.setShowText(name, $0) })) {
@@ -1144,6 +1153,9 @@ struct AppView: View {
                 } footer: {
                     Text("\(app.title) asks again the next time it needs something.")
                 }
+            }
+            if caps.contains("documents") {
+                Section { DocumentFolderSection(package: name) }
             }
             if let h = app.header, let slot = app.slot {
                 Section("Information") {
@@ -1178,6 +1190,7 @@ struct AppView: View {
         case "notifications": String(localized: "Notifications")
         case "notify": String(localized: "Send Notifications")
         case "groq": String(localized: "Groq Transcription")
+        case "documents": String(localized: "Documents folder")
         default: cap.hasPrefix("http:") ? String(cap.dropFirst(5)) : cap
         }
     }
@@ -1191,6 +1204,7 @@ struct AppView: View {
         case "notifications": "bell.badge.fill"
         case "notify": "app.badge.fill"
         case "groq": "waveform"
+        case "documents": "folder.fill"
         default: "globe"
         }
     }
@@ -1202,6 +1216,7 @@ struct AppView: View {
         case "location", "reminders": .blue
         case "weather": .cyan
         case "groq": .purple
+        case "documents": .teal
         default: .gray
         }
     }

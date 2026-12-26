@@ -10,12 +10,29 @@ import WireKit
     static let shared = Permissions()
     private static let key = "rpc-permissions"
 
+    enum TranscriberOrder: String, Codable, CaseIterable, Sendable {
+        case systemFirst
+        case groqFirst
+    }
+
     struct Store: Codable {
         /// package → cap → allowed
         var grants: [String: [String: Bool]] = [:]
         /// package → cap → last notified
         var asked: [String: [String: Date]] = [:]
         var showText: Set<String> = []
+        /// package → speech recognition priority order
+        var transcriberOrder: [String: TranscriberOrder] = [:]
+
+        init() {}
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            grants = try c.decodeIfPresent([String: [String: Bool]].self, forKey: .grants) ?? [:]
+            asked = try c.decodeIfPresent([String: [String: Date]].self, forKey: .asked) ?? [:]
+            showText = try c.decodeIfPresent(Set<String>.self, forKey: .showText) ?? []
+            transcriberOrder = try c.decodeIfPresent([String: TranscriberOrder].self, forKey: .transcriberOrder) ?? [:]
+        }
     }
 
     private(set) var store: Store
@@ -63,9 +80,11 @@ import WireKit
         setGroqKey(package, "")
         PhoneServices.shared.clearCookies(package)
         Jobs.shared.clear(package)
+        Task { await Documents.shared.reset(package) }
         store.grants[package] = nil
         store.asked[package] = nil
         store.showText.remove(package)
+        store.transcriberOrder[package] = nil
         save()
     }
 
@@ -122,6 +141,14 @@ import WireKit
         let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
         Keychain.set("g|\(package)", k.isEmpty ? nil : k)
     }
+
+    func transcriberOrder(_ package: String) -> TranscriberOrder {
+        store.transcriberOrder[package] ?? .systemFirst
+    }
+
+    func setTranscriberOrder(_ package: String, _ order: TranscriberOrder) {
+        store.transcriberOrder[package] = order
+        save()
     }
 
     func showText(_ package: String) -> Bool { store.showText.contains(package) }
@@ -140,6 +167,7 @@ import WireKit
         case "notifications": String(localized: "your notifications")
         case "notify": String(localized: "to send you notifications")
         case "groq": String(localized: "to send your voice to Groq for transcription")
+        case "documents": String(localized: "to read and write files in a folder you choose")
         default: cap.hasPrefix("http:") ? String(localized: "the web: \(String(cap.dropFirst(5)))") : cap
         }
     }
