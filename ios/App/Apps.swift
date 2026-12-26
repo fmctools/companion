@@ -132,10 +132,23 @@ struct WatchApp: Identifiable {
     /// The order in the watch's loader: the one sent last, or the saved one when nothing is waiting.
     private var namesOnWatch: [String] { unsent ? sentByWatch[watch ?? ""] ?? [] : names }
 
+    /// What one loader transfer carries: the watch it is for and the order patched into it, nil when the loader
+    /// couldn't take one. Taken when the transfer starts, so a change made while it runs stays unsent.
+    struct Shipment {
+        let watch: String
+        let order: [String]?
+    }
+
     /// The loader package with this order in it (cmf-watch-sdk docs/app-order.md); as it is when it has no table.
     /// Every loader the phone installs goes through here, or an update would put the menu back in slot order; once
-    /// it is installed, call `sentWithLoader`.
-    func patched(_ loader: Data) -> Data { Self.patched(loader, names) }
+    /// it is installed, pass the shipment to `sent`.
+    func patched(_ loader: Data) -> (package: Data, shipment: Shipment) {
+        let order = names
+        guard let package = try? setOrder(loader, names: Array(order.prefix(orderCapacity(loader)))) else {
+            return (loader, Shipment(watch: watch ?? "", order: nil))
+        }
+        return (package, Shipment(watch: watch ?? "", order: order))
+    }
 
     /// The loader the watch would have with the order it has now: no update is due just for an unsent order.
     func patchedAsOnWatch(_ loader: Data) -> Data { Self.patched(loader, namesOnWatch) }
@@ -144,11 +157,14 @@ struct WatchApp: Identifiable {
         (try? setOrder(loader, names: Array(names.prefix(orderCapacity(loader))))) ?? loader
     }
 
-    /// A loader from `patched` is on the watch: so is the order.
-    func sentWithLoader() {
-        sentByWatch[watch ?? ""] = names
-        unsentWatches.remove(watch ?? "")
-        status = nil
+    /// A loader transfer finished: the order it carried is on that watch. It is sent only if it is still the order
+    /// saved for that watch; one changed during the transfer, or a loader that took no order, stays unsent.
+    func sent(_ shipment: Shipment) {
+        guard let order = shipment.order else { return }
+        sentByWatch[shipment.watch] = order
+        guard byWatch[shipment.watch] ?? [] == order else { return }
+        unsentWatches.remove(shipment.watch)
+        if shipment.watch == watch ?? "" { status = nil }
     }
 
     /// The order goes inside the loader: the store's loader with the table patched, installed to slot 0xFF. Every
@@ -182,10 +198,11 @@ struct WatchApp: Identifiable {
             DevLog.shared.log("app order held: watch loader \(mine.size) B, fmc.tools loader \(store.size) B")
             return
         }
+        let order = names, shipment = Shipment(watch: self.watch ?? "", order: order)
         do {
-            try await FirmwareModel.install(try setOrder(loader, names: Array(names.prefix(orderCapacity(loader))))) { _ in }
-            DevLog.shared.log("app order sent: \(names.joined(separator: ", "))")
-            sentWithLoader()
+            try await FirmwareModel.install(try setOrder(loader, names: Array(order.prefix(orderCapacity(loader))))) { _ in }
+            DevLog.shared.log("app order sent: \(order.joined(separator: ", "))")
+            sent(shipment)
             await watch.check()
         } catch InstallError.busy {
             // the menu holds the loader while it is open; tried again on the next read of the watch

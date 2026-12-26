@@ -344,7 +344,7 @@ import WireKit
     /// Installs the store's App Loader over K, then reads the watch again.
     func updateLoader(_ watch: WatchModel) async {
         guard let store = check?.loaderPackage, loaderProgress == nil else { return }
-        let pkg = AppOrder.shared.patched(store)
+        let (pkg, shipment) = AppOrder.shared.patched(store)
         loaderProgress = 0
         loaderError = nil
         defer { loaderProgress = nil }
@@ -352,7 +352,7 @@ import WireKit
             try await Self.install(pkg) { p in Task { @MainActor in self.loaderProgress = p } }
             DevLog.shared.log("App Loader installed (crc \(String(format: "%08x", parseHeader(pkg)?.crc ?? 0)))")
             Analytics.track("loader_installed")
-            AppOrder.shared.sentWithLoader()
+            AppOrder.shared.sent(shipment)
             await watch.check()
         } catch InstallError.busy {
             // stub 6 takes the install behind a page and reloads it there (cmf-watch-sdk docs/abi-1.4.md): busy is
