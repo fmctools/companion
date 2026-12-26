@@ -21,6 +21,8 @@ import tools.fmc.companion.wire.RefreshJob
 // header. SharedPreferences "grants": "g|pkg|cap" = allowed, "p|pkg|cap" = asked at (ms, pending until answered),
 // "show|pkg" = text on the watch. The headers the user set per (pkg, host) are secrets: SecureStore "h|pkg|host".
 
+enum class TranscribePriority { SYSTEM_FIRST, GROQ_FIRST }
+
 class Grants(context: Context) {
     val prefs = context.getSharedPreferences("grants", Context.MODE_PRIVATE)!!
     private val secure = SecureStore(context)
@@ -52,7 +54,7 @@ class Grants(context: Context) {
         Cookies.clear(pkg)
         jobs.clear(pkg)
         val e = prefs.edit()
-        prefs.all.keys.filter { it.startsWith("g|$pkg|") || it.startsWith("p|$pkg|") || it == "show|$pkg" }.forEach { e.remove(it) }
+        prefs.all.keys.filter { it.startsWith("g|$pkg|") || it.startsWith("p|$pkg|") || it == "show|$pkg" || it == "transcribe_priority|$pkg" }.forEach { e.remove(it) }
         e.apply()
     }
 
@@ -97,10 +99,17 @@ class Grants(context: Context) {
         val k = key.trim()
         secure["g|$pkg"] = if (k.isEmpty()) null else k
     }
-    }
 
     fun showText(pkg: String) = prefs.getBoolean("show|$pkg", false)
     fun setShowText(pkg: String, on: Boolean) = prefs.edit().putBoolean("show|$pkg", on).apply()
+
+    fun transcribePriority(pkg: String): TranscribePriority =
+        if (prefs.getString("transcribe_priority|$pkg", null) == TranscribePriority.GROQ_FIRST.name)
+            TranscribePriority.GROQ_FIRST
+        else TranscribePriority.SYSTEM_FIRST
+
+    fun setTranscribePriority(pkg: String, priority: TranscribePriority) =
+        prefs.edit().putString("transcribe_priority|$pkg", priority.name).apply()
 }
 
 /** The ask notification's title: "‹package› wants ‹cap›". */
@@ -113,6 +122,7 @@ fun askTitle(context: Context, pkg: String, cap: String, write: Boolean) = when 
     cap == "notify" -> context.getString(R.string.ask_notify, pkg)
     cap == "media" -> context.getString(R.string.ask_media, pkg)
     cap == "groq" -> context.getString(R.string.ask_groq, pkg)
+    cap == "documents" -> context.getString(R.string.ask_documents, pkg)
     else -> context.getString(R.string.ask_http, pkg, cap.removePrefix("http:"))
 }
 
@@ -121,6 +131,7 @@ fun osPermission(cap: String) = when (cap) {
     "calendar" -> Manifest.permission.READ_CALENDAR
     "location", "weather" -> Manifest.permission.ACCESS_COARSE_LOCATION
     "notify" -> Manifest.permission.POST_NOTIFICATIONS
+    "groq" -> Manifest.permission.RECORD_AUDIO
     else -> null
 }
 
