@@ -1,8 +1,14 @@
 import Foundation
 
-// audio.transcribe (docs/miniapp-rpc.md, 0x42): IMA ADPCM blocks from the watch's microphone → PCM16 WAV → Groq's
-// transcription API. The codec, WAV, multipart body and transcript records are pure; AudioStreams is the per-package
-// stream state the dispatcher keeps. Vectors: rpc-vectors.json (`audio`).
+// audio.transcribe (docs/miniapp-rpc.md, 0x42): IMA ADPCM blocks from the watch → PCM16 WAV → the configured
+// on-device recognizer, or Groq when the user allowed the fallback. The codec, WAV, multipart body and transcript
+// records are pure; SpeechStreams is the per-package stream/result state the dispatcher keeps. Vectors:
+// rpc-vectors.json (`audio`).
+
+/// Record 0 of a speech result: final transcript records follow; pending/empty have none.
+public let speechPending: UInt8 = 0
+public let speechFinal: UInt8 = 1
+public let speechEmpty: UInt8 = 2
 
 /// Smallest and largest ADPCM block a chunk carries: header 3 bytes + at least one code byte, at most 120 bytes.
 public let audioBlockMin = 4
@@ -123,34 +129,44 @@ public func transcriptRecords(_ text: String, maxRecords: Int = transcriptMaxRec
     return out
 }
 
-/// Open audio.transcribe streams and the last finished transcript, one per package.
-@MainActor public final class AudioStreams {
-    private struct Open { let id: UInt8; var blocks: [Data]; var samples: Int }
+public struct SpeechSnapshot: Sendable {
+    public let pending: Bool
+    public let text: String?
+    public let error: RPCStatus?
+}
+
+/// Open speech streams and their asynchronous results, one active operation per package. Audio stays in memory.
+@MainActor public final class SpeechStreams {
+    private struct Open { let requestId: UInt8; let operation: Data; var blocks: [Data]; var samples: Int }
+    private struct State { let operation: Data; var pending = true; var text: String?; var error: RPCStatus? }
     private var open: [String: Open] = [:]
-    private var done: [String: (id: UInt8, records: [Data])] = [:]
+    private var results: [String: State] = [:]
     public init() {}
 
-    public func isOpen(_ package: String, id: UInt8) -> Bool { open[package]?.id == id }
-
-    /// A new stream; drops an open one and the package's cached transcript.
-    public func start(_ package: String, id: UInt8) {
-        done[package] = nil
-        open[package] = Open(id: id, blocks: [], samples: 0)
+    /// A new stream/operation; drops the package's previous open stream and result.
+    public func start(_ package: String, requestId: UInt8) -> Data {
+        let operation = Data(UUID().uuid)
+        open[package] = Open(requestId: requestId, operation: operation, blocks: [], samples: 0)
+        results[package] = State(operation: operation)
+        return operation
     }
 
-    /// Takes a chunk of the open stream; a chunk whose `id` is not its own is ignored. A bad block (under 4 or over
-    /// 120 bytes, header index over 88) is `BAD_REQUEST`, and one that would pass 60 s is `TOO_LARGE`; both drop the
-    /// open stream. `seq` is not required to be consecutive: each block carries its own state.
+    public func isOpen(_ package: String, id: UInt8) -> Bool { open[package]?.requestId == id }
+
+    /// A chunk from the open stream; a chunk whose request id is not its own is ignored. A bad block (under 4 or
+    /// over 120 bytes, header index over 88) is `BAD_REQUEST`, one over 60 s is `TOO_LARGE`; both drop the stream.
     public func chunk(_ package: String, id: UInt8, seq: UInt16, block: Data) throws {
-        guard var o = open[package], o.id == id else { return }
+        guard var o = open[package], o.requestId == id else { return }
         let b = [UInt8](block)
         guard b.count >= audioBlockMin, b.count <= audioBlockMax, b[2] <= 88 else {
             open[package] = nil
+            results[package] = nil
             throw RPCStatus.badRequest
         }
         let samples = (b.count - 3) * 2
         guard o.samples + samples <= audioSamplesMax else {
             open[package] = nil
+            results[package] = nil
             throw RPCStatus.tooLarge
         }
         o.blocks.append(block)
@@ -158,27 +174,41 @@ public func transcriptRecords(_ text: String, maxRecords: Int = transcriptMaxRec
         open[package] = o
     }
 
-    public func cached(_ package: String, id: UInt8) -> [Data]? {
-        done[package].flatMap { $0.id == id ? $0.records : nil }
+    public func result(_ package: String, operation: Data) -> SpeechSnapshot? {
+        guard let r = results[package], r.operation == operation else { return nil }
+        return SpeechSnapshot(pending: r.pending, text: r.text, error: r.error)
     }
 
-    public func pending(_ package: String, id: UInt8) -> (blocks: [Data], samples: Int)? {
-        guard let o = open[package], o.id == id else { return nil }
+    /// Validates and closes the open stream for finalization; nil when the operation is unknown or not ready.
+    public func take(_ package: String, operation: Data) throws -> (blocks: [Data], samples: Int)? {
+        guard let o = open[package], o.operation == operation else { return nil }
+        guard o.samples >= audioSamplesMin else {
+            open[package] = nil
+            results[package] = nil
+            throw RPCStatus.badRequest
+        }
+        open[package] = nil
         return (o.blocks, o.samples)
     }
 
-    /// The upload succeeded: drops the open stream and caches its transcript for a repeated finish.
-    public func finish(_ package: String, id: UInt8, records: [Data]) {
-        open[package] = nil
-        done[package] = (id, records)
+    public func complete(_ package: String, operation: Data, text: String) {
+        guard var r = results[package], r.operation == operation else { return }
+        r.pending = false
+        r.text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        r.error = nil
+        results[package] = r
     }
 
-    public func drop(_ package: String, id: UInt8) {
-        if open[package]?.id == id { open[package] = nil }
+    public func fail(_ package: String, operation: Data, error: RPCStatus) {
+        guard var r = results[package], r.operation == operation else { return }
+        r.pending = false
+        r.text = nil
+        r.error = error
+        results[package] = r
     }
 
-    public func cancel(_ package: String) {
-        open[package] = nil
-        done[package] = nil
+    public func cancel(_ package: String, operation: Data) {
+        if open[package]?.operation == operation { open[package] = nil }
+        if results[package]?.operation == operation { results[package] = nil }
     }
 }

@@ -352,25 +352,6 @@ private let rv = RPCVectors.shared
         if let transcribeError { throw transcribeError }
         return transcript
     }
-    var browsed: [Data] = []
-    func browseNotes(_ args: Data) async throws -> [Data] {
-        browsed.append(args)
-        return [Data([0, 0, 0, 0])]
-    }
-    var operations: [Data: NoteResult] = [:]
-    var operation = Data(repeating: 4, count: 16)
-
-    func startNote(_ note: Data?) async throws -> (operation: Data, note: Data) {
-        (operation, note ?? operation)
-    }
-
-    func noteResult(_ operation: Data) async throws -> NoteResult? { operations[operation] }
-
-    func commitNote(_ operation: Data, note: Data, text: String) async throws -> NoteResult {
-        let result = NoteResult(note: note, pending: true, text: text)
-        operations[operation] = result
-        return result
-    }
 
     func notifications(limit: Int) async throws -> [PhoneNotification] { [] }
     func battery() async throws -> (level: Int, charging: Bool) { (57, true) }
@@ -397,14 +378,22 @@ private func ask(_ host: FakeHost, _ m: Data, package: String? = "weather.app",
     return (RPCStatus(rawValue: r[0][4])!, r[0][7...].isEmpty && r[0][6] == 0 ? [] : r.map { Data($0.dropFirst(7)) })
 }
 
-@Test @MainActor func browseStep9RoutesOnlyForDictate() async throws {
+@Test @MainActor func documentsRequireGrantAndDispatch() async throws {
     let h = FakeHost()
-    h.given["dictate"] = ["groq": true]
-    h.given["other"] = ["groq": true]
-    let req = call(RPCMethod.audio, [9, 0, 0, 0, 0])
-    #expect(await ask(h, req, package: "other")?.0 == .badRequest)
-    #expect(await ask(h, req, package: "dictate")?.0 == .ok)
-    #expect(h.browsed.last?.first == 9)
+    let req = call(RPCMethod.docList, [0, 0, 0, 0, 0, 0, 0, 0])
+    #expect(await ask(h, req, package: "dictate")?.0 == .ask)
+    h.given["dictate"] = ["documents": true]
+    #expect(await ask(h, req, package: "dictate")?.0 == .badRequest)
+    let caps = try #require(await ask(h, call(RPCMethod.caps), package: "dictate")?.1.first)
+    for m in RPCMethod.docList...RPCMethod.docDelete {
+        #expect(caps.contains(m))
+    }
+
+    // Multi-part docWrite: nothing before last part, dispatches on last part
+    let part0 = call(RPCMethod.docWrite, [0, 2, 1, 2, 3], id: 9)
+    let part1 = call(RPCMethod.docWrite, [1, 2, 4, 5], id: 9)
+    #expect(await answer(part0, package: "dictate", host: h) == [])
+    #expect(await ask(h, part1, package: "dictate")?.0 == .badRequest)
 }
 
 @Test @MainActor func rpcAsksDeniesAndRuns() async throws {
@@ -586,31 +575,6 @@ private func samples(_ d: Data) -> [Int16] {
     #expect(await ask(h, finish(9), package: pkg)?.0 == .badRequest, "dropped after TOO_LARGE")
 }
 
-@Test @MainActor func noteModeReplaysAfterRecreatingTheHost() async throws {
-    let host = FakeHost()
-    let package = "dictate"
-    host.given[package] = ["groq": true]
-    let block = Data(repeating: 0, count: 120)
-    let noteMode = rv.audio.noteMode
-    let operation = hex(noteMode.operation)
-    host.operation = operation
-    #expect(await ask(host, hex(noteMode.start), package: package)?.1 == [operation])
-    for seq in 0..<35 {
-        let chunk = call(RPCMethod.audio, [1, UInt8(seq), 0]) + block
-        #expect(await answer(chunk, package: package, host: host) == [])
-    }
-    let initial = try #require(await ask(host, hex(noteMode.finish), package: package))
-    #expect(initial.1 == [hex(noteMode.pending), Data("hello".utf8)])
-    #expect(host.wavs.count == 1)
-
-    let restarted = FakeHost()
-    restarted.given = host.given
-    restarted.operations = host.operations
-    let retry = call(RPCMethod.audio, [5], id: 3) + operation
-    #expect(await ask(restarted, retry, package: package)?.1 == initial.1)
-    #expect(restarted.wavs.isEmpty)
-    #expect(restarted.operations.count == 1)
-}
 
 /// Methods every package may call, at the end of `caps`.
 let storageIDs = Data(RPCMethod.free)

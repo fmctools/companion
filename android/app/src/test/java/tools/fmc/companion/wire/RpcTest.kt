@@ -307,57 +307,19 @@ class RpcTest {
         } }
     }
 
-    @Test fun browseStep9RoutesOnlyForDictate() = runBlocking {
-        var seen: ByteArray? = null
-        val p = object : FakePhone(mutableMapOf("groq" to true)) {
-            override suspend fun browseNotes(args: ByteArray): List<ByteArray> {
-                seen = args
-                return listOf(byteArrayOf(0, 0, 0, 0))
+    @Test fun documentsRequireGrantAndDispatch() = runBlocking {
+        var seen: Int? = null
+        val p = object : FakePhone(mutableMapOf()) {
+            override suspend fun call(pkg: String, method: Int, args: ByteArray): List<ByteArray> {
+                seen = method
+                return listOf(ByteArray(8))
             }
         }
-        val req = bytes(82, 49, 81, 1, 0x42, 9, 0, 0, 0, 0)
-        assertEquals(RpcStatus.BAD_REQUEST, status(answer("other", req, p)))
+        val req = bytes(82, 49, 81, 1, Method.DOC_LIST, 0, 0, 0, 0, 0, 0, 0, 0)
+        assertEquals(RpcStatus.ASK, status(answer("dictate", req, p)))
+        p.grants["documents"] = true
         assertEquals(RpcStatus.OK, status(answer("dictate", req, p)))
-        assertEquals(9, seen?.firstOrNull()?.toInt())
-    }
-
-    @Test fun noteFinishReplaysACommittedResultWithoutAnOpenStream() = runBlocking {
-        val sections = mutableMapOf<String, NoteResult>()
-        val noteMode = v.getJSONObject("audio").getJSONObject("noteMode")
-        val noteId = noteMode.getString("operation")
-        val appendId = "05".repeat(16)
-        fun phone() = object : FakePhone(mutableMapOf("groq" to true)) {
-            override suspend fun startNote(note: String?) =
-                if (note == null) noteId to noteId else appendId to note
-
-            override suspend fun noteResult(operation: String) = sections[operation]
-
-            override suspend fun commitNote(operation: String, note: String, text: String): NoteResult {
-                check(operation !in sections)
-                return NoteResult(note, true, text).also { sections[operation] = it }
-            }
-        }
-        val p = phone()
-        fun message(id: Int, vararg data: Int) = bytes(82, 49, 81, id, 0x42, *data)
-        val block = hex(v.getJSONObject("audio").getJSONArray("adpcm").getJSONObject(0).getString("block"))
-        val start = answer("dictate", hex(noteMode.getString("start")), p)!!.single()
-        assertEquals(noteId, start.drop(7).toByteArray().hex())
-        for (seq in 0 until 35) answer("dictate", message(1, 1, seq, 0) + block, p)
-        val finish = hex(noteMode.getString("finish"))
-        val committed = answer("dictate", finish, p)!!
-        assertEquals(noteMode.getString("pending"), committed.first().drop(7).toByteArray().hex())
-        assertEquals(1, p.wavs.size)
-        val restarted = phone()
-        val replayed = answer("dictate", message(9, 5) + hex(noteId), restarted)!!
-        assertEquals(committed.map { it.drop(4) }, replayed.map { it.drop(4) })
-        assertEquals(0, restarted.wavs.size)
-
-        val appendStart = answer("dictate", message(2, 4, 1) + hex(noteId), restarted)!!.single()
-        assertEquals(appendId, appendStart.drop(7).toByteArray().hex())
-        for (seq in 0 until 35) answer("dictate", message(2, 1, seq, 0) + block, restarted)
-        assertEquals(RpcStatus.OK, status(answer("dictate", message(2, 5) + hex(appendId), restarted)))
-        assertEquals(listOf(noteId, noteId), sections.values.map { it.note })
-        assertEquals(1, restarted.wavs.size)
+        assertEquals(Method.DOC_LIST, seen)
     }
 
     @Test fun audioDispatch() = runBlocking {

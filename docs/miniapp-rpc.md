@@ -355,69 +355,54 @@ watch, and the phone never logs them.
 
 ### `0x42 audio.transcribe`
 
-Speech to text through the user's own Groq account: the app streams recorded audio, the phone sends it to Groq's
-`whisper-large-v3-turbo` and answers the transcript. Cap `groq`: no OS permission, but the app's page needs the user's
-Groq API key (iOS keeps it in the Keychain, Android in SecureStore). The key goes only to `api.groq.com` and never to
-the watch or the log; no key is `DENIED`.
+Speech to text on the phone: the app streams recorded audio, the phone transcribes it using the configured provider
+order (**system speech recognizer first, guarded Groq fallback** by default; configurable per app in Companion) and
+answers the transcript.
+- **System provider** (`SpeechRecognizer` on Android, `SFSpeechRecognizer` on iOS): no Groq key required; uses OS
+  speech recognition permissions.
+- **Groq provider** (`groq` cap): optional fallback or primary provider using the user's own Groq API key
+  (`whisper-large-v3-turbo`; iOS keeps the key in the Keychain, Android in Keystore/SecureStore). The key goes only
+  to `api.groq.com` and never to the watch or the log; Groq is only called when `groq` is granted and a key is set.
+- **Developer log (`rpc.log`)**: records only `<package> audio.transcribe [<system|groq>] → <STATUS>` without audio,
+  transcripts, or keys.
 
-A stream is one `start`, many `chunk`s and a `finish` (or `cancel`), all with the same `id`. The first byte of `args`
-is the step:
+A stream is one `start`, many `chunk`s and an async `finish`/`result` (or `cancel`), all using `audio.rs` framing:
 
 | Step | Args | Answer |
 |---|---|---|
-| start | `00 01` | `OK`, no records; the stream is open. A new start drops an open stream and the package's cached transcript |
+| start | `00 01` | `OK`, no records; the stream is open. A new start drops an open stream and cached result |
 | chunk | `01 seq:u16 block` | nothing; see below |
-| finish | `02` | the transcript in records, one per message (`total` 0 when it is empty) |
-| cancel | `03` | `OK`, no records; drops the open stream and the cached transcript |
+| finish | `02` | Record 0 is `SPEECH_PENDING` (`0`), `SPEECH_FINAL` (`1`) + transcript records, or `SPEECH_EMPTY` (`2`) |
+| cancel | `03` | `OK`, no records; drops the open stream and cached result |
+| result | `04` | Poll for an in-flight `finish`: `SPEECH_PENDING`, `SPEECH_FINAL` + transcript records, or `SPEECH_EMPTY` |
 
-Dicate can also open a note mode v1 stream. IDs in the following layouts are opaque 16-byte values.
-
-| Step | Args | Answer |
-|---|---|---|
-| note start | `04 01 [note_id:16]` | One record containing the operation ID. Omit `note_id` to start a new note, whose ID will be the operation ID |
-| note finish | `05 operation_id:16` | Record 0 is `pending:u8 note_id:16`. The remaining records contain the UTF-8 transcript. No speech returns `OK` with zero records |
-
-Note mode uses the same chunks and cancel as the original stream. Chunks and cancel use the start request ID.
-A finish retry can use a fresh request ID with the same operation ID. This lets the watch discard late replies from a
-previous attempt. Start and finish check the `groq` grant. Older Companion versions return `BAD_REQUEST` for note start,
-which Dicate displays as **Update FMC Companion**.
-
-Companion commits a successful transcript to private storage excluded from backups before replying. It retains
-the full transcript from the provider. The watch gets up to 23 transcript records. A repeated note finish retrieves
-the recorded transcript and current export status by operation ID, including after Companion restarts. It does not
-upload the recording or append a section again. Export status is 0 for exported and 1 when Companion has staged
-the transcript and the selected folder still needs an export.
-
-The original start, finish, and cancel remain available. Unknown steps are `BAD_REQUEST`. A chunk is taken only for
-an open stream with the start request ID.
+Unknown steps are `BAD_REQUEST`. A chunk is taken only for an open stream with the start request ID.
 
 `format` is 1: IMA ADPCM as in cmf-watch-sdk `adpcm.rs` (`encode_block`), 8 kHz mono. Each `block` is one
 self-contained ADPCM block — `predictor:i16` LE, `index:u8` 0–88, then 4-bit codes, low nibble first — of 4 to 120
 bytes (3 + n, so 2n samples). A chunk's args are at most 123 bytes, so `block` is at most 120 bytes: 234 samples,
 29.25 ms (`audio.adpcm` vectors). At 34 chunks a second a minute of speech is about 2400 chunks, 250 KB.
 
-The blocks are decoded and made into mono 8 kHz PCM16 WAV in memory. Audio is never written to storage or logged, and
-goes nowhere but Groq. The open stream keeps the blocks for a repeated `finish`; `cancel`, a new `start` or the phone
-process ending drops them.
+The blocks are decoded and made into mono 8 kHz PCM16 WAV in memory. Audio is never retained in storage or logged.
+The open stream keeps the blocks for a repeated `finish`; `cancel`, a new `start` or the phone process ending drops
+them.
 
 - **chunk**: no reply, also when the watch's outbox drops one. `seq` counts the blocks the app sent; gaps are allowed
   (each block carries its own state, so a lost one costs only its 29 ms). A chunk with a block under 4 or over 120
   bytes, or an `index` over 88, is `BAD_REQUEST` and drops the open stream. A chunk whose `id` is not the open
   stream's is ignored. A stream is at most 60 s (480000 samples): a chunk that would pass that is `TOO_LARGE` and
   drops the open stream.
-- **finish**: decodes the open stream (at least 8000 samples, 1 s; fewer is `BAD_REQUEST` and drops it) and POSTs to
-  `https://api.groq.com/openai/v1/audio/transcriptions` with `Authorization: Bearer ‹key›`, multipart: `file`
-  (`audio.wav`, `audio/wav`, the WAV), `model` `whisper-large-v3-turbo`, `response_format` `text`, `temperature` `0`
-  (`audio.wav`, `audio.multipart` vectors; no `language`, so Groq detects it). A 2xx body is trimmed and answered as
-  records of 1–121 UTF-8 bytes cut on code points, at most 24 records (2904 bytes; the rest is dropped); empty is `OK`
-  with no records (`audio.transcript` vectors). `401`/`403` is `DENIED`; `413` `TOO_LARGE`; `429`, another status, no
-  network or over 25 s is `UNAVAILABLE`. On an error the open stream is kept, so `finish` can be sent again without
-  re-recording. On success the open stream is dropped and the transcript cached per package and `id`: a repeated
-  `finish` for that `id` is answered from the cache without uploading again, also after the stream is gone. `finish`
-  with neither an open stream nor a cached transcript with that `id` is `BAD_REQUEST`.
-- `finish` may take up to 25 s (other methods answer within 8 s). iOS runs it in the wake's background task; if the
-  wake ends first, the stream stays on the phone for the app's retry, or a new upload if the phone process ended
-  (then the stream is gone: `BAD_REQUEST`).
+- **finish / result**: decodes the open stream (at least 8000 samples, 1 s; fewer is `BAD_REQUEST` and drops it) and
+  runs transcription on the phone's configured provider order (System → Groq by default, or Groq → System if
+  configured). When Groq is used, it POSTs to `https://api.groq.com/openai/v1/audio/transcriptions` with
+  `Authorization: Bearer ‹key›`, multipart: `file` (`audio.wav`, `audio/wav`, the WAV), `model`
+  `whisper-large-v3-turbo`, `response_format` `text`, `temperature` `0` (`audio.wav`, `audio.multipart` vectors; no
+  `language`, so Groq detects it). Transcripts are trimmed and answered after record 0 (`SPEECH_FINAL`) as records of
+  1–121 UTF-8 bytes cut on code points, at most 24 records (2904 bytes; the rest is dropped); empty is `OK` with
+  `SPEECH_EMPTY` (`audio.transcript` vectors). `401`/`403` is `DENIED`; `413` `TOO_LARGE`; `429`, another status, no
+  network or timeout is `UNAVAILABLE`. On an error the open stream is kept, so `finish` can be sent again without
+  re-recording. On success the open stream is dropped and the transcript cached per package and `id` for `result`
+  polling.
 
 ### `0x60 storage.get`, `0x61 storage.put`, `0x62 storage.delete`
 
@@ -625,8 +610,9 @@ client, so anyone in range can read them off the air.
 - Location: only 0.1° and the locality, and only after the user allowed `location` for that package, with the same
   line on the permission screen.
 - Audio and transcripts (`audio.transcribe`): the app's recorded speech goes over the channel to the companion, which
-  sends it to Groq. The transcript travels back over the same channel. In note mode Companion retains the transcript
-  in private recovery storage and in the selected Markdown export folder. Developer logs contain RPC status only.
+  transcribes it using the phone's speech recognizer by default or Groq when configured/selected as fallback. The
+  transcript travels back over the same channel, and any saved notes are stored via generic `documents.*` in the
+  user-chosen folder. Developer logs contain RPC status and provider tag (`[system]` or `[groq]`) only.
   Before public release, resolve whether this Bluetooth link is acceptable for recorded speech and transcripts, and
   verify locked-screen recording, the advertised maximum hold, and folder recovery on a real Watch Pro 2 paired with
   both Android and iOS.
@@ -635,36 +621,26 @@ client, so anyone in range can read them off the air.
 A real fix needs a key the watch and phone share that does not leave over the air; out of scope here.
 
 
-### Dicate directory browser (audio.transcribe steps 6–9)
+### `0xA0–0xA5` `documents.*` (scoped folder documents)
 
-These operations are restricted to package `dictate` and its existing `groq` grant.
-They require the updated companion on both platforms. Notes are regular text files
-with `.md`, `.markdown` or `.txt` extensions directly in the selected directory;
-reading requires valid UTF-8. Subdirectories are excluded. Entries are sorted by
-modification time descending, with a stable filename/document-ID tie break. Each
-request refreshes directory metadata; edits during pagination can change ordering.
+Operations `0xA0` (`documents.list`), `0xA1` (`documents.read`), `0xA2` (`documents.create`),
+`0xA3` (`documents.write`), `0xA4` (`documents.append`), and `0xA5` (`documents.delete`)
+are gated on the `documents` grant and a user-selected folder per package.
+Only direct-child `.md`, `.markdown`, or `.txt` files with valid UTF-8 content up to 64 KiB are visible.
+Opaque 16-byte document IDs are bound by the companion to backend files; watch requests never supply file paths.
 
-- Step 6: `[6, offset:u32le]`. Response record 0 is total count `u32le`, followed
-  by at most 12 records, each `[note_id:16, filename:UTF-8 <=48 bytes]`. IDs bind
-  to companion-owned file records and remain stable across refreshes/restarts.
-- Step 9: `[9, offset:u32le]`, the preferred listing. Record 0 is the same
-  total count, followed by up to 15 entries; each entry is
-  `[note_id:16, filename_len:u8, filename:UTF-8, snippet_len:u8, snippet:UTF-8]`
-  with filename at most 48 bytes and snippet at most 48 bytes. The snippet is
-  the first meaningful body line, excluding blank lines, headings, HTML comments
-  and Dicate's generated `Month D, YYYY` lines, cut on a UTF-8 boundary. The
-  watch shows 15 entries per page and requests the next or previous page only
-  from its explicit page buttons. Older companions return `BAD_REQUEST` for step
-  9; the watch retries the same page with step 6 and shows filenames without
-  snippets.
-- Step 7: `[7, note_id:16, byte_offset:u32le]`. Record 0 is
-  `[more:u8, actual_offset:u32le]`; subsequent records contain up to 2400 bytes
-  of UTF-8 text in chunks of at most 120 bytes. Window boundaries avoid splitting
-  UTF-8 characters; requested offsets inside a character round down. An empty
-  file returns the metadata record alone. Read the next window at actual offset
-  plus the returned text byte count. The watch bounds memory to one window.
-- Step 8: `[8, note_id:16]`. A successful reply contains zero records and means
-  the file was deleted. The watch must ask the user to confirm before sending.
+- `0xA0 documents.list`: `[offset:u32le, snapshot:u32le]`. `snapshot == 0` scans the folder and
+  returns `[total:u32le, snapshot:u32le]` followed by up to 15 entry records
+  `[id:16, rev:u32le, name_len:u8, name, preview_len:u8, preview]`. Non-zero `snapshot`
+  pages an existing snapshot (or returns `CONFLICT` if invalidated).
+- `0xA1 documents.read`: `[id:16, byte_offset:u32le]`. Record 0 is
+  `[more:u8, actual_offset:u32le, rev:u32le]`; subsequent records contain up to 2400 bytes
+  of UTF-8 text in chunks of at most 120 bytes aligned to UTF-8 code-point boundaries.
+- `0xA2 documents.create`: `[op:16, name_len:u8, name]`. Idempotent on `op`; returns
+  `[pending:u8, id:16, rev:u32le, name_len:u8, name]`.
+- `0xA3 documents.write` / `0xA4 documents.append`: multi-part `[op:16, id:16, expected_rev:u32le, content]`.
+  Revision-checked (`CONFLICT` on mismatch), journaled for idempotent retries on `op`.
+- `0xA5 documents.delete`: `[op:16, id:16, expected_rev:u32le]`. Revision-checked and idempotent on `op`.
   Failure retains the visible note and offers retry. Recovery metadata records a
   tombstone before deletion so export retries cannot resurrect deleted notes.
 

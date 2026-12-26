@@ -5,7 +5,7 @@ import Foundation
 // URLSession). Vectors: rpc-vectors.json, shared with Android.
 
 public enum RPCStatus: UInt8, Error, Sendable {
-    case ok = 0, badRequest, denied, unavailable, ask, tooLarge
+    case ok = 0, badRequest, denied, unavailable, ask, tooLarge, conflict, notFound
 }
 
 public enum RPCMethod {
@@ -18,18 +18,19 @@ public enum RPCMethod {
     public static let battery: UInt8 = 0x70, notify: UInt8 = 0x51
     public static let media: UInt8 = 0x80, mediaControl: UInt8 = 0x81
     public static let jobSet: UInt8 = 0x90, jobDelete: UInt8 = 0x91
+    public static let docList: UInt8 = 0xA0, docRead: UInt8 = 0xA1, docCreate: UInt8 = 0xA2
+    public static let docWrite: UInt8 = 0xA3, docAppend: UInt8 = 0xA4, docDelete: UInt8 = 0xA5
     /// No cap: in `caps` always, after the others.
     public static let free: [UInt8] = [storageGet, storagePut, storageDelete, battery, jobSet, jobDelete]
     /// Methods whose request comes in parts (`index ‖ total ‖ chunk`).
-    public static let multiPart: Set<UInt8> = [httpRequest, storagePut, jobSet]
+    public static let multiPart: Set<UInt8> = [httpRequest, storagePut, jobSet, docWrite, docAppend]
+    public static func maxParts(_ method: UInt8) -> Int { method == docWrite || method == docAppend ? 32 : 9 }
 }
 
 /// What the phone keeps between requests: the parts of a request not joined yet, and each package's store.
 @MainActor public final class RPCState {
     public let parts = RequestParts()
-    public let audio = AudioStreams()
-    fileprivate var noteStreams: [String: (id: UInt8, operation: Data, note: Data)] = [:]
-    fileprivate var finishingNotes: Set<Data> = []
+    public let audio = SpeechStreams()
     public let storage: KeyValueStore
     public var now: () -> Date = { .now }
     private var notified: [String: Date] = [:]
@@ -350,11 +351,13 @@ public func requestHeaders(_ user: [HTTPHeader], body: Data) -> [HTTPHeader] {
     public init() {}
 
     /// The joined payload after the last part, nil before it. BAD_REQUEST for a part out of order, a new id (or
-    /// another multi-part method) before the last part, or total outside 1…9; the open request is dropped then.
+    /// another multi-part method) before the last part, or total outside 1…maxParts(method); the open request is
+    /// dropped then.
     public func add(_ package: String, id: UInt8, method: UInt8 = RPCMethod.httpRequest, args: Data) throws -> Data? {
         let a = [UInt8](args)
         let prev = open.removeValue(forKey: package)
-        guard a.count >= 2, a.count - 2 <= 121, (1...9).contains(Int(a[1])) else { throw RPCStatus.badRequest }
+        let max = RPCMethod.maxParts(method)
+        guard a.count >= 2, a.count - 2 <= 121, (1...max).contains(Int(a[1])) else { throw RPCStatus.badRequest }
         let index = Int(a[0]), total = Int(a[1])
         let data: Data
         if let prev {
@@ -445,12 +448,11 @@ public func notificationRecord(_ n: PhoneNotification, show: Bool) -> Data {
     func weather() async throws -> (now: WeatherNow, hours: WeatherHours?, days: [WeatherDay])
     /// http.get and http.request, with the user's headers and the cookie jar of (package, host).
     func http(_ call: HTTPCall, package: String) async throws -> (code: Int, body: Data)
-    /// audio.transcribe's `finish`: uploads the WAV to Groq with the package's key; DENIED without one.
+    /// audio.transcribe finalization: on-device recognition first, Groq only when enabled and allowed; DENIED
+    /// without a usable provider. The WAV stays in memory and is never written to disk.
     func transcribe(_ package: String, wav: Data) async throws -> String
-    func browseNotes(_ args: Data) async throws -> [Data]
-    func startNote(_ note: Data?) async throws -> (operation: Data, note: Data)
-    func noteResult(_ operation: Data) async throws -> NoteResult?
-    func commitNote(_ operation: Data, note: Data, text: String) async throws -> NoteResult
+    /// A granted `documents.*` call; the service enforces folder grants, revisions, sizes and idempotency.
+    func documents(_ package: String, _ method: UInt8, _ args: Data) async throws -> [Data]
     /// Parts, stores: one per phone.
     var state: RPCState { get }
     func notifications(limit: Int) async throws -> [PhoneNotification]
@@ -469,27 +471,15 @@ public func notificationRecord(_ n: PhoneNotification, show: Bool) -> Data {
     func deleteJob(_ package: String, _ id: Int)
 }
 
-public struct NoteResult: Sendable {
-    public let note: Data
-    public let pending: Bool
-    public let text: String
-
-    public init(note: Data, pending: Bool, text: String) {
-        self.note = note
-        self.pending = pending
-        self.text = text
-    }
-
-    var records: [Data] {
-        [Data([pending ? 1 : 0]) + note] + transcriptRecords(text, maxRecords: transcriptMaxRecords - 1)
-    }
+public extension RPCHost {
+    func documents(_ package: String, _ method: UInt8, _ args: Data) async throws -> [Data] { throw RPCStatus.badRequest }
 }
 
-public extension RPCHost {
-    func browseNotes(_ args: Data) async throws -> [Data] { throw RPCStatus.badRequest }
-    func startNote(_ note: Data?) async throws -> (operation: Data, note: Data) { throw RPCStatus.badRequest }
-    func noteResult(_ operation: Data) async throws -> NoteResult? { nil }
-    func commitNote(_ operation: Data, note: Data, text: String) async throws -> NoteResult { throw RPCStatus.unavailable }
+private func speechRecords(_ r: SpeechSnapshot) throws -> [Data] {
+    if let e = r.error { throw e }
+    if r.pending { return [Data([speechPending])] }
+    guard let text = r.text, !text.isEmpty else { return [Data([speechEmpty])] }
+    return [Data([speechFinal])] + transcriptRecords(text)
 }
 
 /// The reply messages to one message from the app in `package`'s slot; nil when it is not a request.
@@ -541,6 +531,7 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
         if host.notificationsAvailable, on("notifications") { ids.append(RPCMethod.notifications) }
         if on("notify") { ids.append(RPCMethod.notify) }
         if on("groq") { ids.append(RPCMethod.audio) }
+        if on("documents") { ids += Array(RPCMethod.docList...RPCMethod.docDelete) }
         ids += RPCMethod.free
         return ids.isEmpty ? [] : [Data(ids)]
     case RPCMethod.calendar:
@@ -596,91 +587,65 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
     case RPCMethod.audio:
         let audio = host.state.audio
         guard let step = a.first else { throw RPCStatus.badRequest }
+        func operation() throws -> Data {
+            guard a.count == 17 else { throw RPCStatus.badRequest }
+            return Data(a[1...])
+        }
         switch step {
-        case 6, 7, 8, 9:
-            guard package == "dictate" else { throw RPCStatus.badRequest }
-            try permit("groq")
-            return try await host.browseNotes(args)
-        case 4:
-            guard package == "dictate", a.count == 2 || a.count == 18, a[1] == 1 else { throw RPCStatus.badRequest }
-            try permit("groq")
-            let stream = try await host.startNote(a.count == 18 ? Data(a.dropFirst(2)) : nil)
-            host.state.noteStreams[package] = (id, stream.operation, stream.note)
-            audio.start(package, id: id)
-            return [stream.operation]
         case 0:
             guard a.count == 2, a[1] == 1 else { throw RPCStatus.badRequest }
             try permit("groq")
-            host.state.noteStreams.removeValue(forKey: package)
-            audio.start(package, id: id)
-            return []
+            return [audio.start(package, requestId: id)]
         case 1:
-            // chunks get no reply; one for a stream that is not open with this id is ignored
             guard audio.isOpen(package, id: id) else { return nil }
             guard a.count >= 4 else {
-                audio.drop(package, id: id)
+                try? audio.chunk(package, id: id, seq: 0, block: Data())
                 throw RPCStatus.badRequest
             }
             let seq = UInt16(a[1]) | UInt16(a[2]) << 8
             try audio.chunk(package, id: id, seq: seq, block: Data(a[3...]))
             return nil
-        case 2, 5:
-            guard step == 2 ? a.count == 1 : (package == "dictate" && a.count == 17) else { throw RPCStatus.badRequest }
+        case 2, 4:
+            let op = try operation()
             try permit("groq")
-            let operation = step == 5 ? Data(a.dropFirst()) : nil
-            if let operation {
-                guard host.state.finishingNotes.insert(operation).inserted else { throw RPCStatus.unavailable }
+            if step == 4 {
+                guard let snap = audio.result(package, operation: op) else { throw RPCStatus.notFound }
+                return try speechRecords(snap)
             }
-            defer { if let operation { host.state.finishingNotes.remove(operation) } }
-            let note: Data?
-            let audioID: UInt8
-            if let operation {
-                if let result = try await host.noteResult(operation) { return result.records }
-                guard let stream = host.state.noteStreams[package],
-                      stream.operation == operation else { throw RPCStatus.badRequest }
-                note = stream.note
-                audioID = stream.id
-                if let records = audio.cached(package, id: audioID) { return records }
-            } else {
-                guard host.state.noteStreams[package]?.id != id else { throw RPCStatus.badRequest }
-                if let records = audio.cached(package, id: id) { return records }
-                note = nil
-                audioID = id
-            }
-            guard let open = audio.pending(package, id: audioID) else { throw RPCStatus.badRequest }
-            guard open.samples >= audioSamplesMin else {
-                audio.drop(package, id: audioID)
-                throw RPCStatus.badRequest
-            }
+            if let snap = audio.result(package, operation: op), !snap.pending { return try speechRecords(snap) }
+            guard audio.result(package, operation: op) != nil else { throw RPCStatus.notFound }
+            guard let open = try audio.take(package, operation: op) else { return [Data([speechPending])] }
             var samples: [Int16] = []
             samples.reserveCapacity(open.samples)
             for block in open.blocks {
                 guard let decoded = decodeADPCM(block) else {
-                    audio.drop(package, id: audioID)
+                    audio.fail(package, operation: op, error: .badRequest)
                     throw RPCStatus.badRequest
                 }
                 samples.append(contentsOf: decoded)
             }
-            let text = try await host.transcribe(package, wav: wavPCM16(samples))
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let records: [Data]
-            if let operation, let note, !text.isEmpty {
-                records = try await host.commitNote(operation, note: note, text: text).records
-            } else {
-                records = transcriptRecords(text)
+            let wav = wavPCM16(samples)
+            Task { @MainActor in
+                do { audio.complete(package, operation: op, text: try await host.transcribe(package, wav: wav)) }
+                catch let s as RPCStatus { audio.fail(package, operation: op, error: s) }
+                catch { audio.fail(package, operation: op, error: .unavailable) }
             }
-            if operation == nil || host.state.noteStreams[package]?.operation == operation {
-                audio.finish(package, id: audioID, records: records)
-            }
-            return records
+            return [Data([speechPending])]
         case 3:
-            guard a.count == 1 else { throw RPCStatus.badRequest }
-            host.state.noteStreams.removeValue(forKey: package)
-            audio.cancel(package)
+            let op = try operation()
+            try permit("groq")
+            audio.cancel(package, operation: op)
             return []
         default:
             throw RPCStatus.badRequest
         }
+    case RPCMethod.docList, RPCMethod.docRead, RPCMethod.docCreate, RPCMethod.docDelete:
+        try permit("documents")
+        return try await host.documents(package, method, args)
+    case RPCMethod.docWrite, RPCMethod.docAppend:
+        guard let joined = try host.state.parts.add(package, id: id, method: method, args: args) else { return nil }
+        try permit("documents")
+        return try await host.documents(package, method, joined)
     case RPCMethod.storageGet:
         let key = try storageKey(args)
         host.state.storage.noteRead(package, key)

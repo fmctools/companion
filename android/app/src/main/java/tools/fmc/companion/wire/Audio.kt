@@ -1,10 +1,17 @@
 package tools.fmc.companion.wire
 
 import java.io.ByteArrayOutputStream
+import java.security.SecureRandom
 
-// audio.transcribe (docs/miniapp-rpc.md, 0x42): IMA ADPCM blocks from the watch's microphone → PCM16 WAV → Groq's
-// transcription API. The codec, WAV, multipart body and transcript records are pure; AudioStreams is the per-package
-// stream state the dispatcher keeps. Vectors: rpc-vectors.json (`audio`).
+// audio.transcribe (docs/miniapp-rpc.md, 0x42): IMA ADPCM blocks from the watch → PCM16 WAV → the configured
+// on-device recognizer, or Groq when the user allowed the fallback. The codec, WAV, multipart body and transcript
+// records are pure; SpeechStreams is the per-package stream/result state the dispatcher keeps. Vectors:
+// rpc-vectors.json (`audio`).
+
+/// Record 0 of a speech result: final transcript records follow; pending/empty have none.
+const val SPEECH_PENDING = 0
+const val SPEECH_FINAL = 1
+const val SPEECH_EMPTY = 2
 
 /** Smallest and largest ADPCM block a chunk carries: header 3 bytes + at least one code byte, at most 120 bytes. */
 const val AUDIO_BLOCK_MIN = 4
@@ -108,56 +115,78 @@ fun transcriptRecords(text: String, maxRecords: Int = TRANSCRIPT_MAX_RECORDS): L
     return out
 }
 
-/** Open audio.transcribe streams and the last finished transcript, one per package. */
-class AudioStreams {
-    private class Open(val id: Int, val blocks: MutableList<ByteArray>, var samples: Int)
+data class SpeechResult(val pending: Boolean, val text: String?, val error: Int?)
+
+/** Open speech streams and their asynchronous results, one active operation per package. Audio stays in memory. */
+class SpeechStreams {
+    private class Open(val requestId: Int, val operation: ByteArray, val blocks: MutableList<ByteArray>, var samples: Int)
+    private class State(val operation: ByteArray, var pending: Boolean = true, var text: String? = null, var error: Int? = null)
     private val open = mutableMapOf<String, Open>()
-    private val done = mutableMapOf<String, Pair<Int, List<ByteArray>>>()
+    private val results = mutableMapOf<String, State>()
+    private val random = SecureRandom()
 
-    @Synchronized fun isOpen(pkg: String, id: Int) = open[pkg]?.id == id
+    private fun same(a: ByteArray?, b: ByteArray) = a != null && a.contentEquals(b)
 
-    /** A new stream; drops an open one and the package's cached transcript. */
-    @Synchronized fun start(pkg: String, id: Int) {
-        done.remove(pkg)
-        open[pkg] = Open(id, mutableListOf(), 0)
+    /** A new stream/operation; drops the package's previous open stream and result. */
+    @Synchronized fun start(pkg: String, requestId: Int): ByteArray {
+        val operation = ByteArray(16).also(random::nextBytes)
+        open[pkg] = Open(requestId, operation, mutableListOf(), 0)
+        results[pkg] = State(operation)
+        return operation
     }
 
-    /** Takes a chunk of the open stream; a chunk whose [id] is not its own is ignored. A bad block (under 4 or over
-     *  120 bytes, header index over 88) is `BAD_REQUEST`, and one that would pass 60 s is `TOO_LARGE`; both drop the
-     *  open stream. [seq] is not required to be consecutive: each block carries its own state. */
+    @Synchronized fun isOpen(pkg: String, id: Int) = open[pkg]?.requestId == id
+
+    /** A chunk from the open stream; a chunk whose request id is not its own is ignored. A bad block (under 4 or
+     *  over 120 bytes, header index over 88) is `BAD_REQUEST`, one over 60 s is `TOO_LARGE`; both drop the stream. */
     @Synchronized fun chunk(pkg: String, id: Int, seq: Int, block: ByteArray) {
         val o = open[pkg]
-        if (o == null || o.id != id) return
-        if (block.size < AUDIO_BLOCK_MIN || block.size > AUDIO_BLOCK_MAX || block.u8(2) > 88) {
+        if (o == null || o.requestId != id) return
+        fun bad(status: Int): Nothing {
             open.remove(pkg)
-            throw RpcError(RpcStatus.BAD_REQUEST)
+            results.remove(pkg)
+            throw RpcError(status)
         }
+        if (block.size < AUDIO_BLOCK_MIN || block.size > AUDIO_BLOCK_MAX || block.u8(2) > 88) bad(RpcStatus.BAD_REQUEST)
         val samples = (block.size - 3) * 2
-        if (o.samples + samples > AUDIO_SAMPLES_MAX) {
-            open.remove(pkg)
-            throw RpcError(RpcStatus.TOO_LARGE)
-        }
+        if (o.samples + samples > AUDIO_SAMPLES_MAX) bad(RpcStatus.TOO_LARGE)
         o.blocks += block
         o.samples += samples
     }
 
-    @Synchronized fun cached(pkg: String, id: Int): List<ByteArray>? = done[pkg]?.takeIf { it.first == id }?.second
-
-    @Synchronized fun pending(pkg: String, id: Int): Pair<List<ByteArray>, Int>? =
-        open[pkg]?.takeIf { it.id == id }?.let { it.blocks to it.samples }
-
-    /** The upload succeeded: drops the open stream and caches its transcript for a repeated finish. */
-    @Synchronized fun finish(pkg: String, id: Int, records: List<ByteArray>) {
-        open.remove(pkg)
-        done[pkg] = id to records
+    @Synchronized fun result(pkg: String, operation: ByteArray): SpeechResult? {
+        val r = results[pkg]?.takeIf { same(it.operation, operation) } ?: return null
+        return SpeechResult(r.pending, r.text, r.error)
     }
 
-    @Synchronized fun drop(pkg: String, id: Int) {
-        if (open[pkg]?.id == id) open.remove(pkg)
+    /** Validates and closes the open stream for finalization; null when the operation is unknown or not ready. */
+    @Synchronized fun take(pkg: String, operation: ByteArray): Pair<List<ByteArray>, Int>? {
+        val o = open[pkg]?.takeIf { same(it.operation, operation) } ?: return null
+        if (o.samples < AUDIO_SAMPLES_MIN) {
+            open.remove(pkg)
+            results.remove(pkg)
+            throw RpcError(RpcStatus.BAD_REQUEST)
+        }
+        open.remove(pkg)
+        return o.blocks to o.samples
     }
 
-    @Synchronized fun cancel(pkg: String) {
-        open.remove(pkg)
-        done.remove(pkg)
+    @Synchronized fun complete(pkg: String, operation: ByteArray, text: String) {
+        val r = results[pkg]?.takeIf { same(it.operation, operation) } ?: return
+        r.pending = false
+        r.text = text.trim()
+        r.error = null
+    }
+
+    @Synchronized fun fail(pkg: String, operation: ByteArray, error: Int) {
+        val r = results[pkg]?.takeIf { same(it.operation, operation) } ?: return
+        r.pending = false
+        r.text = null
+        r.error = error
+    }
+
+    @Synchronized fun cancel(pkg: String, operation: ByteArray) {
+        if (open[pkg]?.let { same(it.operation, operation) } == true) open.remove(pkg)
+        if (results[pkg]?.let { same(it.operation, operation) } == true) results.remove(pkg)
     }
 }

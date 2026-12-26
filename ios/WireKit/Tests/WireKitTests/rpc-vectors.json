@@ -1039,13 +1039,6 @@
   }
  ],
  "audio": {
-  "noteMode": {
-   "operation": "04040404040404040404040404040404",
-   "start": "52315101420401",
-   "append": "5231510142040104040404040404040404040404040404",
-   "finish": "52315102420504040404040404040404040404040404",
-   "pending": "0104040404040404040404040404040404"
-  },
   "note": "0x42 audio.transcribe: ADPCM blocks (SDK encode_block/decode_block), WAV, Groq multipart and transcript records",
   "adpcm": [
    {
