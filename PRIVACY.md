@@ -1,6 +1,6 @@
 # FMC Companion privacy policy
 
-Last updated: November 19, 2026
+Last updated: December 26, 2026
 
 FMC Companion (iOS and Android) installs watch faces, firmware and apps on the CMF Watch Pro 2 and passes data
 between the phone and the apps on the watch. It has no ads and no tracking, and it doesn't sell or share your data.
@@ -31,6 +31,8 @@ It counts anonymous usage events (see below).
 - **What plays (Android).** When you allow a watch app to use media, the title, artist and player of what plays on
   the phone go to the watch, and the watch can play, pause and skip.
 - **Notifications (Android).** When you allow a watch app to use notifications, their text is sent only to the watch.
+- **Voice transcription (on-device default).** By default, FMC Companion transcribes watch-recorded speech using your phone's built-in speech recognizer (Android `SpeechRecognizer` / Apple `SFSpeechRecognizer`). Recorded audio is processed in memory (or a short-lived temporary file on iOS deleted immediately after recognition), is not retained by Companion, and is never logged. The resulting transcript is sent to the watch over Bluetooth.
+- **Documents folder.** When you allow a watch app to use a documents folder and choose a folder on your phone, that app can list, read, create, edit, and delete existing and new supported text files (`.md`, `.markdown`, `.txt`) in that folder. Files and transcripts saved there remain in your folder until you or the app deletes them.
 
 ## What leaves the phone
 
@@ -44,6 +46,7 @@ It counts anonymous usage events (see below).
   you allowed for it (GET, POST, PUT, PATCH, DELETE). The request carries what the watch app put in it, the headers
   you set for that app and host, and the cookies that host set earlier. The host's answer goes to the watch.
 - **Updates (Android).** The app checks GitHub for a newer release.
+- **Optional third-party voice transcription (Groq).** If you grant `groq`, enter your own Groq API key, and configure Groq as fallback or primary transcriber, recorded speech is sent as a WAV file to `https://api.groq.com/openai/v1/audio/transcriptions` (`whisper-large-v3-turbo`) for transcription. Your Groq API key is stored encrypted on the phone (iOS Keychain, Android Keystore) and is sent only to `api.groq.com`—never to the watch or logs. Audio is not retained by Companion after the request finishes.
 
 ## Anonymous usage statistics
 
