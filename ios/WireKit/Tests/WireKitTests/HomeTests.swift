@@ -69,6 +69,7 @@ private func list(_ v: [String: Any], _ key: String) -> [[String: Any]] { v[key]
 }
 
 @MainActor private final class HomeHost: RPCHost {
+    func transcribe(_ package: String, wav: Data) async throws -> String { throw RPCStatus.unavailable }
     var given: [String: Bool] = [:]
     var asked: [String] = []
     var show = false

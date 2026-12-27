@@ -565,6 +565,7 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
         if on("documents") { ids += Array(RPCMethod.docList...RPCMethod.docDelete) }
         if on("home") {
             ids += [RPCMethod.homeRooms, RPCMethod.homeControls, RPCMethod.homeScenes, RPCMethod.homeSet, RPCMethod.homeScene]
+        }
         ids += RPCMethod.free
         return ids.isEmpty ? [] : [Data(ids)]
     case RPCMethod.calendar:
