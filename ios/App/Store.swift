@@ -45,6 +45,11 @@ struct StoreHome: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                     .listRowBackground(Color.clear)
                     .navigationLinkIndicatorVisibility(.hidden)
+                Color.clear
+                    .frame(height: 80)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
         }
     }

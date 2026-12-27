@@ -71,7 +71,7 @@ fun LazyListScope.storeHome(model: AppModel, apps: List<WatchApp>, query: String
             if (filter != StoreFilter()) TextButton({ set(StoreFilter()) }) { Text(stringResource(R.string.clear_filters)) }
         }
     }
-    item("end") { Spacer(Modifier.height(24.dp)) }
+    item("end") { Spacer(Modifier.height(80.dp)) }
 }
 
 /** All, then the categories the store has apps in, the biggest first; the order doesn't move with a search. */
