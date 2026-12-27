@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import android.content.ComponentName
 import android.content.Intent
@@ -447,12 +448,17 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
         Bar(stringResource(R.string.apps)) {
             // a .wp2app from the phone's files, for app developers: no store, no computer link to the watch
             val file = AppUpdates.fromFile
+            val busy = model.isChecking || model.installing || file != null || AppUpdates.progress.isNotEmpty() || AppUpdates.queued.isNotEmpty()
             if (file != null) CircularProgressIndicator({ (AppUpdates.progress[file] ?: 0.0).toFloat() },
                 Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
-            else if (!showAll && !editing && model.loader != null) IconButton({ pick.launch(arrayOf("*/*")) }) {
+            else if (!showAll && !editing && loader != null) IconButton({ pick.launch(arrayOf("*/*")) }) {
                 Icon(Icons.Default.Add, stringResource(R.string.install_from_file))
             }
-            if (!showAll && all.size > 1 && model.loader?.figos != true) TextButton({
+            if (!showAll && !editing && loader != null) IconButton(connect, enabled = !busy) {
+                if (model.isChecking) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, stringResource(R.string.sync_from_watch))
+            }
+            if (!showAll && all.size > 1 && loader?.figos != true) TextButton({
                 if (editing) scope.launch { AppOrder.send(context, model) }
                 editing = !editing
             }) { Text(if (editing) stringResource(R.string.done) else stringResource(R.string.edit)) }

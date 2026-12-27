@@ -638,13 +638,23 @@ struct AppsView: View {
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: showAll ? Text("Search the Store") : Text("Search"))
         .toolbar {
             // a .wp2app from Files, for app developers: no store, no computer link to the watch
-            if let file = AppUpdates.shared.fromFile {
-                ToolbarItem(placement: .topBarLeading) {
-                    ProgressRing(value: AppUpdates.shared.progress[file]).frame(width: 24, height: 24)
-                }
-            } else if !showAll, !editMode.isEditing, watch.loader != nil {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Install from File", systemImage: "plus") { picking = true }
+            if !showAll, !editMode.isEditing, loader != nil {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    if let file = AppUpdates.shared.fromFile {
+                        ProgressRing(value: AppUpdates.shared.progress[file]).frame(width: 24, height: 24)
+                    } else {
+                        Button("Install from File", systemImage: "plus") { picking = true }
+                    }
+                    Button {
+                        Task { await watch.check() }
+                    } label: {
+                        if watch.isChecking {
+                            ProgressView()
+                        } else {
+                            Label("Sync from Watch", systemImage: "arrow.clockwise")
+                        }
+                    }
+                    .disabled(watch.isChecking || watch.installing || !AppUpdates.shared.progress.isEmpty || !AppUpdates.shared.queued.isEmpty)
                 }
             }
             // the order rides in the App Loader, which figOS doesn't have

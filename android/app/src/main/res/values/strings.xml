@@ -183,6 +183,7 @@
     <string name="doc_folder_disclosure">This app can read, change and delete text files in the selected folder.</string>
     <string name="app_busy">%1$s or the Apps menu is open on the watch. Go back to the watch face, then try again.</string>
     <string name="install_from_file">Install from file</string>
+    <string name="sync_from_watch">Sync from watch</string>
     <string name="not_a_package">That file isn\'t a watch app package (.wp2app).</string>
     <string name="app_running">%1$s is running on the watch. If it is a page next to the watch face, remove the page first: on the watch, long press %1$s in Apps → Remove page. Else go back to the watch face. Then try again.</string>
     <string name="delete_app_title">Delete %1$s from the watch?</string>
