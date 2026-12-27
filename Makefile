@@ -27,7 +27,7 @@ ios-device:
 # needs JDK 17, ANDROID_HOME and a device or emulator in adb
 android:
 	cd android && ./gradlew installDebug
-	adb shell am start -n $(APP_ID)/.MainActivity
+	adb shell am start -n $(APP_ID).dev/$(APP_ID).MainActivity
 
 # signed with android/keystore.properties; bump versionCode in android/app/build.gradle.kts first
 CODE = $$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' android/app/build.gradle.kts)
