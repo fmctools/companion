@@ -523,7 +523,7 @@ class RpcTest {
 
     @Test fun home() = runBlocking {
         val p = FakePhone()
-        for (m in listOf("A0", "A1 0001", "A2", "A3 0001 00 0001 00", "A4 0001 00"))
+        for (m in listOf("B0", "B1 0001", "B2", "B3 0001 00 0001 00", "B4 0001 00"))
             assertEquals(RpcStatus.UNAVAILABLE, status(answer("a", hex("523151 01 $m".replace(" ", "")), p)), "Android has no Home: $m")
         assertEquals(emptyList(), p.asked, "and asks nothing")
     }
