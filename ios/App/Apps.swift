@@ -947,14 +947,6 @@ struct AppView: View {
             await StoreApps.shared.load()
             if !store { await StoreApps.shared.loadSettingsPage(name) }
         }
-        .confirmationDialog("Reset permissions for \(name)?", isPresented: $resetting, titleVisibility: .visible) {
-            Button("Reset", role: .destructive) { perms.reset(name) }
-        }
-        .confirmationDialog("Delete \(app.title) from the watch?", isPresented: $deleting, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                if let slot = app.slot { Task { await AppUpdates.shared.remove(name, slot: slot, watch) } }
-            }
-        } message: { Text("Its data on the watch goes too.") }
     }
 
     @ViewBuilder private func storeSections(_ app: WatchApp, _ listing: StoreApps.Listing) -> some View {
@@ -1151,6 +1143,10 @@ struct AppView: View {
                 }
                 Section {
                     Button("Reset permissions", role: .destructive) { resetting = true }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .confirmationDialog("Reset permissions for \(name)?", isPresented: $resetting, titleVisibility: .visible) {
+                            Button("Reset", role: .destructive) { perms.reset(name) }
+                        }
                 } footer: {
                     Text("\(app.title) asks again the next time it needs something.")
                 }
@@ -1168,6 +1164,12 @@ struct AppView: View {
                 // last, as in iOS Settings: the one thing here that can't be undone
                 Section {
                     Button("Delete from the Watch", role: .destructive) { deleting = true }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .confirmationDialog("Delete \(app.title) from the watch?", isPresented: $deleting, titleVisibility: .visible) {
+                            Button("Delete", role: .destructive) {
+                                Task { await AppUpdates.shared.remove(name, slot: slot, watch) }
+                            }
+                        } message: { Text("Its data on the watch goes too.") }
                         .disabled(AppUpdates.shared.progress[name] != nil)
                 } footer: {
                     Text("Removes \(app.title) and its data from the watch, and forgets its permissions.")
