@@ -179,6 +179,7 @@ private val EMPTY = Card.Widgets(emptyList())
 private val Card.tiles get() = (this as? Card.Widgets)?.widgets ?: emptyList()
 
 object WidgetsModel {
+    private var watchId: String? = null
     var device by mutableStateOf("watch_pro_2")
         private set
     /** The list as the watch last told it; null = not read yet. */
@@ -264,16 +265,23 @@ object WidgetsModel {
         }
     }
 
+    internal fun selectWatch(id: String?, device: String) {
+        // Two watches of the same model can report identical cards.
+        if (id == null || id != watchId || device != this.device) {
+            onWatch = null
+            strip = CardStrip(emptyList(), 0)
+        }
+        watchId = id
+        this.device = device
+    }
+
     private suspend fun run(context: Context, store: SecureStore, bind: Boolean, body: suspend (StockSession) -> Unit) {
         if (busy) return
         busy = true
         error = null
         try {
-            val before = device
             withStockSession(context, store, bind, before = { link ->
-                device = watchDevice(link.watchName)
-                // another watch than the one read: its list isn't this draft's
-                if (device != before) { onWatch = null; strip = CardStrip(emptyList(), 0) }
+                selectWatch(link.watchId, watchDevice(link.watchName))
             }) { session, _ -> body(session) }
         } catch (e: CancellationException) {
             throw e
@@ -290,7 +298,7 @@ object WidgetsModel {
 
     /** Screenshots (`--es widgets <device>`, DEBUG): the list the watch ships with, without Bluetooth. */
     fun demo(device: String) {
-        this.device = device
+        selectWatch(null, device)
         fun t(vararg ids: Int) = Card.Widgets(ids.map { CardWidget(it, if (it == 90) 2 else 0) })
         show(if (device == "watch_3_pro") CardList(false, listOf(0x21, 0x19, 0x1A, 0x1B, 0x1C).map { Card.Mapped(it) } +
             listOf(t(12, 11, 13, 21), Card.Widgets(listOf(CardWidget(0x18, 1)))))
