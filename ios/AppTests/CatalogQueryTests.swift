@@ -2,6 +2,24 @@ import Foundation
 import Testing
 @testable import FMC_Companion
 
+struct PendingLikesTests {
+    @Test func ignoresRepeatTapUntilCompletion() {
+        var pending = PendingLikes()
+        func begin(_ user: String, _ face: String) -> Bool {
+            pending.begin(user: user, face: face)
+        }
+
+        #expect(begin("me", "a"))
+        #expect(!begin("me", "a"))
+        #expect(begin("me", "b"))
+        #expect(begin("other", "a"))
+
+        pending.finish(user: "me", face: "a")
+        #expect(begin("me", "a"))
+        #expect(!begin("me", "b"))
+    }
+}
+
 /// Same cases as android CatalogQueryTest.kt.
 struct CatalogQueryTests {
     let me = "852gi1yb7gjr4tk"

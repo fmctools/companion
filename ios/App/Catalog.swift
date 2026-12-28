@@ -130,7 +130,26 @@ struct CatalogQuery: Hashable {
     static func nearEnd(_ index: Int, of count: Int) -> Bool { index >= count - 8 }
 }
 
+struct PendingLikes {
+    private struct Key: Hashable {
+        let user: String
+        let face: String
+    }
+
+    private var requests: Set<Key> = []
+
+    mutating func begin(user: String, face: String) -> Bool {
+        requests.insert(Key(user: user, face: face)).inserted
+    }
+
+    mutating func finish(user: String, face: String) {
+        requests.remove(Key(user: user, face: face))
+    }
+}
+
 @MainActor @Observable final class Catalog {
+    @ObservationIgnored private var pendingLikes = PendingLikes()
+
     /// The list on screen, as `query` asked for it.
     private(set) var query = CatalogQuery()
     private(set) var faces: [Watchface] = []
@@ -253,6 +272,9 @@ struct CatalogQuery: Hashable {
     /// Likes or unlikes as the signed-in user; the count moves at once and back if the server says no.
     func toggleLike(_ face: Watchface, account: Account) async {
         guard let user = account.user else { return }
+        guard pendingLikes.begin(user: user.id, face: face.id) else { return }
+        defer { pendingLikes.finish(user: user.id, face: face.id) }
+
         let before = (myLikes[face.id], likeCount(face))
         var r: URLRequest
         if let mine = before.0 {
