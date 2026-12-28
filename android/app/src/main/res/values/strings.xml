@@ -422,6 +422,7 @@
     <string name="slot">Slot</string>
     <string name="couldnt_install_app">Couldn’t install %1$s</string>
     <string name="couldnt_delete_app">Couldn’t delete %1$s</string>
+    <string name="apps_changed">The watch or its apps have changed. Refresh the list and try again.</string>
     <string name="not_a_watch_app">Not a watch app</string>
     <string name="apps_need_patched_install">Apps need the patched firmware on the watch. Install it on the Firmware page first.</string>
     <!-- figOS -->

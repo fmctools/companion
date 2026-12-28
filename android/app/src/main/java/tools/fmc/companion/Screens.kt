@@ -40,7 +40,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import tools.fmc.companion.wire.FIGOS_SLOT
+import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.FigosFace
 import tools.fmc.companion.wire.UploadError
 import tools.fmc.companion.wire.WireError
@@ -479,12 +479,12 @@ private fun FigosFacePicture(face: FigosFace, modifier: Modifier = Modifier) {
 
 /** The faces figOS has, its own and the installed apps' (`faces`), as the Watch tab shows the stock's. */
 @Composable
-private fun FigosFacesOnWatch(model: AppModel, faces: List<FigosFace>) {
+private fun FigosFacesOnWatch(model: AppModel, loader: LoaderState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<FigosFace?>(null) }
+    var deleting by remember { mutableStateOf<Pair<String, AppRemoval>?>(null) }
     // the apps' pictures are the store's
     LaunchedEffect(Unit) { StoreApps.load() }
     InstallErrorDialog(model)
@@ -496,17 +496,20 @@ private fun FigosFacesOnWatch(model: AppModel, faces: List<FigosFace>) {
         }
         busy = false
     }
-    deleting?.let { face ->
-        DeleteFaceDialog(face.name, { deleting = null }) {
+    deleting?.let { (name, target) ->
+        DeleteFaceDialog(name, { deleting = null }) {
             deleting = null
-            face.app?.let { change { AppUpdates.remove(context, model, it, FIGOS_SLOT) } }
+            change { AppUpdates.remove(context, model, target) }
         }
     }
     Section(stringResource(R.string.watch_faces)) {
-        FaceRow(faces, { it.id }) { face ->
+        FaceRow(loader.figosFaces.orEmpty(), { it.id }) { face ->
             // figOS's own faces stay; only an installed app can go
-            val installed = model.loader?.figosApps.orEmpty().any { it.id == face.app }
-            FaceMenu(busy, { change { model.show(face) } }, if (installed) ({ deleting = face }) else null) { m ->
+            val installed = loader.figosApps?.firstOrNull { it.id == face.app }
+            val delete: (() -> Unit)? = installed?.let { app ->
+                { deleting = face.name to AppRemoval(WatchApp.figos(app), loader) }
+            }
+            FaceMenu(busy, { change { model.show(face) } }, delete) { m ->
                 FaceTile(face.name, face.active, m) { FigosFacePicture(face, it) }
             }
         }
@@ -833,8 +836,8 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                 }
             }
             // figOS has faces of its own: the same row, from its console
-            val figosFaces = model.loader?.figosFaces
-            if (model.runsFigos && !figosFaces.isNullOrEmpty()) item { FigosFacesOnWatch(model, figosFaces) }
+            val loader = model.loader
+            if (model.runsFigos && loader != null && !loader.figosFaces.isNullOrEmpty()) item { FigosFacesOnWatch(model, loader) }
             // faces and firmware are the watch's: only while it is connected; figOS shows none of the stock's
             if (model.phase is Phase.Checked && !model.runsFigos) item {
                 var reading by remember { mutableStateOf(false) }

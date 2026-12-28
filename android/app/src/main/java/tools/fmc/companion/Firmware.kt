@@ -796,7 +796,10 @@ suspend fun figosInstall(context: Context, model: AppModel, pkg: ByteArray, id: 
         tools.fmc.companion.wire.figosInstalled(it, id)
     }
 
-suspend fun kRun(context: Context, model: AppModel, body: suspend (KSession) -> Unit) {
+suspend fun kRun(context: Context, model: AppModel, body: suspend (KSession) -> Unit) =
+    withWatchSession(context, model) { session, _ -> body(session) }
+
+internal suspend fun withWatchSession(context: Context, model: AppModel, body: suspend (KSession, String?) -> Unit) {
     val services = model.services
     if (services) RpcService.stop(context)
     val link = BleLink(context)
@@ -809,7 +812,7 @@ suspend fun kRun(context: Context, model: AppModel, body: suspend (KSession) -> 
             kLock.withLock {
                 val (session, secret) = KSession.open(link, register = false)
                 model.store["k-${link.watchId}"] = secret
-                body(session)
+                body(session, link.watchId)
             }
         }
     } finally {

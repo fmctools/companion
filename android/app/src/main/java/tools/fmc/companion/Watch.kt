@@ -62,14 +62,14 @@ suspend fun readWatch(context: Context, store: SecureStore): LoaderState? {
                 val cached = store[account]
                 val (session, secret) = KSession.open(link, cached, register = false)
                 store[account] = secret
-                readLoader(session)?.let { return@withTimeout withFigosApps(session, it) }
+                readLoader(session)?.let { return@withTimeout withFigosApps(session, it.copy(watchId = link.watchId)) }
                 // K changes with a factory reset: a cached one that gets no answer is read again once, and only asked
                 // again when it really changed (FMC Systems' review of the iOS app: no second 2.5 s on stock watches)
                 if (cached == null) return@withTimeout null
                 val (fresh, newSecret) = KSession.open(link, register = false)
                 if (newSecret == cached) return@withTimeout null
                 store[account] = newSecret
-                readLoader(fresh)?.let { withFigosApps(fresh, it) }
+                readLoader(fresh)?.let { withFigosApps(fresh, it.copy(watchId = link.watchId)) }
             }
         }
     } finally {

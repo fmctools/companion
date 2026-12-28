@@ -120,7 +120,10 @@ import tools.fmc.companion.wire.FigosApp
 import tools.fmc.companion.wire.FigosError
 import tools.fmc.companion.wire.FigosFace
 import tools.fmc.companion.wire.KIND_WASM
+import tools.fmc.companion.wire.figosList
 import tools.fmc.companion.wire.figosRemove
+import tools.fmc.companion.wire.readLoader
+import tools.fmc.companion.wire.matchesRemoval
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -158,10 +161,11 @@ class WatchApp(val name: String, val header: PackageHeader? = null, val slot: In
     val update get() = header?.let { h -> StoreApps.latest(name)?.takeIf { it.version > h.version } }
 
     companion object {
+        fun figos(app: FigosApp) = WatchApp(app.id, PackageHeader(KIND_WASM, app.id, app.version), FIGOS_SLOT, app.name)
+
         fun all(loader: LoaderState?, grants: Grants): List<WatchApp> {
-            val installed = if (loader?.figos == true) loader.figosApps.orEmpty().map {
-                WatchApp(it.id, PackageHeader(KIND_WASM, it.id, it.version), FIGOS_SLOT, it.name)
-            } else (loader?.apps ?: emptyMap()).toSortedMap().map { (slot, h) -> WatchApp(h.name, h, slot) }
+            val installed = if (loader?.figos == true) loader.figosApps.orEmpty().map { figos(it) }
+                else (loader?.apps ?: emptyMap()).toSortedMap().map { (slot, h) -> WatchApp(h.name, h, slot) }
             val names = installed.map { it.name }.toSet()
             return installed + grants.packages().filter { it !in names }.map { WatchApp(it) }
         }
@@ -432,7 +436,7 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
     // kept like the tab: Back from an app comes to the same search and filter
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable(stateSaver = StoreFilter.Saver) { mutableStateOf(StoreFilter()) }
-    var deleting by remember { mutableStateOf<WatchApp?>(null) }
+    var deleting by remember { mutableStateOf<AppRemoval?>(null) }
     var order by remember { mutableStateOf(AppOrder.of(context)) }
     val scope = rememberCoroutineScope()
     val askOs = rememberAskOs()
@@ -453,7 +457,9 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
         uri?.let { scope.launch { AppUpdates.installFile(context, model, it) } }
     }
     InstallErrorDialog(model)
-    deleting?.let { app -> DeleteDialog(app, { deleting = null }) { app.slot?.let { scope.launch { AppUpdates.remove(context, model, app.name, it) } } } }
+    deleting?.let { target ->
+        DeleteDialog(target.app, { deleting = null }) { scope.launch { AppUpdates.remove(context, model, target) } }
+    }
     Column {
         Bar(stringResource(R.string.apps)) {
             // a .wp2app from the phone's files, for app developers: no store, no computer link to the watch
@@ -563,7 +569,7 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 AppIcon(app.name)
                                 Text(app.title, Modifier.weight(1f))
-                                IconButton({ deleting = app }) {
+                                IconButton({ deleting = AppRemoval(app, loader) }) {
                                     Icon(Icons.Default.Delete, stringResource(R.string.delete), tint = Fmc.danger)
                                 }
                                 IconButton({ move(i - 1) }, enabled = i > 0) {
@@ -744,7 +750,8 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
 
     InstallErrorDialog(model)
-    val app = WatchApp.all(model.listedLoader, grants).firstOrNull { it.name == name } ?: WatchApp(name)
+    val loader = model.listedLoader
+    val app = WatchApp.all(loader, grants).firstOrNull { it.name == name } ?: WatchApp(name)
     val listing = StoreApps.listing(name)
     val requested = grants.caps(name)
     val caps = requested.filterNot { it == "hosted" }
@@ -950,13 +957,15 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                 }
                 // last: the one thing here that can't be undone
                 item {
-                    var confirm by remember { mutableStateOf(false) }
+                    var deleting by remember { mutableStateOf<AppRemoval?>(null) }
                     val scope = rememberCoroutineScope()
                     Section(footer = stringResource(R.string.delete_app_footer, app.title)) {
-                        Text(stringResource(R.string.delete_from_watch), Modifier.fillMaxWidth().clickable(enabled = name !in AppUpdates.progress) { confirm = true },
+                        Text(stringResource(R.string.delete_from_watch), Modifier.fillMaxWidth().clickable(enabled = name !in AppUpdates.progress) { deleting = AppRemoval(app, loader) },
                             color = Fmc.danger)
                     }
-                    if (confirm) DeleteDialog(app, { confirm = false }) { scope.launch { AppUpdates.remove(context, model, name, slot) } }
+                    deleting?.let { target ->
+                        DeleteDialog(target.app, { deleting = null }) { scope.launch { AppUpdates.remove(context, model, target) } }
+                    }
                 }
             }
             }
@@ -1085,13 +1094,24 @@ object AppUpdates {
         }
     }
 
-    suspend fun remove(context: Context, model: AppModel, name: String, slot: Int) {
+    suspend fun remove(context: Context, model: AppModel, target: AppRemoval) {
+        val name = target.app.name
+        val slot = target.app.slot ?: return
         if (name in progress) return
         val title = StoreApps.listing(name)?.name ?: name
         progress[name] = 0.0
         try {
-            if (slot == FIGOS_SLOT) kRun(context, model) { it.ping(); figosRemove(it, name) }
-            else kRun(context, model) { tools.fmc.companion.wire.remove(it, slot) }
+            withWatchSession(context, model) { session, watchId ->
+                check(watchId != null && watchId == target.loader?.watchId) { str(R.string.apps_changed) }
+                val state = readLoader(session)
+                val current = if (state?.figos == true && target.app.figos) {
+                    session.ping()
+                    state.copy(figosApps = figosList(session))
+                } else state
+                check(target.loader?.matchesRemoval(watchId, current, slot, name) == true) { str(R.string.apps_changed) }
+                if (target.app.figos) figosRemove(session, name)
+                else tools.fmc.companion.wire.remove(session, slot)
+            }
             DevLog.log(context, "$name removed from slot $slot")
             Analytics.track("app_removed", mapOf("app" to name))
             // as phones do on uninstall: a reinstall asks again
@@ -1112,6 +1132,9 @@ object AppUpdates {
         }
     }
 }
+
+/** Keep the row and the watch that supplied it together through refreshes. */
+class AppRemoval(val app: WatchApp, val loader: LoaderState?)
 
 @Composable
 fun DeleteDialog(app: WatchApp, dismiss: () -> Unit, delete: () -> Unit) = AlertDialog(onDismissRequest = dismiss,

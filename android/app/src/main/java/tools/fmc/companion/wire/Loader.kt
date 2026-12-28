@@ -21,7 +21,8 @@ data class Stub(val version: Long, val abiMinor: Int?, val model: Int = MODEL_WP
 data class LoaderState(val stub: Stub, val loader: PackageHeader?, val apps: Map<Int, PackageHeader>,
                        val figos: Boolean = false, val figosApps: List<FigosApp>? = null,
                        /** figOS's `faces`; null until read, and on a figOS that doesn't know the command. */
-                       val figosFaces: List<FigosFace>? = null) {
+                       val figosFaces: List<FigosFace>? = null,
+                       val watchId: String? = null) {
     /** How many app slots this stub has. */
     val slots get() = appSlots(stub.version, stub.model)
 }
@@ -55,4 +56,17 @@ suspend fun readLoader(s: Requester, probeMs: Long = 2500): LoaderState? {
     val apps = sortedMapOf<Int, PackageHeader>()
     if (!figos) for (slot in 0 until appSlots(stub.version, stub.model)) read(slot)?.let { apps[slot] = it }
     return LoaderState(stub, read(LOADER_SLOT), apps, figos)
+}
+
+/** Compare the confirmed row with a fresh read on the connection that will send DELETE. */
+fun LoaderState.matchesRemoval(connectedId: String?, current: LoaderState?, slot: Int, name: String): Boolean {
+    if (watchId == null || watchId != connectedId || current == null || figos != current.figos) return false
+    if (figos) {
+        if (slot != FIGOS_SLOT) return false
+        val selected = figosApps?.singleOrNull { it.id == name } ?: return false
+        val installed = current.figosApps?.singleOrNull { it.id == name } ?: return false
+        return selected.version == installed.version && selected.bytes == installed.bytes
+    }
+    val selected = apps[slot] ?: return false
+    return selected.kind == 0 && selected.name == name && selected == current.apps[slot]
 }
