@@ -50,6 +50,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** The signed-in user's likes: face id → like id ("" while the create is in flight). */
     var myLikes by mutableStateOf<Map<String, String>>(emptyMap())
         private set
+    private val likesSession = LikesSession { myLikes = emptyMap() }
     /** Faces of the Watch tab's dials, by dial id: from the lists loaded and from the slim index. */
     var dials by mutableStateOf<Map<Long, DialFace>>(emptyMap())
         private set
@@ -132,8 +133,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** The signed-in user's own likes, for the hearts; nothing signed out. */
     suspend fun loadMyLikes() {
-        val u = user ?: run { myLikes = emptyMap(); return }
-        runCatching { Catalog.myLikes(u.id, account.token) }.onSuccess { myLikes = it }
+        val id = user?.id
+        likesSession.switchTo(id)
+        if (id == null) return
+        likesSession.request { Catalog.myLikes(id, account.token) }?.onSuccess { myLikes = it }
     }
 
     /** Likes or unlikes as the signed-in user; the count moves at once and back if the server says no. */
@@ -149,9 +152,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             myLikes = myLikes + (face.id to "")
             counts = counts + (face.id to count + 1)
         }
-        runCatching {
-            if (mine != null) Catalog.unlike(mine, account.token)
-            else myLikes = myLikes + (face.id to Catalog.like(u.id, face.id, account.token))
+        val result = likesSession.request {
+            if (mine != null) {
+                Catalog.unlike(mine, account.token)
+                null
+            } else Catalog.like(u.id, face.id, account.token)
+        } ?: return
+        result.onSuccess { id ->
+            if (id != null) myLikes = myLikes + (face.id to id)
         }.onFailure {
             myLikes = if (mine != null) myLikes + (face.id to mine) else myLikes - face.id
             counts = counts + (face.id to count)
@@ -348,7 +356,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun signOut() {
         account.signOut()
-        myLikes = emptyMap()
+        likesSession.switchTo(null)
     }
 
     suspend fun deleteAccount() {
