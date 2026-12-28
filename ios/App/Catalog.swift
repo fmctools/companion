@@ -254,10 +254,10 @@ struct CatalogQuery: Hashable {
     /// Likes or unlikes as the signed-in user; the count moves at once and back if the server says no.
     func toggleLike(_ face: Watchface, account: Account) async {
         guard let user = account.user else { return }
+        let before = (myLikes[face.id], likeCount(face))
         guard pendingLikes.begin(user: user.id, face: face.id) else { return }
         defer { pendingLikes.finish(user: user.id, face: face.id) }
 
-        let before = (myLikes[face.id], likeCount(face))
         var r: URLRequest
         if let mine = before.0 {
             guard !mine.isEmpty else { return } // its create is still in flight
