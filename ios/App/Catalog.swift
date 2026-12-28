@@ -130,26 +130,7 @@ struct CatalogQuery: Hashable {
     static func nearEnd(_ index: Int, of count: Int) -> Bool { index >= count - 8 }
 }
 
-struct PendingLikes {
-    private struct Key: Hashable {
-        let user: String
-        let face: String
-    }
-
-    private var requests: Set<Key> = []
-
-    mutating func begin(user: String, face: String) -> Bool {
-        requests.insert(Key(user: user, face: face)).inserted
-    }
-
-    mutating func finish(user: String, face: String) {
-        requests.remove(Key(user: user, face: face))
-    }
-}
-
 @MainActor @Observable final class Catalog {
-    @ObservationIgnored private var pendingLikes = PendingLikes()
-
     /// The list on screen, as `query` asked for it.
     private(set) var query = CatalogQuery()
     private(set) var faces: [Watchface] = []
@@ -164,6 +145,7 @@ struct PendingLikes {
     /// Faces of the Watch tab's dials, by dial id: from the lists loaded and from the slim index.
     private(set) var dials: [UInt32: DialFace] = [:]
 
+    @ObservationIgnored private var pendingLikes = PendingLikes()
     private var page = 0
     /// Bumped by each new query: a page that comes back for an older one is dropped.
     private var generation = 0
@@ -436,5 +418,22 @@ enum FaceLink {
     /// PocketBase ids: 15 lowercase letters and digits. Also what makes a filter safe to build from one.
     static func isRecordID(_ s: String) -> Bool {
         s.count == 15 && s.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber) }
+    }
+}
+
+struct PendingLikes {
+    private struct Key: Hashable {
+        let user: String
+        let face: String
+    }
+
+    private var requests: Set<Key> = []
+
+    mutating func begin(user: String, face: String) -> Bool {
+        requests.insert(Key(user: user, face: face)).inserted
+    }
+
+    mutating func finish(user: String, face: String) {
+        requests.remove(Key(user: user, face: face))
     }
 }
