@@ -448,15 +448,18 @@ struct FigosFacesOnWatchSection: View {
     let faces: [FigosFace]
     @State private var error: String?
     @State private var busy = false
-    @State private var deleting: FigosFace?
+    @State private var deleting: (name: String, target: AppRemoval)?
 
     var body: some View {
         Section("Watch faces") {
             FaceRow {
                 ForEach(faces) { face in
                     // figOS's own faces stay; only an installed app can go
-                    let installed = watch.loader?.figosApps?.contains { $0.id == face.app } == true
-                    FaceMenu(busy: busy, show: { Task { await show(face) } }, delete: installed ? { deleting = face } : nil) {
+                    let installed = WatchApp.onWatch(watch.listedLoader).first { $0.figos && $0.name == face.app }
+                    let watchID = watch.listedWatchID
+                    FaceMenu(busy: busy, show: { Task { await show(face) } }, delete: installed.map { app in
+                        { deleting = (face.name, AppRemoval(app: app, watchID: watchID)) }
+                    }) {
                         FaceTile(name: face.name, active: face.active) { FigosFacePicture(face: face) }
                     }
                 }
@@ -467,7 +470,7 @@ struct FigosFacesOnWatchSection: View {
         .task { await StoreApps.shared.load() }
         .alert("Delete \(deleting?.name ?? "")?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }) {
             Button("Delete", role: .destructive) {
-                if let id = deleting?.app { Task { busy = true; await AppUpdates.shared.remove(id, slot: figosInstallSlot, watch); busy = false } }
+                if let target = deleting?.target { Task { busy = true; await AppUpdates.shared.remove(target, watch); busy = false } }
             }
             Button("Cancel", role: .cancel) {}
         } message: {

@@ -22,6 +22,7 @@ import WireKit
     }
 
     /// The last read while a new one runs: lists keep their rows through a refresh.
+    private(set) var listedWatchID: UUID?
     private(set) var lastLoader: LoaderState?
     var listedLoader: LoaderState? {
         if case .checking = phase { lastLoader } else { loader }
@@ -42,22 +43,28 @@ import WireKit
     /// the firmware and App Loader records the Firmware tab offers.
     private(set) var device = "watch_pro_2"
 
+    func didRead(_ state: LoaderState?, from watchID: UUID?) {
+        listedWatchID = watchID
+        lastLoader = state
+        phase = .checked(state)
+        runsFigos = state?.figos == true
+    }
+
     func check() async {
         lastCheck = .now
         phase = .checking
         do {
-            let state = try await read()
-            phase = .checked(state)
-            runsFigos = state?.figos == true
+            let (watchID, state) = try await read()
+            didRead(state, from: watchID)
             UserDefaults.standard.set(runsFigos, forKey: "runs-figos")
             Analytics.track("watch_connected", ["firmware": state == nil ? "stock" : "patched"])
-            lastLoader = state
             RPCListener.shared.update(state)
             // an order the watch refused with Busy goes now
             if AppOrder.shared.unsent { Task { await AppOrder.shared.send(self) } }
         } catch {
             phase = .failed(error.localizedDescription)
             lastLoader = nil
+            listedWatchID = nil
         }
     }
 
@@ -92,7 +99,7 @@ import WireKit
         }
     }
 
-    private func read() async throws -> LoaderState? {
+    private func read() async throws -> (UUID?, LoaderState?) {
         let link = BLELink()
         defer { link.disconnect() }
         let watchdog = Task {
@@ -103,7 +110,8 @@ import WireKit
         try await link.connect()
         AppOrder.shared.watch = link.watchID?.uuidString
         device = watchDevice(link.watchName)
-        return try await KLock.shared.run {
+        let watchID = link.watchID
+        let state: LoaderState? = try await KLock.shared.run {
             let (session, state) = try await Self.open(link)
             guard var state, state.figos else { return state }
             // figOS's apps come from its console; unread (a stock popup over figOS, say), the list says so
@@ -117,6 +125,7 @@ import WireKit
             do { state.figosFaces = try await figosFaces(session) } catch { await DevLog.shared.log("figOS faces: \(error)") }
             return state
         }
+        return (watchID, state)
     }
 
     /// A K session on `link` and the loader it reads: the cached K first, read again once when it gets no answer

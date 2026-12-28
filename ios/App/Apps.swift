@@ -513,15 +513,16 @@ struct AppsTab: View {
 }
 
 extension AppUpdates {
-    func remove(_ name: String, slot: Int, _ watch: WatchModel) async {
+    func remove(_ target: AppRemoval, _ watch: WatchModel) async {
+        let name = target.app.name
         guard progress[name] == nil else { return }
-        let title = StoreApps.shared.listing(name)?.name ?? name
+        let title = target.app.title
+        let failed = String(localized: "Couldn't delete \(title)")
         progress[name] = 0
         defer { progress[name] = nil }
-        if watch.loader?.figos == true { return await removeFigos(name, title: title, watch) }
         do {
-            try await FirmwareModel.remove(slot: slot)
-            DevLog.shared.log("\(name) removed from slot \(slot)")
+            try await FirmwareModel.remove(target)
+            DevLog.shared.log("\(name) removed from the watch")
             Analytics.track("app_removed", ["app": name])
             // as iOS does on uninstall: a reinstall asks again
             Permissions.shared.reset(name)
@@ -529,24 +530,7 @@ extension AppUpdates {
             await watch.check()
         } catch InstallError.busy {
             // the stub answers BUSY to removing a page's app even behind the face (cmf-watch-sdk docs/app-guide.md)
-            error = Failure(title: String(localized: "Couldn't delete \(title)"), message: String(localized: "\(title) is running on the watch. If it is a page next to the watch face, remove the page first: on the watch, long press \(title) in Apps → Remove page. Else go back to the watch face. Then try again."))
-        } catch {
-            self.error = Failure(title: String(localized: "Couldn't delete \(title)"), message: error.localizedDescription)
-        }
-    }
-}
-
-extension AppUpdates {
-    /// figOS removes the app with its data.
-    private func removeFigos(_ id: String, title: String, _ watch: WatchModel) async {
-        let failed = String(localized: "Couldn't delete \(title)")
-        do {
-            try await FirmwareModel.removeFigos(id: id)
-            DevLog.shared.log("\(id) removed from figOS")
-            Analytics.track("app_removed", ["app": id])
-            Permissions.shared.reset(id)
-            PhoneServices.storage.clear(id)
-            await watch.check()
+            error = Failure(title: failed, message: String(localized: "\(title) is running on the watch. If it is a page next to the watch face, remove the page first: on the watch, long press \(title) in Apps → Remove page. Else go back to the watch face. Then try again."))
         } catch FigosError.notRemoved(let why) {
             error = Failure(title: failed, message: String(localized: "figOS didn't remove it: \(why)"))
         } catch FigosError.refused(let why) {
@@ -592,7 +576,7 @@ struct AppsView: View {
     @State private var query = ""
     @State private var filter = StoreFilter()
     /// the app a swipe asked to delete, till the dialog answers
-    @State private var deleting: WatchApp?
+    @State private var deleting: AppRemoval?
     @State private var topOriginY: CGFloat?
     @State private var showBackToTop = false
 
@@ -703,10 +687,10 @@ struct AppsView: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
             if case .success(let url) = result { Task { await AppUpdates.shared.installFile(url, watch) } }
         }
-        .confirmationDialog("Delete \(deleting?.title ?? "") from the watch?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
-                            titleVisibility: .visible, presenting: deleting) { app in
+        .confirmationDialog("Delete \(deleting?.app.title ?? "") from the watch?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible, presenting: deleting) { target in
             Button("Delete", role: .destructive) {
-                if let slot = app.slot { Task { await AppUpdates.shared.remove(app.name, slot: slot, watch) } }
+                Task { await AppUpdates.shared.remove(target, watch) }
             }
         } message: { _ in Text("Its data on the watch goes too.") }
         .environment(\.editMode, $editMode)
@@ -921,7 +905,8 @@ struct AppsView: View {
     }
 
     private func row(_ app: WatchApp) -> some View {
-        NavigationLink(value: app.name) {
+        let target = AppRemoval(app: app, watchID: watch.listedWatchID)
+        return NavigationLink(value: app.name) {
             HStack(spacing: 12) {
                 AppIcon(name: app.name)
                 VStack(alignment: .leading, spacing: 1) {
@@ -944,7 +929,7 @@ struct AppsView: View {
         }
         .swipeActions {
             if app.slot != nil {
-                Button("Delete", systemImage: "trash", role: .destructive) { deleting = app }
+                Button("Delete", systemImage: "trash", role: .destructive) { deleting = target }
             }
         }
     }
@@ -973,7 +958,7 @@ struct AppView: View {
     private var perms = Permissions.shared
     private let services = PhoneServices.shared
     @State private var resetting = false
-    @State private var deleting = false
+    @State private var deleting: AppRemoval?
     /// The store page (from All): description, screenshots, Get. Else the app's settings: permissions, Update, Delete.
     let store: Bool
 
@@ -1216,13 +1201,15 @@ struct AppView: View {
                 }
                 // last, as in iOS Settings: the one thing here that can't be undone
                 Section {
-                    Button("Delete from the Watch", role: .destructive) { deleting = true }
+                    let target = AppRemoval(app: app, watchID: watch.listedWatchID)
+                    Button("Delete from the Watch", role: .destructive) { deleting = target }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .confirmationDialog("Delete \(app.title) from the watch?", isPresented: $deleting, titleVisibility: .visible) {
+                        .confirmationDialog("Delete \(app.title) from the watch?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                                            titleVisibility: .visible, presenting: deleting) { target in
                             Button("Delete", role: .destructive) {
-                                Task { await AppUpdates.shared.remove(name, slot: slot, watch) }
+                                Task { await AppUpdates.shared.remove(target, watch) }
                             }
-                        } message: { Text("Its data on the watch goes too.") }
+                        } message: { _ in Text("Its data on the watch goes too.") }
                         .disabled(AppUpdates.shared.progress[name] != nil)
                 } footer: {
                     Text("Removes \(app.title) and its data from the watch, and forgets its permissions.")
