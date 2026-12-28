@@ -23,6 +23,83 @@ struct CatalogQueryTests {
                 == "published = true && (name ~ 'it\\'s\\\\' || owner.name ~ 'it\\'s\\\\')")
     }
 
+    @MainActor struct CatalogLikesTests {
+        private final class Session: CatalogAccount {
+            var user: User? = User(id: "aaaaaaaaaaaaaaa", email: "", name: "")
+            var respond: (Session, URLRequest) async throws -> Data = { _, _ in
+                Data(#"{"items":[{"watchface":"face","id":"old"}]}"#.utf8)
+            }
+
+            func catalogData(_ request: URLRequest) async throws -> Data { try await respond(self, request) }
+        }
+
+        private let face = Watchface(id: "face", collectionId: "", name: "", description: "", preview: "",
+                                     bin: "", published: true, downloads: 0, created: "", likesCount: 4)
+
+        @Test func failedRefreshKeepsOnlyTheSameUsersLikes() async {
+            let catalog = Catalog(), session = Session()
+            await catalog.loadMyLikes(session)
+            session.respond = { _, _ in throw URLError(.notConnectedToInternet) }
+            await catalog.loadMyLikes(session)
+            #expect(catalog.liked(face))
+            session.user?.id = "bbbbbbbbbbbbbbb"
+            await catalog.loadMyLikes(session)
+            #expect(!catalog.liked(face))
+        }
+
+        @Test func signedOutDuringLoad() async {
+            let catalog = Catalog(), session = Session()
+            session.respond = { session, _ in
+                session.user = nil
+                return Data(#"{"items":[{"watchface":"face","id":"old"}]}"#.utf8)
+            }
+            await catalog.loadMyLikes(session)
+            #expect(!catalog.liked(face))
+        }
+
+        @Test func signedBackInBeforeOldLoadFinished() async {
+            let catalog = Catalog(), session = Session()
+            session.respond = { session, _ in
+                let user = session.user
+                session.user = nil
+                await catalog.loadMyLikes(session)
+                session.user = user
+                session.respond = { _, _ in Data(#"{"items":[]}"#.utf8) }
+                await catalog.loadMyLikes(session)
+                return Data(#"{"items":[{"watchface":"face","id":"old"}]}"#.utf8)
+            }
+            await catalog.loadMyLikes(session)
+            #expect(!catalog.liked(face))
+        }
+
+        @Test func switchedBeforeReload() async {
+            let catalog = Catalog(), session = Session()
+            await catalog.loadMyLikes(session)
+            session.user?.id = "bbbbbbbbbbbbbbb"
+            session.respond = { _, request in
+                #expect(request.httpMethod == "POST")
+                return Data(#"{"watchface":"face","id":"new"}"#.utf8)
+            }
+            await catalog.toggleLike(face, account: session)
+            #expect(catalog.myLikes[face.id] == "new")
+        }
+
+        @Test(arguments: [true, false]) func switchedDuringToggle(unlike: Bool) async {
+            let catalog = Catalog(), session = Session()
+            if unlike { await catalog.loadMyLikes(session) }
+            session.respond = { session, request in
+                #expect(request.httpMethod == (unlike ? "DELETE" : "POST"))
+                session.user?.id = "bbbbbbbbbbbbbbb"
+                session.respond = { _, _ in Data(#"{"items":[]}"#.utf8) }
+                await catalog.loadMyLikes(session)
+                if unlike { throw URLError(.timedOut) }
+                return Data(#"{"watchface":"face","id":"old"}"#.utf8)
+            }
+            await catalog.toggleLike(face, account: session)
+            #expect(!catalog.liked(face))
+        }
+    }
+
     @Test func sorts() {
         #expect(CatalogQuery(sort: .new).order() == "-created,id")
         #expect(CatalogQuery(sort: .popular).order() == "-likes_count,-downloads,id")
