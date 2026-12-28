@@ -2,6 +2,24 @@ import MarkdownUI
 import SwiftUI
 import WireKit
 
+extension Shelf {
+    func visible(signedIn: Bool) -> Shelf {
+        signedIn ? self : .all
+    }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .all: "Watch faces"
+        case .liked: "Liked"
+        case .mine: "My watch faces"
+        }
+    }
+
+    var emptyTitle: LocalizedStringKey {
+        self == .liked ? "No liked watch faces" : "No watch faces yet"
+    }
+}
+
 /// The FMC catalog and, signed in, the user's own faces (fmc_frontend market.svelte and profile.svelte):
 /// a grid of round previews, search by name or author.
 struct CatalogView: View {
@@ -12,10 +30,9 @@ struct CatalogView: View {
     @State private var search = ""
     @AppStorage("catalog-sort") private var sort: CatalogSort = .new
 
-    private var mine: Bool { shelf == .mine }
     /// What the grid shows, as the server is asked for it.
     private var query: CatalogQuery {
-        CatalogQuery(shelf: account.user == nil ? .all : shelf, sort: sort, search: search, user: account.user?.id)
+        CatalogQuery(shelf: shelf.visible(signedIn: account.user != nil), sort: sort, search: search, user: account.user?.id)
     }
 
     var body: some View {
@@ -33,7 +50,7 @@ struct CatalogView: View {
                 grid
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle(mine ? "My watch faces" : shelf == .liked ? "Liked" : "Watch faces")
+            .navigationTitle(query.shelf.title)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -49,6 +66,9 @@ struct CatalogView: View {
             }
             .searchable(text: $search, prompt: "Name or author")
             .refreshable { await catalog.refresh(account: account) }
+            .onChange(of: account.user?.id) { _, id in
+                if id == nil { shelf = .all }
+            }
             .task(id: account.user?.id) { await catalog.loadMyLikes(account) }
             .task(id: query) {
                 // typing: the server is asked once the user pauses, not per letter
@@ -89,11 +109,9 @@ struct CatalogView: View {
 
     private var empty: LocalizedStringKey {
         if catalog.error != nil { "Couldn't load watch faces" }
-        else if catalog.loading { "Loading…" }
+        else if catalog.loading || !catalog.end { "Loading…" }
         else if !search.isEmpty { "Nothing found" }
-        else if mine { "No watch faces yet" }
-        else if shelf == .liked { "No liked watch faces" }
-        else { "Loading…" }
+        else { query.shelf.emptyTitle }
     }
 }
 

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import FMC_Companion
 
@@ -49,5 +50,14 @@ struct CatalogQueryTests {
         let face = try JSONDecoder().decode(Watchface.self, from: Data(without.utf8))
         #expect(face.likesCount == nil)
         #expect(face.thumbURL?.absoluteString == "https://fmc.tools/api/files/c/a/p.png?thumb=300x300")
+    }
+
+    @Test(arguments: [Shelf.all, .mine, .liked])
+    func visibleShelf(_ shelf: Shelf) {
+        #expect(shelf.visible(signedIn: true) == shelf)
+        let signedOut = shelf.visible(signedIn: false)
+        #expect(signedOut == .all)
+        #expect(signedOut.title == "Watch faces")
+        #expect(signedOut.emptyTitle == "No watch faces yet")
     }
 }
