@@ -136,11 +136,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         runCatching { Catalog.myLikes(u.id, account.token) }.onSuccess { myLikes = it }
     }
 
+    private val pendingLikes = PendingLikes()
+
     /** Likes or unlikes as the signed-in user; the count moves at once and back if the server says no. */
     suspend fun toggleLike(face: Watchface) {
         val u = user ?: return
         val mine = myLikes[face.id]
         val count = likeCount(face)
+        pendingLikes.runOnce(u.id, face.id) { applyLike(u, face, mine, count) }
+    }
+
+    private suspend fun applyLike(u: User, face: Watchface, mine: String?, count: Int) {
         if (mine == "") return // its create is still in flight
         if (mine != null) {
             myLikes = myLikes - face.id
