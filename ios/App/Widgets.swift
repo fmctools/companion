@@ -79,6 +79,7 @@ struct DraftCard: Identifiable, Equatable {
 @MainActor @Observable final class WidgetsModel {
     static let shared = WidgetsModel()
 
+    private var watchID: UUID?
     private(set) var device = "watch_pro_2"
     /// The list as the watch last told it; nil = not read yet.
     private(set) var onWatch: CardList?
@@ -132,17 +133,24 @@ struct DraftCard: Identifiable, Equatable {
         }
     }
 
+    func selectWatch(_ id: UUID?, device: String) {
+        // Two watches of the same model can report identical cards.
+        if id == nil || id != watchID || device != self.device {
+            onWatch = nil
+            strip = CardStrip(stored: [])
+        }
+        watchID = id
+        self.device = device
+    }
+
     private func run(bind: Bool, _ body: @escaping @MainActor (StockSession) async throws -> Void) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
         error = nil
         do {
-            let before = device
             try await FaceInstall.session(bind: bind, before: { link in
-                self.device = watchDevice(link.watchName)
-                // another watch than the one read: its list isn't this draft's
-                if self.device != before { (self.onWatch, self.strip) = (nil, CardStrip(stored: [])) }
+                self.selectWatch(link.watchID, device: watchDevice(link.watchName))
             }) { session, _ in try await body(session) }
         } catch UploadError.authFailed where !bind {
             // no usable key: reading needs a bind (a popup on the watch), which only the user's button starts
