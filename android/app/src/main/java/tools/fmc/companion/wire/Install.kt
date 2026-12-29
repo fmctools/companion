@@ -68,7 +68,7 @@ fun packageDevices(d: ByteArray): List<String> {
     return listOf(1 to "watch_pro_2", 2 to "watch_3_pro").filter { bits == 0 || bits and it.first != 0 }.map { it.second }
 }
 
-private fun check(r: ByteArray): ByteArray {
+internal fun check(r: ByteArray): ByteArray {
     if (r.isEmpty()) throw InstallError.Refused(0xFF)
     if (r.u8(0) == Status.BUSY.code) throw InstallError.Busy
     if (r.u8(0) != Status.OK.code) throw InstallError.Refused(r.u8(0))
