@@ -12185,6 +12185,34 @@
         }
       }
     },
+    "The watch or its apps have changed. Refresh the list and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj o sus apps han cambiado. Actualiza la lista e inténtalo de nuevo."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी या उसके ऐप बदल गए हैं। सूची रीफ़्रेश करें और फिर से कोशिश करें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы или приложения на них изменились. Обновите список и попробуйте снова."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Годинник або застосунки на ньому змінилися. Оновіть список і спробуйте ще раз."
+          }
+        }
+      }
+    },
     "The widgets were changed on the watch meanwhile. Nothing was saved: here they are as they are now." : {
       "localizations" : {
         "ru" : {
