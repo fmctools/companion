@@ -11,7 +11,7 @@ struct WidgetsModelTests {
         let layout = CardList(wrap: false, cards: [.view(0xF8)])
         model.selectWatch(first, device: "watch_pro_2")
         model.show(layout)
-        model.add(.widgets([CardWidget(id: 93, param: 0)]), at: .rightEnd)
+        model.add(.widgets([CardWidget(id: 93, param: 0)]))
         let edited = model.cards
 
         model.selectWatch(first, device: "watch_pro_2")

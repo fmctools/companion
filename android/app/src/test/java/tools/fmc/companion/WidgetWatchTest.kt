@@ -17,7 +17,7 @@ class WidgetWatchTest {
     private fun edit(id: String?) {
         model.selectWatch(id, "watch_pro_2")
         model.show(layout)
-        model.add(Card.View(2), 1)
+        model.add(Card.View(2))
         assertTrue(model.changed)
     }
 
