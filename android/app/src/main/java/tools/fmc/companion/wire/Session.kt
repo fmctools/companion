@@ -36,7 +36,7 @@ object Cmd {
     const val PUSH = 0x90A8
     /** DATA on a Watch 3 Pro stub: its stock firmware handles 0x90A2 itself (Do Not Disturb sync). */
     const val DATA_WP3 = 0x90A9
-    /** The app pages a Watch 3 Pro stub keeps apart from the card list (stub 46, Pages.kt). */
+    /** The app pages a Watch 3 Pro stub keeps apart from the card list (stub 61, Pages.kt). */
     const val PAGES = 0x90AB
     const val EVENT = 0xB0A6
 }
