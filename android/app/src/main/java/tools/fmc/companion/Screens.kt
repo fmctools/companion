@@ -86,6 +86,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
@@ -168,25 +169,27 @@ class Nav {
     var developer by mutableStateOf(false)
     var firmware by mutableStateOf(false)
     var rescue by mutableStateOf(false)
+    var authKey by mutableStateOf(false)
     var widgets by mutableStateOf(false)
     /** A link to a face, and the watch runs figOS. */
     var figosLink by mutableStateOf(false)
 
     /** Back to the tab's root. */
-    fun root() { pages.clear(); signingIn = false; apps.clear(); developer = false; firmware = false; rescue = false; widgets = false }
+    fun root() { pages.clear(); signingIn = false; apps.clear(); developer = false; firmware = false; rescue = false; authKey = false; widgets = false }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(model: AppModel, nav: Nav) {
     val saveableStateHolder = rememberSaveableStateHolder()
-    BackHandler(nav.face != null || nav.signingIn || nav.app != null || nav.developer || nav.firmware || nav.rescue || nav.widgets) {
+    BackHandler(nav.face != null || nav.signingIn || nav.app != null || nav.developer || nav.firmware || nav.rescue || nav.authKey || nav.widgets) {
         when {
             nav.signingIn -> nav.signingIn = false
             nav.app != null -> nav.app = null
             nav.developer -> nav.developer = false
             nav.firmware -> nav.firmware = false
             nav.rescue -> nav.rescue = false
+            nav.authKey -> nav.authKey = false
             nav.widgets -> nav.widgets = false
             else -> nav.face = null
         }
@@ -220,6 +223,7 @@ fun App(model: AppModel, nav: Nav) {
                 nav.developer -> "developer"
                 nav.firmware -> "firmware"
                 nav.rescue -> "rescue"
+                nav.authKey -> "authKey"
                 nav.widgets -> "widgets"
                 nav.face?.startsWith("user:") == true -> "author:${nav.face}"
                 nav.face != null -> "face:${nav.face}"
@@ -234,6 +238,7 @@ fun App(model: AppModel, nav: Nav) {
                     nav.developer -> DeveloperScreen { nav.developer = false }
                     nav.firmware -> FirmwareScreen(model) { nav.firmware = false }
                     nav.rescue -> RescueScreen(model.store) { nav.rescue = false }
+                    nav.authKey -> AuthKeyScreen(model.store) { nav.authKey = false }
                     nav.widgets -> WidgetsScreen(model) { nav.widgets = false }
                     nav.face?.startsWith("user:") == true -> AuthorScreen(model, nav.face!!.removePrefix("user:"), { nav.face = it }) { nav.face = null }
                     nav.face != null -> FaceScreen(model, nav.face!!, { nav.face = "user:$it" }) { nav.face = null }
@@ -911,6 +916,11 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                     // reachable without a connected watch: it is for one that can't connect
                     NavRow(stringResource(R.string.rescue_title), onClick = { nav.rescue = true }) { IconTile(Icons.Default.Warning, Color(0xFFE53935)) }
                     HorizontalDivider()
+                    // the stock firmware's key: figOS has no such session
+                    if (!model.runsFigos) {
+                        NavRow(stringResource(R.string.auth_key_title), onClick = { nav.authKey = true }) { IconTile(Icons.Default.Lock, Color(0xFF3949AB)) }
+                        HorizontalDivider()
+                    }
                     NavRow(stringResource(R.string.developer_options), onClick = { nav.developer = true }) { IconTile(Icons.Default.Build, Color(0xFF757575)) }
                     HorizontalDivider()
                     LanguageRow()

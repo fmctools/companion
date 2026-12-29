@@ -262,6 +262,14 @@ suspend fun readFacesOnWatch(context: Context, store: SecureStore, bind: Boolean
     remember(context, session.installedDials(), isWatch3Pro(link.watchName))
 }
 
+/**
+ * The watch's authkey as Gadgetbridge takes it, 32 hex digits: the saved one if the watch still takes it, else throws
+ * AuthFailed or Timeout, or with [bind] makes a new one (see [readFacesOnWatch]).
+ */
+suspend fun readAuthKey(context: Context, store: SecureStore, bind: Boolean): String = withStockSession(context, store, bind) { _, link ->
+    store["stock-${link.watchId}"] ?: throw UploadError.AuthFailed
+}
+
 /** Shows [id] on the watch. */
 suspend fun activateFace(context: Context, store: SecureStore, id: Long) = editFaces(context, store) { session, dials ->
     dials.entries.indexOf(id).takeIf { it >= 0 }?.let { session.setDials(dials.entries, it) }

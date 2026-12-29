@@ -407,7 +407,7 @@ object FirmwareModel {
 }
 
 /** What the watch's own screen shows at the top of the page: a symbol, or how far the update is. */
-private sealed class Panel {
+internal sealed class Panel {
     class Symbol(val icon: ImageVector, val color: Color) : Panel()
     /** 0…1, or a spinner till there is one; [icon] in the middle instead of the percent. */
     class Progress(val value: Float?, val icon: ImageVector? = null) : Panel()
@@ -572,7 +572,7 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
     }
 }
 
-private class HeroContent(val panel: Panel, val title: String, val subtitle: String?)
+internal class HeroContent(val panel: Panel, val title: String, val subtitle: String?)
 
 @Composable
 private fun heroContent(model: AppModel, state: LoaderState?, connected: Boolean, now: Long): HeroContent {
@@ -622,7 +622,7 @@ private fun heroContent(model: AppModel, state: LoaderState?, connected: Boolean
 
 /** The top of the page: the watch with the update's state on its screen. */
 @Composable
-private fun Hero(h: HeroContent) = Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 12.dp),
+internal fun Hero(h: HeroContent) = Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 12.dp),
     horizontalAlignment = Alignment.CenterHorizontally) {
     WatchFrame(96.dp) {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
