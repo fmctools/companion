@@ -2,7 +2,7 @@
 
 The Widgets page on the Watch tab edits the cards a swipe from the watch face opens, on a Watch Pro 2 and a
 Watch 3 Pro. It is the page Nothing X has, plus the tiles of the watch's own apps. One horizontal strip shows the
-face and the screens on both sides of it as the watch draws them: tap a free slot to add a tile, drag a tile to another
+face and the screens right of it as the watch draws them: tap a free slot to add a tile, drag a tile to another
 slot or screen (a full one swaps), hold a tile or a screen to delete it. Edits stay on the phone until "Save to the
 watch", one write.
 
@@ -44,8 +44,8 @@ read and has no switch for it. A card is one of:
 | Apps' tiles from stub | 5 | 32 |
 
 The screens form a ring with the face in it on both watches (emulator, 1.0.0.73 and 1.0.1.77): a finger moving left opens the
-list's first card, a finger moving right its last one. `CardStrip` lays the list out that way: the first half right of the
-face, the rest left of it.
+list's first card, a finger moving right its last one, only because the ring closes there. The watch has no screens of its
+own on the left, so the page shows the face and then the whole list to the right of it, in the list's order.
 
 A set replaces everything, so the app never writes a list it didn't read:
 

@@ -112,28 +112,3 @@ private final class CardWatch: Link, @unchecked Sendable {
     #expect(move([c(1, 2, 3, 4), c(100, 101)], 0, 0, to: 1, at: 0) == nil, "the wide one has no room there")
     #expect(move([c(1), .view(5)], 0, 0, to: 1, at: nil) == nil)
 }
-
-@Test func screensAroundTheFace() {
-    // "4 5|1 2 3": the face between 5 and 1
-    func strip(_ n: Int) -> CardStrip<Int> { CardStrip(stored: Array(1..<(n + 1))) }
-    func text(_ s: CardStrip<Int>) -> String {
-        s.cards[..<s.face].map(String.init).joined(separator: " ") + "|" + s.cards[s.face...].map(String.init).joined(separator: " ")
-    }
-    func after(_ change: (inout CardStrip<Int>) -> Void) -> String { var s = strip(5); change(&s); return text(s) }
-    #expect(text(strip(5)) == "4 5|1 2 3")
-    #expect(text(strip(0)) == "|" && text(strip(1)) == "|1")
-    #expect(strip(5).stored == [1, 2, 3, 4, 5])
-    #expect((0..<5).map { strip(5).number($0) } == [4, 5, 1, 2, 3])
-    #expect(after { $0.add(9, left: true) } == "9 4 5|1 2 3")
-    #expect(after { $0.add(9, left: false) } == "4 5|1 2 3 9")
-    #expect(after { $0.remove(at: 1) } == "4|1 2 3")
-    #expect(after { $0.move(0, to: 1) } == "5 4|1 2 3")
-    #expect(after { $0.move(1, to: 2) } == "4|1 5 2 3", "takes the place of 1, pushed left")
-    #expect(after { $0.move(4, to: 0) } == "3 4 5|1 2")
-    #expect(after { $0.move(2, to: -1) } == "1 4 5|2 3")
-    #expect(after { $0.move(0, to: 5) } == "5|1 2 3 4")
-    #expect(after { $0.step(1, right: true) } == "4|5 1 2 3", "over the face")
-    #expect(after { $0.step(2, right: false) } == "4 5 1|2 3")
-    #expect(after { $0.step(0, right: true) } == "5 4|1 2 3")
-    #expect(after { $0.step(0, right: false) } == "4 5|1 2 3")
-}

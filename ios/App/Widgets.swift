@@ -1,7 +1,7 @@
 import SwiftUI
 import WireKit
 
-// The cards left of the watch face, as Nothing X's Widgets page edits them (docs/widgets.md). Read and written whole
+// The cards right of the watch face, as Nothing X's Widgets page edits them (docs/widgets.md). Read and written whole
 // over the stock session (WireKit Cards.swift), so Nothing X has to be closed, as for a face. Edits stay on the phone
 // until Save.
 
@@ -83,9 +83,8 @@ struct DraftCard: Identifiable, Equatable {
     private(set) var device = "watch_pro_2"
     /// The list as the watch last told it; nil = not read yet.
     private(set) var onWatch: CardList?
-    /// What the page shows: the screens as they lie around the face.
-    private(set) var strip = CardStrip<DraftCard>(stored: [])
-    var cards: [DraftCard] { strip.cards }
+    /// What the page shows: the screens right of the face, in the list's order.
+    private(set) var cards: [DraftCard] = []
     private(set) var busy = false
     var error: String?
 
@@ -93,7 +92,7 @@ struct DraftCard: Identifiable, Equatable {
     var catalog: WidgetCatalog? { WidgetCatalog.all[device] }
 
     /// What Save sends. A card left without tiles goes.
-    var draft: CardList { CardList(wrap: onWatch?.wrap ?? false, cards: strip.stored.map(\.card).filter { $0 != .widgets([]) }) }
+    var draft: CardList { CardList(wrap: onWatch?.wrap ?? false, cards: cards.map(\.card).filter { $0 != .widgets([]) }) }
     var changed: Bool { onWatch.map { $0 != draft } ?? false }
     var hasRoom: Bool { cards.count < format.shown }
 
@@ -104,7 +103,7 @@ struct DraftCard: Identifiable, Equatable {
 
     func show(_ list: CardList) {
         onWatch = list
-        strip = CardStrip(stored: list.cards.map { DraftCard(card: $0) })
+        cards = list.cards.map { DraftCard(card: $0) }
     }
 
     func undo() { if let onWatch { show(onWatch) } }
@@ -123,9 +122,9 @@ struct DraftCard: Identifiable, Equatable {
                 return
             }
             let sent = self.draft, kept = try await session.setCards(sent, self.format)
-            if kept == sent {   // the screens stay on their sides of the face, the empty ones weren't sent
+            if kept == sent {   // the empty screens weren't sent
                 self.onWatch = kept
-                for i in self.cards.indices.reversed() where self.cards[i].card == .widgets([]) { self.strip.remove(at: i) }
+                self.cards.removeAll { $0.card == .widgets([]) }
             } else {
                 self.show(kept)
                 self.error = String(localized: "The watch didn't keep all of it. Here is what it has now.")
@@ -137,7 +136,7 @@ struct DraftCard: Identifiable, Equatable {
         // Two watches of the same model can report identical cards.
         if id == nil || id != watchID || device != self.device {
             onWatch = nil
-            strip = CardStrip(stored: [])
+            cards = []
         }
         watchID = id
         self.device = device
@@ -190,7 +189,7 @@ struct WidgetsView: View {
 
     @State private var width: CGFloat = 0
 
-    /// Where the picked tile goes: a screen, or a new one at an end of the strip.
+    /// Where the picked tile goes: a screen, or a new one.
     private struct Adding: Identifiable {
         let place: ScreenPlace
         var id: ScreenPlace { place }
@@ -207,25 +206,19 @@ struct WidgetsView: View {
                         note("Close Nothing X first: the watch talks to one app at a time here. If the watch asks to pair, confirm it there.")
                     }
                 } else {
-                    // as they lie on the watch: the first screens right of the face, the last ones left of it
-                    ScrollViewReader { scroll in
-                        ScrollView(.horizontal) {
-                            HStack(alignment: .top, spacing: screenGap) {
-                                if model.hasRoom { newScreen(.leftEnd) }
-                                ForEach(Array(model.cards.enumerated()).prefix(model.strip.face), id: \.element.id) { i, draft in screen(i, draft) }
-                                WatchFaceCell().id("face")
-                                ForEach(Array(model.cards.enumerated()).dropFirst(model.strip.face), id: \.element.id) { i, draft in screen(i, draft) }
-                                if model.hasRoom { newScreen(.rightEnd) }
-                            }
-                            // any screen can stand in the middle; not contentMargins, a drag held over those scrolls the strip
-                            .padding(.horizontal, max(20, (width - screenSide) / 2))
+                    // as they lie on the watch: all of them right of the face
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .top, spacing: screenGap) {
+                            WatchFaceCell()
+                            ForEach(Array(model.cards.enumerated()), id: \.element.id) { i, draft in screen(i, draft) }
+                            if model.hasRoom { newScreen }
                         }
-                        .scrollTargetBehavior(OneScreen())
-                        .scrollIndicators(.hidden)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-                        // opens on the face, once the padding is in
-                        .task(id: width) { if width > 0 { scroll.scrollTo("face", anchor: .center) } }
+                        // any screen can stand in the middle; not contentMargins, a drag held over those scrolls the strip
+                        .padding(.horizontal, max(20, (width - screenSide) / 2))
                     }
+                    .scrollTargetBehavior(OneScreen())
+                    .scrollIndicators(.hidden)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
                     .padding(.horizontal, -20)
                     note(model.hasRoom ? "Drag a widget to move it, hold it to delete."
                          : "The watch shows \(model.format.shown) screens at most. Delete one to add another.")
@@ -259,7 +252,7 @@ struct WidgetsView: View {
             #if DEBUG
             if let d = WidgetsModel.demoDevice {
                 if model.onWatch == nil { model.demo(d) }
-                if CommandLine.arguments.contains("-picker") { adding = Adding(place: model.cards.first { !model.free($0).isEmpty }.map { .screen($0.id) } ?? .rightEnd) }
+                if CommandLine.arguments.contains("-picker") { adding = Adding(place: model.cards.first { !model.free($0).isEmpty }.map { .screen($0.id) } ?? .new) }
                 return
             }
             #endif
@@ -281,25 +274,25 @@ struct WidgetsView: View {
         ScreenCell(index: i, draft: draft) { adding = Adding(place: .screen(draft.id)) }
     }
 
-    /// An end of the strip: tap for a new screen, or drop a tile here.
-    private func newScreen(_ end: ScreenPlace) -> some View {
+    /// The end of the strip: tap for a new screen, or drop a tile here.
+    private var newScreen: some View {
         VStack(spacing: 8) {
             Group {
                 let pages = freePages
                 if pages.isEmpty {
-                    Button { adding = Adding(place: end) } label: { newCircle }
+                    Button { adding = Adding(place: .new) } label: { newCircle }
                 } else {
                     Menu {
-                        Button("Widgets", systemImage: "square.grid.2x2") { adding = Adding(place: end) }
+                        Button("Widgets", systemImage: "square.grid.2x2") { adding = Adding(place: .new) }
                         ForEach(pages, id: \.key) { p in
-                            Button(WidgetCatalog.title(p.name)) { withAnimation { model.add(.mapped(p.key), at: end) } }
+                            Button(WidgetCatalog.title(p.name)) { withAnimation { model.add(.mapped(p.key)) } }
                         }
                     } label: { newCircle }
                 }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Add a screen")
-            .dropDestination(for: String.self) { items, _ in withAnimation { model.drop(items.first, on: end, at: nil) } }
+            .dropDestination(for: String.self) { items, _ in withAnimation { model.drop(items.first, on: .new, at: nil) } }
             Text("Add a screen").font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
         }
     }
@@ -312,8 +305,8 @@ struct WidgetsView: View {
     }
 }
 
-/// A place for a drop or a new tile: a screen, or a new one at an end of the strip.
-enum ScreenPlace: Hashable { case screen(UUID), leftEnd, rightEnd }
+/// A place for a drop or a new tile: a screen, or a new one at the end of the strip.
+enum ScreenPlace: Hashable { case screen(UUID), new }
 
 extension WidgetsModel {
     private func index(_ id: UUID) -> Int? { cards.firstIndex { $0.id == id } }
@@ -321,8 +314,8 @@ extension WidgetsModel {
         if case .screen(let id) = place, let i = index(id) { cards[i].widgets } else { [] }
     }
 
-    func add(_ card: Card, at end: ScreenPlace) { strip.add(DraftCard(card: card), left: end == .leftEnd) }
-    func remove(_ id: UUID) { if let i = index(id) { strip.remove(at: i) } }
+    func add(_ card: Card) { cards.append(DraftCard(card: card)) }
+    func remove(_ id: UUID) { cards.removeAll { $0.id == id } }
 
     /// The free slots of a screen, the one the watch fills next first.
     func free(_ draft: DraftCard) -> [TilePlace] {
@@ -331,39 +324,41 @@ extension WidgetsModel {
     }
 
     func add(_ w: CardWidget, to place: ScreenPlace) {
-        guard case .screen(let id) = place else { return add(.widgets([w]), at: place) }
+        guard case .screen(let id) = place else { return add(.widgets([w])) }
         guard let i = index(id), let ws = arrange(cards[i].widgets + [w]) else { return }
-        strip.cards[i].widgets = ws
+        cards[i].widgets = ws
     }
 
     func remove(tile: Int, of id: UUID) {
         guard let i = index(id), cards[i].widgets.indices.contains(tile) else { return }
         var ws = cards[i].widgets
         ws.remove(at: tile)
-        strip.cards[i].widgets = arrange(ws) ?? ws
+        cards[i].widgets = arrange(ws) ?? ws
     }
 
-    /// Whether a screen has a place to go on that side, the face's other side included.
-    func canStep(_ i: Int, right: Bool) -> Bool { right ? i < cards.count - 1 || i < strip.face : i > 0 || i >= strip.face }
-    func step(_ id: UUID, right: Bool) { if let i = index(id) { strip.step(i, right: right) } }
+    /// Whether a screen has a place to go on that side.
+    func canStep(_ i: Int, right: Bool) -> Bool { cards.indices.contains(right ? i + 1 : i - 1) }
+    func step(_ id: UUID, right: Bool) {
+        if let i = index(id), canStep(i, right: right) { cards.swapAt(i, right ? i + 1 : i - 1) }
+    }
 
     // What a drag carries: a screen, or a tile of one.
     static func payload(_ id: UUID, tile: Int? = nil) -> String { "fmc-widget:\(id.uuidString):" + (tile.map(String.init) ?? "") }
 
-    /// Something dragged, dropped on a screen (before its tile `at` or on its free part) or on an end of the strip.
+    /// Something dragged, dropped on a screen (before its tile `at` or on its free part) or on the end of the strip.
     func drop(_ item: String?, on place: ScreenPlace, at: Int?) -> Bool {
         let parts = item?.split(separator: ":", omittingEmptySubsequences: false) ?? []
         guard parts.count == 3, parts[0] == "fmc-widget", let from = cards.firstIndex(where: { $0.id.uuidString == parts[1] }) else { return false }
         let to: Int
         switch place {
-        case .leftEnd: to = -1
-        case .rightEnd: to = cards.count
+        case .new: to = cards.count
         case .screen(let id):
             guard let i = index(id) else { return false }
             to = i
         }
         guard let tile = Int(parts[2]) else {   // a whole screen
-            if from != to { strip.move(from, to: to) }
+            let card = cards.remove(at: from)
+            cards.insert(card, at: min(to, cards.count))
             return true
         }
         guard cards.indices.contains(to) else {
@@ -374,7 +369,7 @@ extension WidgetsModel {
             return true
         }
         guard let new = CardFormat.move(cards.map(\.card), card: from, tile: tile, to: to, at: at, isWide: isWide) else { return false }
-        for (i, card) in new.enumerated() { strip.cards[i].card = card }
+        for (i, card) in new.enumerated() { cards[i].card = card }
         return true
     }
 }
@@ -391,7 +386,7 @@ private struct OneScreen: ScrollTargetBehavior {
     }
 }
 
-/// The face on the watch now, the screens on both sides of it.
+/// The face on the watch now, where the swipes start.
 private struct WatchFaceCell: View {
     @Environment(Catalog.self) private var catalog
 
@@ -514,7 +509,7 @@ private struct WidgetPicker: View {
 extension WidgetsModel {
     func title(_ card: Card, _ i: Int) -> String {
         switch card {
-        case .widgets: String(localized: "Screen \(strip.number(i))")
+        case .widgets: String(localized: "Screen \(i + 1)")
         case .mapped(let key): catalog?.pages.first { $0.key == key }.map { WidgetCatalog.title($0.name) } ?? String(localized: "Watch page")
         case .view(let v):
             if let slot = pageSlot(v) { appTitle(slot) ?? String(localized: "App in slot \(slot + 1)") } else { String(localized: "Watch page") }

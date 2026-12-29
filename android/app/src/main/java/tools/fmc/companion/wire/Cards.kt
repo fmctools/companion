@@ -1,6 +1,6 @@
 package tools.fmc.companion.wire
 
-// The cards left of the watch face (what Nothing X calls widgets): stock command 0x906D, port of cmf-watch-sdk
+// The cards right of the watch face (what Nothing X calls widgets): stock command 0x906D, port of cmf-watch-sdk
 // src/wp2apps/cards.py; docs/recon.md "Widget cards" there. One list, read and written whole. It needs the stock
 // session, as the dial list does: the watch doesn't take it under K. Port of ios/WireKit Cards.swift.
 
@@ -159,45 +159,6 @@ enum class CardFormat(
             val a = arranged(src.toMutableList().also { it[tile] = other }) ?: return null
             val b = arranged(dst.toMutableList().also { it[at] = w }) ?: return null
             return put(card to a, to to b)
-        }
-    }
-}
-
-/**
- * The cards as the watch's screens lie: a ring with the face in it. Right of the face come the list's first cards, left of it
- * the last ones; which side a card in the middle is drawn on is only the page's choice. Both watches do so whatever [CardList.wrap] says (emulator). [cards] go from left to right, the
- * face not counted; [face] of them are left of it.
- */
-data class CardStrip<T>(val cards: List<T>, val face: Int) {
-    /** The list's order. */
-    val stored get() = cards.drop(face) + cards.take(face)
-
-    /** A card's number in that order, from 1. */
-    fun number(i: Int) = (if (i >= face) i - face else cards.size - face + i) + 1
-
-    fun remove(i: Int) = CardStrip(cards.filterIndexed { k, _ -> k != i }, if (i < face) face - 1 else face)
-
-    /** At the strip's left or right end. */
-    fun add(card: T, left: Boolean) = if (left) CardStrip(listOf(card) + cards, face + 1) else CardStrip(cards + card, face)
-
-    /** To the place of card [to], on its side of the face; -1 and `cards.size` are the ends. */
-    fun move(i: Int, to: Int): CardStrip<T> {
-        val rest = remove(i)
-        val at = if (to >= cards.size) rest.cards.size else maxOf(to, 0)
-        return CardStrip(rest.cards.toMutableList().also { it.add(at, cards[i]) }, rest.face + if (to < face) 1 else 0)
-    }
-
-    /** One place to the left or right, over the face too. */
-    fun step(i: Int, right: Boolean): CardStrip<T> {
-        if (i == if (right) face - 1 else face) return copy(face = if (right) face - 1 else face + 1)
-        val j = if (right) i + 1 else i - 1
-        return if (j in cards.indices) copy(cards = cards.toMutableList().also { it[i] = cards[j]; it[j] = cards[i] }) else this
-    }
-
-    companion object {
-        fun <T> of(stored: List<T>): CardStrip<T> {
-            val right = (stored.size + 1) / 2
-            return CardStrip(stored.drop(right) + stored.take(right), stored.size - right)
         }
     }
 }

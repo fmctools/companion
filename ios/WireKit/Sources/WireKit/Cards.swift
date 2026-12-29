@@ -1,6 +1,6 @@
 import Foundation
 
-// The cards left of the watch face (what Nothing X calls widgets): stock command 0x906D, port of cmf-watch-sdk
+// The cards right of the watch face (what Nothing X calls widgets): stock command 0x906D, port of cmf-watch-sdk
 // src/wp2apps/cards.py; docs/recon.md "Widget cards" there. One list, read and written whole. It needs the stock
 // session, as the dial list does: the watch doesn't take it under K.
 
@@ -22,6 +22,7 @@ public enum Card: Hashable, Sendable {
 public struct CardList: Equatable, Sendable {
     /// The watch's `cycle_scrolling_sw`. It changes nothing in the emulator, so the page only hands it back.
     public var wrap: Bool
+    /// From the face to the right; after the last one comes the face again.
     public var cards: [Card]
     public init(wrap: Bool, cards: [Card]) { (self.wrap, self.cards) = (wrap, cards) }
 
@@ -179,54 +180,6 @@ public struct CardFormat: Equatable, Sendable {
         return CardList(wrap: b[1] != 0, cards: cards)
     }
 }
-
-/// The cards as the watch's screens lie: a ring with the face in it. Right of the face come the list's first cards, left of
-/// it the last ones; which side a card in the middle is drawn on is only the page's choice. Both watches do so whatever `wrap` says (emulator).
-public struct CardStrip<T> {
-    /// From left to right, the face not counted.
-    public var cards: [T]
-    /// How many of them are left of the face.
-    public private(set) var face: Int
-
-    public init(stored: [T]) {
-        let right = (stored.count + 1) / 2
-        cards = Array(stored[right...] + stored[..<right])
-        face = stored.count - right
-    }
-
-    /// The list's order.
-    public var stored: [T] { Array(cards[face...] + cards[..<face]) }
-    /// Its number in that order, from 1.
-    public func number(_ i: Int) -> Int { (i >= face ? i - face : cards.count - face + i) + 1 }
-
-    @discardableResult public mutating func remove(at i: Int) -> T {
-        if i < face { face -= 1 }
-        return cards.remove(at: i)
-    }
-
-    /// At the strip's left or right end.
-    public mutating func add(_ card: T, left: Bool) {
-        cards.insert(card, at: left ? 0 : cards.count)
-        if left { face += 1 }
-    }
-
-    /// To the place of card `to`, on its side of the face; -1 and `cards.count` are the ends.
-    public mutating func move(_ i: Int, to: Int) {
-        let left = to < face, end = to >= cards.count
-        let card = remove(at: i)
-        cards.insert(card, at: end ? cards.count : max(to, 0))
-        if left { face += 1 }
-    }
-
-    /// One place to the left or right, over the face too.
-    public mutating func step(_ i: Int, right: Bool) {
-        if i == (right ? face - 1 : face) { face += right ? -1 : 1; return }
-        let j = i + (right ? 1 : -1)
-        if cards.indices.contains(j) { cards.swapAt(i, j) }
-    }
-}
-
-extension CardStrip: Equatable where T: Equatable {}
 
 extension StockSession {
     public func cards(_ format: CardFormat) async throws -> CardList {

@@ -67,7 +67,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
@@ -90,7 +89,6 @@ import org.json.JSONObject
 import tools.fmc.companion.wire.Card
 import tools.fmc.companion.wire.CardFormat
 import tools.fmc.companion.wire.CardList
-import tools.fmc.companion.wire.CardStrip
 import tools.fmc.companion.wire.CardWidget
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.StockSession
@@ -101,7 +99,7 @@ import tools.fmc.companion.wire.cards
 import tools.fmc.companion.wire.setCards
 import tools.fmc.companion.wire.watchDevice
 
-// The cards left of the watch face, as Nothing X's Widgets page edits them (docs/widgets.md). Read and written whole
+// The cards right of the watch face, as Nothing X's Widgets page edits them (docs/widgets.md). Read and written whole
 // over the stock session (wire/Cards.kt), so Nothing X has to be closed, as for a face. Edits stay on the phone until
 // Save. Port of ios/App/Widgets.swift.
 
@@ -172,7 +170,7 @@ class WidgetCatalog(json: JSONObject) {
     }
 }
 
-/** A place on the page: a screen (-1 and past the last one: the ends), or a tile of it (its free slots count on after the tiles). */
+/** A place on the page: a screen (past the last one: a new one), or a tile of it (its free slots count on after the tiles). */
 data class Spot(val card: Int, val tile: Int? = null)
 
 private val EMPTY = Card.Widgets(emptyList())
@@ -185,9 +183,9 @@ object WidgetsModel {
     /** The list as the watch last told it; null = not read yet. */
     var onWatch by mutableStateOf<CardList?>(null)
         private set
-    /** What the page shows: the screens as they lie around the face. */
-    var strip by mutableStateOf(CardStrip<Card>(emptyList(), 0))
-    val cards get() = strip.cards
+    /** What the page shows: the screens right of the face, in the list's order. */
+    var cards by mutableStateOf(emptyList<Card>())
+        private set
     var busy by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
@@ -196,50 +194,50 @@ object WidgetsModel {
     val format get() = CardFormat.of(device)
 
     /** What Save sends. A card left without tiles goes. */
-    val draft get() = CardList(onWatch?.wrap ?: false, strip.stored.filter { it != EMPTY })
+    val draft get() = CardList(onWatch?.wrap ?: false, cards.filter { it != EMPTY })
     val changed get() = onWatch != null && onWatch != draft
     val hasRoom get() = cards.size < format.shown
 
     fun show(list: CardList) {
         onWatch = list
-        strip = CardStrip.of(list.cards)
+        cards = list.cards
     }
 
     fun undo() { onWatch?.let(::show) }
 
-    private fun set(new: List<Card>) { strip = strip.copy(cards = new) }
-    private fun set(i: Int, ws: List<CardWidget>) = set(cards.toMutableList().also { it[i] = Card.Widgets(ws) })
+    private fun set(i: Int, ws: List<CardWidget>) { cards = cards.toMutableList().also { it[i] = Card.Widgets(ws) } }
 
-    /** At the strip's left end ([i] = -1) or its right one. */
-    fun add(card: Card, i: Int) { strip = strip.add(card, i < 0) }
+    fun add(card: Card) { cards = cards + card }
 
-    /** Puts a tile on card [i]; past an end = a new screen there. */
+    /** Puts a tile on card [i]; past the last one = a new screen. */
     fun add(w: CardWidget, i: Int, wide: (CardWidget) -> Boolean) {
-        val ws = (cards.getOrNull(i) ?: return add(Card.Widgets(listOf(w)), i)).tiles + w
+        val ws = (cards.getOrNull(i) ?: return add(Card.Widgets(listOf(w)))).tiles + w
         CardFormat.arrange(ws.map(wide))?.let { order -> set(i, order.map { ws[it] }) }
     }
 
     fun remove(at: Spot, wide: (CardWidget) -> Boolean) {
-        if (at.tile == null) { strip = strip.remove(at.card); return }
+        if (at.tile == null) { cards = cards.filterIndexed { i, _ -> i != at.card }; return }
         val ws = cards[at.card].tiles.filterIndexed { i, _ -> i != at.tile }
         set(at.card, CardFormat.arrange(ws.map(wide))?.map { ws[it] } ?: ws)
     }
 
-    /** Whether a screen has a place to go on that side, the face's other side included. */
-    fun canStep(i: Int, right: Boolean) = if (right) i < cards.size - 1 || i < strip.face else i > 0 || i >= strip.face
+    /** Whether a screen has a place to go on that side. */
+    fun canStep(i: Int, right: Boolean) = (if (right) i + 1 else i - 1) in cards.indices
+    fun step(i: Int, right: Boolean) { if (canStep(i, right)) move(i, if (right) i + 1 else i - 1) }
+    private fun move(i: Int, to: Int) { cards = cards.toMutableList().apply { val card = removeAt(i); add(minOf(to, size), card) } }
 
     /** A tile or a whole screen dragged to another place. */
     fun drop(from: Spot, to: Spot, wide: (CardWidget) -> Boolean) {
         val tile = from.tile
         if (tile == null) {
-            if (from.card != to.card) strip = strip.move(from.card, to.card)
+            move(from.card, to.card)
         } else if (to.card !in cards.indices) {
             val w = cards[from.card].tiles[tile]
             remove(from, wide)
             add(w, to.card, wide)
         } else {
             val at = to.tile?.takeIf { it < cards[to.card].tiles.size }
-            CardFormat.move(cards, from.card, tile, to.card, at, wide)?.let(::set)
+            CardFormat.move(cards, from.card, tile, to.card, at, wide)?.let { cards = it }
         }
     }
 
@@ -255,9 +253,9 @@ object WidgetsModel {
         } else {
             val sent = draft
             val kept = session.setCards(sent, format)
-            if (kept == sent) {   // the screens stay on their sides of the face, the empty ones weren't sent
+            if (kept == sent) {   // the empty screens weren't sent
                 onWatch = kept
-                for (i in cards.indices.reversed()) if (cards[i] == EMPTY) strip = strip.remove(i)
+                cards = cards.filter { it != EMPTY }
             } else {
                 show(kept)
                 error = str(R.string.widgets_not_kept)
@@ -269,7 +267,7 @@ object WidgetsModel {
         // Two watches of the same model can report identical cards.
         if (id == null || id != watchId || device != this.device) {
             onWatch = null
-            strip = CardStrip(emptyList(), 0)
+            cards = emptyList()
         }
         watchId = id
         this.device = device
@@ -332,7 +330,7 @@ private class Tiles(val context: Context, val model: WidgetsModel, val loader: L
     }
 
     fun title(card: Card, i: Int) = when (card) {
-        is Card.Widgets -> str(R.string.widgets_screen, model.strip.number(i))
+        is Card.Widgets -> str(R.string.widgets_screen, i + 1)
         is Card.Mapped -> catalog?.pages?.firstOrNull { it.key == card.key }?.let { WidgetCatalog.title(it.name) } ?: str(R.string.widget_page)
         is Card.View -> pageSlot(card.view)?.let(::appTitle) ?: str(R.string.widget_page)
     }
@@ -414,7 +412,7 @@ private fun FaceCell(app: AppModel, context: Context) {
 private data class Drag(val from: Spot, val start: Offset, val finger: Offset, val grab: Offset, val moved: Boolean = false)
 
 /**
- * As they lie on the watch: the first screens right of the face, the last ones left of it, a place for a new one at the ends.
+ * As they lie on the watch: all the screens right of the face, a place for a new one at the end.
  * One detector for all of them: hold, then drag or let go for the menu.
  */
 @Composable
@@ -434,14 +432,6 @@ private fun ScreenStrip(app: AppModel, tiles: Tiles, add: (Int) -> Unit) {
         return places[s]?.takeIf { it.isAttached }?.let { g.localBoundingBoxOf(it, clipBounds = false) }
     }
     fun hit(p: Offset) = places.keys.filter { rect(it)?.contains(p) == true }.maxByOrNull { if (it.tile == null) 0 else 1 }
-
-    // opens on the face
-    val step = with(LocalDensity.current) { (SCREEN + 16.dp).toPx() }
-    LaunchedEffect(viewport != null) {
-        val v = viewport ?: return@LaunchedEffect
-        val before = model.strip.face + if (model.hasRoom) 1 else 0
-        scroll.scrollTo((before * step - (v.size.width - step) / 2 + step * 12 / 256).toInt())
-    }
 
     // near an edge of the page the strip goes on under the finger
     LaunchedEffect(drag != null) {
@@ -484,18 +474,17 @@ private fun ScreenStrip(app: AppModel, tiles: Tiles, add: (Int) -> Unit) {
         }) {
         val held = drag?.takeIf { it.moved }
         val over = held?.let { hit(it.finger)?.card }
-        val first = if (model.hasRoom) -1 else 0
         val count = model.cards.size + if (model.hasRoom) 1 else 0
         // what is gone from the page is no place to drop on
-        SideEffect { places.keys.removeAll { it.card !in first until count || it.tile != null && it.tile >= CardList.MAX_WIDGETS } }
+        SideEffect { places.keys.removeAll { it.card >= count || it.tile != null && it.tile >= CardList.MAX_WIDGETS } }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            (first until count).forEach { i ->
-                if (i == model.strip.face) FaceCell(app, tiles.context)
+            FaceCell(app, tiles.context)
+            repeat(count) { i ->
                 val card = model.cards.getOrNull(i)
                 Cell(if (card == null) stringResource(R.string.widgets_add_screen) else tiles.title(card, i)) {
                     Box(Modifier.size(SCREEN).onGloballyPositioned { places[Spot(i)] = it }
                         .then(if (over == i) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)) {
-                        if (card == null) NewScreen(tiles, i, SCREEN) { add(i) }
+                        if (card == null) NewScreen(tiles, SCREEN) { add(i) }
                         else {
                             ScreenPanel(tiles, card, i, SCREEN, held?.from, menu, { menu = null },
                                 { spot, at -> if (at == null) places.remove(spot) else places[spot] = at }) { add(i) }
@@ -515,9 +504,9 @@ private fun ScreenStrip(app: AppModel, tiles: Tiles, add: (Int) -> Unit) {
     }
 }
 
-/** An end of the strip: a new screen with a widget, or a stock page (Watch 3 Pro). */
+/** The end of the strip: a new screen with a widget, or a stock page (Watch 3 Pro). */
 @Composable
-private fun NewScreen(tiles: Tiles, i: Int, side: Dp, add: () -> Unit) {
+private fun NewScreen(tiles: Tiles, side: Dp, add: () -> Unit) {
     val model = tiles.model
     val pages = tiles.catalog?.pages.orEmpty().filter { p -> Card.Mapped(p.key) !in model.cards }
     var menu by remember { mutableStateOf(false) }
@@ -528,7 +517,7 @@ private fun NewScreen(tiles: Tiles, i: Int, side: Dp, add: () -> Unit) {
         Icon(Icons.Default.Add, null, tint = Fmc.secondary)
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem({ Text(stringResource(R.string.widgets)) }, { menu = false; add() })
-            pages.forEach { p -> DropdownMenuItem({ Text(WidgetCatalog.title(p.name)) }, { menu = false; model.add(Card.Mapped(p.key), i) }) }
+            pages.forEach { p -> DropdownMenuItem({ Text(WidgetCatalog.title(p.name)) }, { menu = false; model.add(Card.Mapped(p.key)) }) }
         }
     }
 }
@@ -536,8 +525,8 @@ private fun NewScreen(tiles: Tiles, i: Int, side: Dp, add: () -> Unit) {
 @Composable
 private fun ScreenMenu(tiles: Tiles, i: Int, open: Boolean, close: () -> Unit) = DropdownMenu(open, close) {
     val model = tiles.model
-    if (model.canStep(i, false)) DropdownMenuItem({ Text(stringResource(R.string.widgets_left)) }, { close(); model.strip = model.strip.step(i, false) })
-    if (model.canStep(i, true)) DropdownMenuItem({ Text(stringResource(R.string.widgets_right)) }, { close(); model.strip = model.strip.step(i, true) })
+    if (model.canStep(i, false)) DropdownMenuItem({ Text(stringResource(R.string.widgets_left)) }, { close(); model.step(i, false) })
+    if (model.canStep(i, true)) DropdownMenuItem({ Text(stringResource(R.string.widgets_right)) }, { close(); model.step(i, true) })
     DropdownMenuItem({ Text(stringResource(R.string.widgets_delete_screen), color = Fmc.danger) }, { close(); model.remove(Spot(i), tiles::wide) })
 }
 

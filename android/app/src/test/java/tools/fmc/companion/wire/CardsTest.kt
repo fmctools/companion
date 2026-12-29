@@ -115,27 +115,4 @@ class CardsTest {
         assertEquals(null, move(listOf(c(1, 2, 3, 4), c(100, 101)), 0, 0, 1, 0))
         assertEquals(null, move(listOf(c(1), Card.View(5)), 0, 0, 1, null))
     }
-
-    @Test fun screensAroundTheFace() {
-        // "4 5|1 2 3": the face between 5 and 1
-        fun strip(n: Int) = CardStrip.of((1..n).toList())
-        fun text(s: CardStrip<Int>) = s.cards.take(s.face).joinToString(" ") + "|" + s.cards.drop(s.face).joinToString(" ")
-        assertEquals("4 5|1 2 3", text(strip(5)))
-        assertEquals("|", text(strip(0)))
-        assertEquals("|1", text(strip(1)))
-        assertEquals(listOf(1, 2, 3, 4, 5), strip(5).stored)
-        assertEquals(listOf(4, 5, 1, 2, 3), (0 until 5).map(strip(5)::number))
-        assertEquals("9 4 5|1 2 3", text(strip(5).add(9, true)))
-        assertEquals("4 5|1 2 3 9", text(strip(5).add(9, false)))
-        assertEquals("4|1 2 3", text(strip(5).remove(1)))
-        assertEquals("5 4|1 2 3", text(strip(5).move(0, 1)))
-        assertEquals("4|1 5 2 3", text(strip(5).move(1, 2)))
-        assertEquals("3 4 5|1 2", text(strip(5).move(4, 0)))
-        assertEquals("1 4 5|2 3", text(strip(5).move(2, -1)))
-        assertEquals("5|1 2 3 4", text(strip(5).move(0, 5)))
-        assertEquals("4|5 1 2 3", text(strip(5).step(1, true)))
-        assertEquals("4 5 1|2 3", text(strip(5).step(2, false)))
-        assertEquals("5 4|1 2 3", text(strip(5).step(0, true)))
-        assertEquals("4 5|1 2 3", text(strip(5).step(0, false)))
-    }
 }
