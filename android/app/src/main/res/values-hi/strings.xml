@@ -388,6 +388,7 @@
     <string name="slot">स्लॉट</string>
     <string name="couldnt_install_app">%1$s इंस्टॉल नहीं हो सका</string>
     <string name="couldnt_delete_app">%1$s हटाया नहीं जा सका</string>
+    <string name="apps_changed">घड़ी या उसके ऐप बदल गए हैं। सूची रीफ़्रेश करें और फिर से कोशिश करें।</string>
     <string name="not_a_watch_app">यह घड़ी का ऐप नहीं है</string>
     <string name="apps_need_patched_install">ऐप्स के लिए घड़ी पर पैच्ड फ़र्मवेयर चाहिए। पहले इसे फ़र्मवेयर पेज पर इंस्टॉल करें।</string>
     <!-- figOS -->

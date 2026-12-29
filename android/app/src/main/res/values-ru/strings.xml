@@ -398,6 +398,7 @@
     <string name="slot">Слот</string>
     <string name="couldnt_install_app">Не удалось установить %1$s</string>
     <string name="couldnt_delete_app">Не удалось удалить %1$s</string>
+    <string name="apps_changed">Часы или приложения на них изменились. Обновите список и попробуйте снова.</string>
     <string name="not_a_watch_app">Это не приложение для часов</string>
     <string name="apps_need_patched_install">Приложениям нужна пропатченная прошивка на часах. Сначала установите её на странице «Прошивка».</string>
     <!-- figOS -->

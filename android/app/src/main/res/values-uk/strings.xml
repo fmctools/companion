@@ -398,6 +398,7 @@
     <string name="slot">Слот</string>
     <string name="couldnt_install_app">Не вдалося встановити %1$s</string>
     <string name="couldnt_delete_app">Не вдалося видалити %1$s</string>
+    <string name="apps_changed">Годинник або застосунки на ньому змінилися. Оновіть список і спробуйте ще раз.</string>
     <string name="not_a_watch_app">Це не застосунок для годинника</string>
     <string name="apps_need_patched_install">Застосункам потрібна пропатчена прошивка на годиннику. Спершу встановіть її на сторінці «Прошивка».</string>
     <!-- figOS -->

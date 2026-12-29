@@ -392,6 +392,7 @@
     <string name="slot">Ranura</string>
     <string name="couldnt_install_app">No se pudo instalar %1$s</string>
     <string name="couldnt_delete_app">No se pudo eliminar %1$s</string>
+    <string name="apps_changed">El reloj o sus apps han cambiado. Actualiza la lista e inténtalo de nuevo.</string>
     <string name="not_a_watch_app">No es una app del reloj</string>
     <string name="apps_need_patched_install">Las apps necesitan el firmware parcheado en el reloj. Instálalo primero en la página Firmware.</string>
     <!-- figOS -->
