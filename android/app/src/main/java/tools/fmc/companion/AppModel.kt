@@ -142,6 +142,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Likes or unlikes as the signed-in user; the count moves at once and back if the server says no. */
     suspend fun toggleLike(face: Watchface) {
         val u = user ?: return
+        likesSession.switchTo(u.id) // a refused token signs out past signOut(): these may be the last user's hearts
         val mine = myLikes[face.id]
         val count = likeCount(face)
         if (mine == "") return // its create is still in flight
