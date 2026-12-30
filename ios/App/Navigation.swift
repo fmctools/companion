@@ -125,20 +125,25 @@ struct SavedPlace: Codable, Equatable {
     func search(_ text: String) async {
         let q = text.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { results = []; return }
-        let req = MKLocalSearch.Request()
-        req.naturalLanguageQuery = q
-        if let here = manager.location {
-            req.region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: 50_000, longitudinalMeters: 50_000)
-        }
         searching = true
         defer { searching = false }
         do {
-            results = try await MKLocalSearch(request: req).start().mapItems
+            results = try await lookup(q)
             status = results.isEmpty ? String(localized: "Nothing found") : nil
         } catch {
             results = []
             status = String(localized: "Search failed: \(error.localizedDescription)")
         }
+    }
+
+    /// Places matching `query`, nearest first around where the phone is.
+    func lookup(_ query: String) async throws -> [MKMapItem] {
+        let req = MKLocalSearch.Request()
+        req.naturalLanguageQuery = query
+        if let here = manager.location {
+            req.region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: 50_000, longitudinalMeters: 50_000)
+        }
+        return try await MKLocalSearch(request: req).start().mapItems
     }
 
     func place(_ item: MKMapItem) -> SavedPlace {

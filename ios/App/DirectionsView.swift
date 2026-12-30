@@ -175,36 +175,112 @@ private struct DriveSection: View {
 
 private struct SavedSection: View {
     let nav: Navigator
+    @State private var picking: Shortcut?
+
+    enum Shortcut: String, Identifiable {
+        case home = "Home", work = "Work"
+        var id: String { rawValue }
+        var icon: String { self == .home ? "house.fill" : "briefcase.fill" }
+    }
 
     var body: some View {
         Section {
-            row("Home", "house.fill", nav.home)
-            row("Work", "briefcase.fill", nav.work)
+            row(.home, nav.home)
+            row(.work, nav.work)
         } header: {
             Text("Shortcuts")
         } footer: {
-            Text("Vela Nav's Home and Work buttons start these. To set one, search for the place and tap \u{2026} next to it.")
+            Text("Vela Nav's Home and Work buttons on the watch start these.")
+        }
+        .sheet(item: $picking) { s in
+            PlacePicker(nav: nav, title: s.rawValue) { set(s, $0) }
         }
     }
 
-    @ViewBuilder private func row(_ title: String, _ icon: String, _ p: SavedPlace?) -> some View {
+    private func set(_ s: Shortcut, _ p: SavedPlace?) {
+        if s == .home { nav.home = p } else { nav.work = p }
+    }
+
+    @ViewBuilder private func row(_ s: Shortcut, _ p: SavedPlace?) -> some View {
         if let p {
             HStack {
                 Button { Task { await nav.start(to: p.item) } } label: {
-                    Label { VStack(alignment: .leading) { Text(title); Text(p.name).font(.caption).foregroundStyle(.secondary) } }
-                        icon: { Image(systemName: icon) }
+                    Label { VStack(alignment: .leading) { Text(s.rawValue); Text(p.name).font(.caption).foregroundStyle(.secondary) } }
+                        icon: { Image(systemName: s.icon) }
                 }
                 Spacer()
                 Menu {
-                    Button("Clear \(title)", role: .destructive) { if title == "Home" { nav.home = nil } else { nav.work = nil } }
+                    Button("Change \(s.rawValue)", systemImage: "pencil") { picking = s }
+                    Button("Clear \(s.rawValue)", systemImage: "trash", role: .destructive) { set(s, nil) }
                 } label: {
                     Image(systemName: "ellipsis.circle").imageScale(.large)
                 }
-                .accessibilityLabel("\(title) options")
+                .accessibilityLabel("\(s.rawValue) options")
                 .buttonStyle(.borderless)
             }
         } else {
-            Label("\(title) not set", systemImage: icon).foregroundStyle(.secondary)
+            Button { picking = s } label: {
+                Label { Text("Set \(s.rawValue)") } icon: { Image(systemName: s.icon) }
+            }
+        }
+    }
+}
+
+/// Search for a place and keep it as Home or Work.
+private struct PlacePicker: View {
+    let nav: Navigator
+    let title: String
+    let pick: (SavedPlace) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var results: [MKMapItem] = []
+    @State private var searching = false
+    @State private var problem: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let problem {
+                    Text(problem).foregroundStyle(.secondary)
+                }
+                ForEach(Array(results.enumerated()), id: \.offset) { _, item in
+                    Button {
+                        pick(nav.place(item))
+                        dismiss()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.name ?? "Place").foregroundStyle(.primary)
+                            Text(Navigator.subtitle(item)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Set \(title)")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for an address or place")
+            .task(id: query) { await find() }
+            .overlay { if searching { ProgressView() } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+
+    /// Searches as the text changes, after a short pause so each keystroke doesn't start a search.
+    private func find() async {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { results = []; problem = nil; return }
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        searching = true
+        defer { searching = false }
+        do {
+            let found = try await nav.lookup(q)
+            guard !Task.isCancelled else { return }
+            results = found
+            problem = found.isEmpty ? String(localized: "Nothing found") : nil
+        } catch {
+            guard !Task.isCancelled else { return }
+            results = []
+            problem = String(localized: "Search failed: \(error.localizedDescription)")
         }
     }
 }
