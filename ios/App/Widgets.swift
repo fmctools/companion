@@ -203,7 +203,7 @@ struct WidgetsView: View {
                         HStack { Text("Reading the watch…").foregroundStyle(.secondary); Spacer(); ProgressView() }
                     } else {
                         Button("Read the widgets") { Task { await model.read(bind: true) } }.buttonStyle(.primary)
-                        note("Close Nothing X first: the watch talks to one app at a time here. If the watch asks to pair, confirm it there.")
+                        note("Close Nothing X first: the watch talks to one app at a time here. If the watch shows a pairing window, don't confirm it: that resets its key.")
                     }
                 } else {
                     // as they lie on the watch: all of them right of the face

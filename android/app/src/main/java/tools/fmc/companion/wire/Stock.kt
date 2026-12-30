@@ -198,6 +198,32 @@ sealed class UploadError(message: String) : Exception(message) {
     data object Rebind : UploadError("bind again")
 }
 
+/**
+ * When a stock session may bind the watch again. A bind makes a new authkey, and whoever has the old one, Nothing X or
+ * Gadgetbridge, loses the watch: never without the user's word.
+ */
+enum class Bind {
+    NEVER,
+
+    /** Without a key the watch takes, the user is asked: for the key the other app has, or for a new one. */
+    ASK,
+
+    /** The user was asked just now, and said yes. */
+    YES;
+
+    /** Whether to, after [why] the saved key didn't open a session. */
+    fun after(why: Exception) = this == YES && (why is UploadError.AuthFailed || why is WireError.Timeout || why is UploadError.Rebind)
+}
+
+/** An authkey as people copy it, `0x` and gaps included; null: not one. */
+fun authKeyOf(text: String): String? =
+    text.trim().removePrefix("0x").removePrefix("0X").filterNot { it.isWhitespace() || it == ':' || it == '-' }.lowercase()
+        .takeIf { it.length == 32 && hexOrNull(it) != null && it.any { c -> c != '0' } }
+
+/** The session key the watch has from now on, out of the nonce it just told someone ([frame]); null: not under [k1]. */
+fun liveSession(frame: ByteArray, k1: ByteArray): ByteArray? = runCatching { StockParser().feed(frame, k1) }.getOrNull()
+    ?.takeIf { it.first == StockCmd.AUTH_NONCE_REP && it.second.isNotEmpty() }?.let { sessionKey(it.second, k1) }
+
 /** One stock session over the GATT link: auth on fff2 (replies on fff1), the upload on ffe1 (replies on ffe2). */
 class StockSession(internal val link: Link, internal val mtu: Int = 180, key: ByteArray? = null) {
     @Volatile internal var key: ByteArray? = key
@@ -293,8 +319,48 @@ class StockSession(internal val link: Link, internal val mtu: Int = 180, key: By
     suspend fun authenticate(k1: ByteArray) {
         key = k1
         inbox.drain()
-        name(8000)
+        // the first 0x8049 may only open the bind popup, unanswered (recon.md, "Bind popup…"): asked again at once, so
+        // that the 0x804D below closes it before anyone confirms it, which would zero the key
+        try {
+            name(1200)
+        } catch (_: WireError.Timeout) {
+            name(8000)
+        }
         openSession(k1)
+    }
+
+    /**
+     * Goes on in the session another app has open, under its key ([liveSession]): nobody loses the watch, and nothing
+     * pops up. false: the watch has another session by now.
+     */
+    suspend fun resume(sessionKey: ByteArray): Boolean {
+        key = sessionKey
+        inbox.drain()
+        dials = null
+        return try {
+            send(StockCmd.WF_LIST, bytes(0))
+            next(setOf(StockCmd.WF_INSTALLED), 2500, auth = true)
+            true
+        } catch (_: WireError.Timeout) {
+            false
+        } catch (_: UploadError) {
+            false
+        }
+    }
+
+    /**
+     * [authenticate], more than once before the key counts as refused. The watch says AUTH_FAILED to whatever it can't
+     * decrypt, and on the shared link that is also what Nothing X or Gadgetbridge sends under the session replaced here.
+     */
+    suspend fun authenticateSurely(k1: ByteArray, tries: Int = 3, pauseMs: Long = 400) {
+        for (i in 1..tries) {
+            try {
+                return authenticate(k1)
+            } catch (e: UploadError.AuthFailed) {
+                if (i == tries) throw e
+                delay(pauseMs)
+            }
+        }
     }
 
     /**

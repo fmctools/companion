@@ -2128,30 +2128,30 @@
         }
       }
     },
-    "Close Nothing X first: the watch talks to one app at a time here. If the watch asks to pair, confirm it there." : {
+    "Close Nothing X first: the watch talks to one app at a time here. If the watch shows a pairing window, don't confirm it: that resets its key." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала закройте Nothing X: здесь часы работают только с одним приложением. Если часы спросят о сопряжении, подтвердите на них."
+            "value" : "Сначала закройте Nothing X: здесь часы работают только с одним приложением. Если на часах появится окно сопряжения, не подтверждайте его: это сбросит их ключ."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спочатку закрийте Nothing X: тут годинник працює лише з одним застосунком. Якщо годинник запитає про сполучення, підтвердьте на ньому."
+            "value" : "Спочатку закрийте Nothing X: тут годинник працює лише з одним застосунком. Якщо на годиннику з'явиться вікно сполучення, не підтверджуйте його: це скине його ключ."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cierra antes Nothing X: aquí el reloj habla con una sola app a la vez. Si el reloj pide emparejarse, confírmalo en él."
+            "value" : "Cierra antes Nothing X: aquí el reloj habla con una sola app a la vez. Si el reloj muestra una ventana de emparejamiento, no la confirmes: eso restablece su clave."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पहले Nothing X बंद करें: यहाँ घड़ी एक बार में एक ही ऐप से बात करती है। अगर घड़ी पेयर करने को कहे, तो उसी पर पुष्टि करें।"
+            "value" : "पहले Nothing X बंद करें: यहाँ घड़ी एक बार में एक ही ऐप से बात करती है। अगर घड़ी पर पेयरिंग की विंडो दिखे, तो पुष्टि न करें: इससे उसकी कुंजी रीसेट हो जाती है।"
           }
         }
       }

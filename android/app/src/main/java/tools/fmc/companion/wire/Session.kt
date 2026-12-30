@@ -80,6 +80,24 @@ class KSession private constructor(private val link: Link, val key: ByteArray, v
 
     companion object {
         /**
+         * A session under the stock session key ([liveSession]), which the stub tries before K: the watch then has
+         * nothing to refuse, and what it refuses everyone on the link hears. null: it isn't the watch's key any more.
+         */
+        suspend fun ride(link: Link, sessionKey: ByteArray): KSession? {
+            val session = AtomicReference<KSession?>()
+            link.onNotify { uuid, value -> if (uuid.uppercase() == Uuid.CMD_NOTIFY) session.get()?.feed(value) }
+            val s = KSession(link, sessionKey, null)
+            session.set(s)
+            return try {
+                s.request(Cmd.INFO, bytes(STUB_SLOT), 2000)
+                s
+            } catch (_: WireError.Timeout) {
+                session.set(null)
+                null
+            }
+        }
+
+        /**
          * Reads the pairing secret (or takes the cached one), subscribes and registers with one PING, so the stub
          * sends this host the app's messages. `register = false` skips the PING: a stock watch never answers it,
          * and `readLoader` tells stock firmware apart faster with INFO.

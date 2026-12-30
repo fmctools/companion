@@ -74,7 +74,6 @@
     <string name="watch_faces_count">वॉच फ़ेस · %1$s</string>
     <string name="show_on_watch">घड़ी पर दिखाएँ</string>
     <string name="reading_watch">घड़ी पढ़ी जा रही है…</string>
-    <string name="connect_to_see_faces">घड़ी के फ़ेस देखने के लिए कनेक्ट करें।</string>
     <string name="firmware">फ़र्मवेयर</string>
     <string name="developer_options">डेवलपर</string>
     <string name="language">भाषा</string>
@@ -469,7 +468,7 @@
     <string name="widget_app_slot">स्लॉट %1$d का ऐप</string>
     <string name="widgets">विजेट</string>
     <string name="widgets_read">विजेट पढ़ें</string>
-    <string name="widgets_read_footer">पहले Nothing X बंद करें: यहाँ घड़ी एक बार में एक ही ऐप से बात करती है। अगर घड़ी पेयर करने को कहे, तो उसी पर पुष्टि करें।</string>
+    <string name="widgets_read_footer">पहले Nothing X बंद करें: यहाँ घड़ी एक बार में एक ही ऐप से बात करती है। अगर घड़ी पर पेयरिंग की विंडो दिखे, तो पुष्टि न करें: इससे उसकी कुंजी रीसेट हो जाती है।</string>
     <string name="widgets_save">घड़ी पर सहेजें</string>
     <string name="widgets_saving">सहेजा जा रहा है…</string>
     <string name="widgets_add">विजेट जोड़ें</string>

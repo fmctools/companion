@@ -74,7 +74,6 @@
     <string name="watch_faces_count">Циферблати · %1$s</string>
     <string name="show_on_watch">Показати на годиннику</string>
     <string name="reading_watch">Читаємо годинник…</string>
-    <string name="connect_to_see_faces">Підключіться, щоб побачити циферблати на годиннику.</string>
     <string name="firmware">Прошивка</string>
     <string name="developer_options">Для розробників</string>
     <string name="language">Мова</string>
@@ -483,7 +482,7 @@
     <string name="widget_app_slot">Застосунок у слоті %1$d</string>
     <string name="widgets">Віджети</string>
     <string name="widgets_read">Прочитати віджети</string>
-    <string name="widgets_read_footer">Спочатку закрийте Nothing X: тут годинник працює лише з одним застосунком. Якщо годинник запитає про сполучення, підтвердьте на ньому.</string>
+    <string name="widgets_read_footer">Спочатку закрийте Nothing X: тут годинник працює лише з одним застосунком. Якщо на годиннику з\'явиться вікно сполучення, не підтверджуйте його: це скине його ключ.</string>
     <string name="widgets_save">Зберегти на годинник</string>
     <string name="widgets_saving">Зберігаємо…</string>
     <string name="widgets_add">Додати віджет</string>

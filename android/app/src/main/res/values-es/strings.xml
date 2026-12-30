@@ -74,7 +74,6 @@
     <string name="watch_faces_count">Esferas · %1$s</string>
     <string name="show_on_watch">Mostrar en el reloj</string>
     <string name="reading_watch">Leyendo el reloj…</string>
-    <string name="connect_to_see_faces">Conéctate para ver las esferas del reloj.</string>
     <string name="firmware">Firmware</string>
     <string name="developer_options">Desarrollador</string>
     <string name="language">Idioma</string>
@@ -475,7 +474,7 @@
     <string name="widget_app_slot">App en la ranura %1$d</string>
     <string name="widgets">Widgets</string>
     <string name="widgets_read">Leer los widgets</string>
-    <string name="widgets_read_footer">Cierra antes Nothing X: aquí el reloj habla con una sola app a la vez. Si el reloj pide emparejarse, confírmalo en él.</string>
+    <string name="widgets_read_footer">Cierra antes Nothing X: aquí el reloj habla con una sola app a la vez. Si el reloj muestra una ventana de emparejamiento, no la confirmes: eso restablece su clave.</string>
     <string name="widgets_save">Guardar en el reloj</string>
     <string name="widgets_saving">Guardando…</string>
     <string name="widgets_add">Añadir un widget</string>

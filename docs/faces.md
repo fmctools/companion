@@ -44,3 +44,22 @@ list again, and asks for a face to replace only if the list is full. `init2` (`A
 sent back (`listCut`). Delete then goes through the upload (`new = 0`); switching the face is left to the watch.
 
 Not tried on hardware: filling a Watch 3 Pro to 11, and the cut list.
+
+## The key, and the other app on the link
+
+Faces, widgets and the firmware go over the stock session, not over K. The watch has one authkey and one session key,
+whoever is connected (cmf-watch-sdk `docs/recon.md`, "Bind popup, authkey and session key"):
+
+- `0x804B` makes a new session key. The app that had the session before hears `A061` for its next frame; Gadgetbridge then
+  says "Authentication failed" and disconnects, though its key is good. So the app opens a session only when it needs one.
+- `0x8047` makes a new authkey, and the other app needs that one from then on. Android binds only after a yes
+  (`Bind.ASK`, `KeyAskDialog`), which also takes the key Gadgetbridge has.
+- The first `0x8049` may only open the pairing window and get no answer. That says nothing about the key: it is sent again
+  after 1.2 s, and the `0x804D` at the end closes the window. Confirming the window zeroes the authkey.
+
+Everyone on the link hears the nonce (`0x004C`), sealed with the authkey. With the same key the app gets the other
+one's session key from it (`liveSession`, `WatchKeys`) and goes on in that session (`StockSession.resume`): nobody
+disconnects. It has to be on the link when the nonce goes by, so in practice with Services for watch apps on. A firmware
+update always opens a session of its own.
+
+iOS still opens its own session each time and binds when the watch doesn't answer.

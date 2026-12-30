@@ -86,6 +86,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import tools.fmc.companion.wire.Bind
 import tools.fmc.companion.wire.Card
 import tools.fmc.companion.wire.CardFormat
 import tools.fmc.companion.wire.CardList
@@ -94,7 +95,6 @@ import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.StockSession
 import tools.fmc.companion.wire.TilePlace
 import tools.fmc.companion.wire.UploadError
-import tools.fmc.companion.wire.WireError
 import tools.fmc.companion.wire.cards
 import tools.fmc.companion.wire.setCards
 import tools.fmc.companion.wire.watchDevice
@@ -241,10 +241,10 @@ object WidgetsModel {
         }
     }
 
-    suspend fun read(context: Context, store: SecureStore, bind: Boolean) =
+    suspend fun read(context: Context, store: SecureStore, bind: Bind) =
         run(context, store, bind) { show(it.cards(format)) }
 
-    suspend fun save(context: Context, store: SecureStore) = run(context, store, true) { session ->
+    suspend fun save(context: Context, store: SecureStore) = run(context, store, Bind.ASK) { session ->
         // the list is one record: a card added on the watch since would go with this write
         val now = session.cards(format)
         if (now != onWatch) {
@@ -273,7 +273,7 @@ object WidgetsModel {
         this.device = device
     }
 
-    private suspend fun run(context: Context, store: SecureStore, bind: Boolean, body: suspend (StockSession) -> Unit) {
+    private suspend fun run(context: Context, store: SecureStore, bind: Bind, body: suspend (StockSession) -> Unit) {
         if (busy) return
         busy = true
         error = null
@@ -285,7 +285,7 @@ object WidgetsModel {
             throw e
         } catch (e: Exception) {
             // without a usable key reading needs a bind (a popup on the watch), which only the user's button starts
-            if (bind || e !is UploadError.AuthFailed && e !is WireError.Timeout) {
+            if (bind != Bind.NEVER || e !is KeyRefused && e !is SilentWatch) {
                 DevLog.log(context, "widgets: $e")
                 error = str(R.string.widgets_failed, e.message.toString())
             }
@@ -359,7 +359,7 @@ fun WidgetsScreen(app: AppModel, back: () -> Unit) {
     val tiles = remember(model.device, app.loader, StoreApps.all) { Tiles(context, model, app.loader) }
     var adding by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { StoreApps.load() }
-    LaunchedEffect(Unit) { if (model.onWatch == null) model.read(context, app.store, bind = false) }
+    LaunchedEffect(Unit) { if (model.onWatch == null) model.read(context, app.store, Bind.NEVER) }
     Column(Modifier.fillMaxSize()) {
         Bar(stringResource(R.string.widgets), back) {
             if (model.changed) TextButton({ model.undo() }, enabled = !model.busy) { Text(stringResource(R.string.undo)) }
@@ -367,7 +367,7 @@ fun WidgetsScreen(app: AppModel, back: () -> Unit) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (model.onWatch == null) Section(footer = stringResource(R.string.widgets_read_footer)) {
                 if (model.busy) Text(stringResource(R.string.reading_watch), color = Fmc.secondary)
-                else PrimaryButton(stringResource(R.string.widgets_read)) { scope.launch { model.read(context, app.store, bind = true) } }
+                else PrimaryButton(stringResource(R.string.widgets_read)) { scope.launch { model.read(context, app.store, Bind.ASK) } }
             } else {
                 ScreenStrip(app, tiles) { adding = it }
                 Text(if (model.hasRoom) stringResource(R.string.widgets_order_footer) else stringResource(R.string.widgets_full_footer, model.format.shown),

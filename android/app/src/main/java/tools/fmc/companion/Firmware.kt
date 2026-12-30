@@ -75,6 +75,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import tools.fmc.companion.wire.hexOrNull
 import tools.fmc.companion.wire.InstallError
 import tools.fmc.companion.wire.KSession
 import tools.fmc.companion.wire.LoaderState
@@ -331,7 +332,8 @@ object FirmwareModel {
         val services = model.services
         if (services) RpcService.stop(context)
         try {
-            withStockSession(context, model.store, before = { checkOtaTarget(info, it.watchName) }) { session, _ ->
+            // alone on the watch: nobody else should talk to it during a firmware update
+            withStockSession(context, model.store, share = false, before = { checkOtaTarget(info, it.watchName) }) { session, _ ->
                 update = Update.Sending(null, System.currentTimeMillis())
                 session.flashFirmware(image) { p ->
                     (update as? Update.Sending)?.let { s ->
@@ -810,8 +812,9 @@ internal suspend fun withWatchSession(context: Context, model: AppModel, body: s
             link.connect()
             // ponytail: K read fresh each time (a few seconds) rather than trying the cached one first
             kLock.withLock {
-                val (session, secret) = KSession.open(link, register = false)
-                model.store["k-${link.watchId}"] = secret
+                val live = model.store["session-${link.watchId}"]?.let(::hexOrNull)?.let { KSession.ride(link, it) }
+                val session = live ?: KSession.open(link, register = false).let { (s, secret) -> model.store["k-${link.watchId}"] = secret; s }
+                DevLog.log(context, "apps session: ${if (live != null) "in the stock one" else "K"}")
                 body(session, link.watchId)
             }
         }

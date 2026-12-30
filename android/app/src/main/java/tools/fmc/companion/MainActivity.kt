@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) Analytics.start(this)
         if (savedInstanceState == null) handle(intent)
         if (model.services) RpcService.start(this)
-        setContent { FmcTheme { App(model, nav) } }
+        setContent { FmcTheme { App(model, nav); KeyAskDialog() } }
     }
 
     /** Back from the browser without an answer: the user closed the sign-in. AuthActivity comes first with one. */

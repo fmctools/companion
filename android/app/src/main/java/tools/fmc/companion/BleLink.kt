@@ -110,6 +110,7 @@ class BleLink(private val context: Context) : Link {
 
     /** A frame over MTU-3 goes as one write with response (abi-1.4.md, step 4); Android splits it. */
     override suspend fun write(uuid: String, data: ByteArray) = ops.withLock {
+        WatchKeys.sent(data)
         val g = gatt?.takeUnless { dropped } ?: throw BleError.dropped
         val c = chars[uuid] ?: throw BleError.missing
         val noResponse = c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0
@@ -177,6 +178,7 @@ class BleLink(private val context: Context) : Link {
 
     private fun dispatch(c: BluetoothGattCharacteristic, value: ByteArray) {
         val name = c.uuid.toString().uppercase()
+        if (name == Uuid.CMD_NOTIFY) watchId?.let { WatchKeys.heard(context, it, value) }
         handlers.forEach { it(name, value) }
     }
 

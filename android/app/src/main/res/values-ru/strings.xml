@@ -74,7 +74,6 @@
     <string name="watch_faces_count">Циферблаты · %1$s</string>
     <string name="show_on_watch">Показать на часах</string>
     <string name="reading_watch">Читаем часы…</string>
-    <string name="connect_to_see_faces">Подключитесь, чтобы увидеть циферблаты на часах.</string>
     <string name="firmware">Прошивка</string>
     <string name="developer_options">Для разработчиков</string>
     <string name="language">Язык</string>
@@ -483,7 +482,7 @@
     <string name="widget_app_slot">Приложение в слоте %1$d</string>
     <string name="widgets">Виджеты</string>
     <string name="widgets_read">Прочитать виджеты</string>
-    <string name="widgets_read_footer">Сначала закройте Nothing X: здесь часы работают только с одним приложением. Если часы спросят о сопряжении, подтвердите на них.</string>
+    <string name="widgets_read_footer">Сначала закройте Nothing X: здесь часы работают только с одним приложением. Если на часах появится окно сопряжения, не подтверждайте его: это сбросит их ключ.</string>
     <string name="widgets_save">Сохранить на часы</string>
     <string name="widgets_saving">Сохраняем…</string>
     <string name="widgets_add">Добавить виджет</string>

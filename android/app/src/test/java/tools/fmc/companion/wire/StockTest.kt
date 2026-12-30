@@ -32,6 +32,9 @@ class StockWatch : Link {
     /** Nothing X's frames under the old session key, answered with authFailed in the middle of an upload. */
     var nothingX = false
 
+    /** So many times another app's frame is refused in the middle of our auth, before our own answer. */
+    var othersRefused = 0
+
     /** The faces on the watch and the one on screen, under the firmware's own rules ([commit], the 0x9055 set). */
     var dials = listOf(273L, 274L)
     var active = 0
@@ -104,7 +107,12 @@ class StockWatch : Link {
         }
         // 0x8049 and 0x804B (and their replies) go under the authkey, the rest under the session key
         val auth = cmd == StockCmd.AUTH_NAME || cmd == StockCmd.AUTH_NONCE_REQ
-        val (c, p) = parser.feed(data, if (auth) k1 else key) ?: return
+        if (cmd == StockCmd.AUTH_NAME && othersRefused-- > 0) reply(StockCmd.AUTH_FAILED, bytes(1))
+        val (c, p) = try {
+            parser.feed(data, if (auth) k1 else key) ?: return
+        } catch (_: StockFailure) {
+            return reply(StockCmd.AUTH_FAILED, bytes(1))
+        }
         when (c) {
             StockCmd.AUTH_PAIR_REQ -> {
                 val random2 = ByteArray(16) { 7 }
@@ -361,5 +369,64 @@ class StockTest {
         val bin = testFace(2000)
         installFace(s, bin, "rec1", false) {}
         assertContentEquals(bin, w.received)
+    }
+
+    @Test fun anotherAppsRefusalDoesNotCostTheKey() = runBlocking {
+        val w = StockWatch()
+        val k1 = StockSession(w).pair(w.secret)
+        w.othersRefused = 2
+        StockSession(w).authenticateSurely(k1, pauseMs = 1)
+        assertEquals(1, w.binds)
+        assertContentEquals(k1, w.k1)
+        // refused every time: that is about our key
+        w.othersRefused = 99
+        assertFailsWith<UploadError.AuthFailed> { StockSession(w).authenticateSurely(k1, pauseMs = 1) }
+        assertEquals(1, w.binds)
+    }
+
+    /** Only the user's yes makes a new key, whatever the watch says or doesn't. */
+    @Test fun noNewKeyWithoutAYes() {
+        for (why in listOf(WireError.Timeout("no 0048"), UploadError.AuthFailed, UploadError.Rebind))
+            assertEquals(listOf(false, false, true), Bind.entries.map { it.after(why) })
+        assertFalse(Bind.YES.after(IllegalStateException()))
+    }
+
+    /** The first 0x8049 opens the bind popup and gets no answer: the same key still opens the session. */
+    @Test fun thePopupDoesNotCostTheKey() = runBlocking {
+        val w = StockWatch()
+        val k1 = StockSession(w).pair(w.secret)
+        w.popup = 1
+        StockSession(w).authenticateSurely(k1)
+        assertEquals(1, w.binds)
+        assertEquals(0, w.popup, "closed by the 0x804D")
+        assertContentEquals(k1, w.k1)
+    }
+
+    /** Gadgetbridge opens a session with the key both have; this app changes a face inside it. */
+    @Test fun anotherAppsSessionIsShared() = runBlocking {
+        val w = StockWatch()
+        val k1 = StockSession(w).pair(w.secret)
+        val heard = mutableListOf<ByteArray>()
+        val theirs = StockSession(object : Link by w {
+            override fun onNotify(handler: (String, ByteArray) -> Unit) = w.onNotify { u, f -> heard += f; handler(u, f) }
+        })
+        theirs.authenticate(k1)
+        val key = w.key!!
+        val live = heard.firstNotNullOf { liveSession(it, k1) }
+        assertContentEquals(key, live)
+        assertNull(heard.firstNotNullOfOrNull { liveSession(it, ByteArray(16) { 1 }) }, "another key opens nothing")
+        val ours = StockSession(w)
+        assertTrue(ours.resume(live))
+        installFace(ours, testFace(), "rec1", false) {}
+        assertContentEquals(key, w.key, "their session goes on")
+        assertEquals(1, w.binds)
+        // the watch has another session by now
+        assertFalse(StockSession(w).resume(ByteArray(16) { 3 }))
+    }
+
+    @Test fun keysAsPeopleCopyThem() {
+        val k = "00112233445566778899aabbccddeeff"
+        for (t in listOf(k, " 0x$k\n", k.uppercase(), k.chunked(4).joinToString(" "), k.chunked(2).joinToString(":"))) assertEquals(k, authKeyOf(t), t)
+        for (t in listOf("", "0x", k.drop(1), k + "0", "g" + k.drop(1), "0".repeat(32))) assertNull(authKeyOf(t), t)
     }
 }

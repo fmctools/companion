@@ -49,8 +49,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import tools.fmc.companion.wire.UploadError
-import tools.fmc.companion.wire.WireError
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import tools.fmc.companion.wire.authKeyOf
+import tools.fmc.companion.wire.Bind
 
 private const val GUIDE = "https://gadgetbridge.org/basics/pairing/nothing-cmf-server/"
 
@@ -72,23 +78,19 @@ fun AuthKeyScreen(store: SecureStore, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     // not saveable: a key must not end up in the saved state on disk
     var state by remember { mutableStateOf<KeyState>(KeyState.None) }
-    var asking by remember { mutableStateOf(false) }
 
-    fun read(bind: Boolean) = scope.launch {
-        state = KeyState.Reading
-        state = try {
-            KeyState.Ready(readAuthKey(context, store, bind))
-        } catch (e: Exception) {
-            if (e is CancellationException && e !is TimeoutCancellationException) throw e
-            if (!bind && (e is UploadError.AuthFailed || e is WireError.Timeout)) {
-                asking = true
-                KeyState.None
-            } else KeyState.Failed(e.message.toString())
+    val start = withBluetooth {
+        scope.launch {
+            state = KeyState.Reading
+            state = try {
+                KeyState.Ready(readAuthKey(context, store, Bind.ASK))
+            } catch (e: Exception) {
+                if (e is CancellationException && e !is TimeoutCancellationException) throw e
+                if (e is KeyRefused) KeyState.None else KeyState.Failed(e.message.toString())
+            }
         }
     }
-    val start = withBluetooth { read(bind = false) }
 
-    if (asking) PairDialog(R.string.auth_key_pair_title, R.string.auth_key_pair_text, { asking = false }) { asking = false; read(bind = true) }
     Column {
         Bar(stringResource(R.string.auth_key_title), back)
         LazyColumn {
@@ -108,14 +110,44 @@ fun AuthKeyScreen(store: SecureStore, back: () -> Unit) {
 
 /** Asks before a bind. The buttons are in the text's colour: the accent is too light to read on a white dialog. */
 @Composable
-fun PairDialog(title: Int, text: Int, dismiss: () -> Unit, pair: () -> Unit) {
+fun PairDialog(dismiss: () -> Unit, pair: () -> Unit) {
     val colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(stringResource(title)) },
-        text = { Text(stringResource(text)) },
-        confirmButton = { TextButton(pair, colors = colors) { Text(stringResource(R.string.auth_key_pair)) } },
+        title = { Text(stringResource(R.string.faces_pair_title)) },
+        text = { Text(stringResource(R.string.faces_pair_text)) },
+        confirmButton = { TextButton(pair, colors = colors) { Text(stringResource(R.string.key_new)) } },
         dismissButton = { TextButton(dismiss, colors = colors) { Text(stringResource(R.string.cancel)) } },
+        containerColor = MaterialTheme.colorScheme.surface,
+    )
+}
+
+/** [KeyAsk]'s question: the key Gadgetbridge has costs nothing, a new one costs Gadgetbridge the watch. */
+@Composable
+fun KeyAskDialog() {
+    val q = KeyAsk.open ?: return
+    var text by remember(q) { mutableStateOf("") }
+    var making by remember(q) { mutableStateOf(false) }
+    if (making) return PairDialog({ making = false }) { q.answer.complete(KeyAsk.Answer.NewKey) }
+    val key = authKeyOf(text)
+    val colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+    AlertDialog(
+        onDismissRequest = { q.answer.complete(null) },
+        title = { Text(stringResource(if (q.refused) R.string.key_ask_refused else R.string.key_ask_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(stringResource(R.string.key_ask_text))
+                OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text(stringResource(R.string.key_ask_field)) },
+                    isError = text.isNotBlank() && key == null,
+                    supportingText = { Text(stringResource(if (text.isNotBlank() && key == null) R.string.key_ask_wrong else R.string.key_ask_where)) },
+                    textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions { key?.let { q.answer.complete(KeyAsk.Answer.Entered(it)) } })
+            }
+        },
+        confirmButton = { TextButton({ key?.let { q.answer.complete(KeyAsk.Answer.Entered(it)) } }, enabled = key != null, colors = colors) { Text(stringResource(R.string.key_ask_use)) } },
+        dismissButton = { TextButton({ making = true }, colors = colors) { Text(stringResource(R.string.key_new)) } },
         containerColor = MaterialTheme.colorScheme.surface,
     )
 }

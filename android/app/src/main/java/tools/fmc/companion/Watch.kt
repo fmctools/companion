@@ -24,6 +24,7 @@ import tools.fmc.companion.wire.Stub
 import tools.fmc.companion.wire.UploadError
 import tools.fmc.companion.wire.WireError
 import tools.fmc.companion.wire.checkFace
+import tools.fmc.companion.wire.Bind
 import tools.fmc.companion.wire.dialCapacity
 import tools.fmc.companion.wire.dialId
 import tools.fmc.companion.wire.fitForWatch
@@ -96,6 +97,9 @@ private suspend fun withFigosApps(session: KSession, state: LoaderState): Loader
 }
 
 class FaceInstallError(message: String) : Exception(message)
+
+/** The watch didn't answer a stock session: it talks to one app at a time there. The key is as good as before. */
+class SilentWatch : Exception(str(R.string.watch_silent))
 
 fun refusalText(why: FaceRefusal) = when (why) {
     FaceRefusal.AodWithoutPreview ->
@@ -203,12 +207,37 @@ fun facesOnWatch(context: Context): FacesOnWatch {
     )
 }
 
+/** The watch takes no key this app has, and the user gave none. */
+class KeyRefused(val had: Boolean) : Exception(str(R.string.key_refused))
+
 /**
- * Connects and opens a stock session (a new bind only when the saved key is refused, and [bind] allows one: it
- * pops up on the watch), then [body]. [before] sees the link before anything is sent: it can still refuse.
+ * A stock session, then [body]. It goes on in the session Nothing X or Gadgetbridge has open when this app knows it
+ * ([WatchKeys]) and [share] allows, so they keep the watch; else it opens its own with the saved authkey, and they have
+ * to connect again. The key itself changes only on the user's word ([bind]). [before] sees the link before anything is
+ * sent: it can still refuse.
  */
 internal suspend fun <T> withStockSession(
-    context: Context, store: SecureStore, bind: Boolean = true, before: suspend (BleLink) -> Unit = {},
+    context: Context, store: SecureStore, bind: Bind = Bind.ASK, share: Boolean = true, before: suspend (BleLink) -> Unit = {},
+    body: suspend (StockSession, BleLink) -> T,
+): T {
+    var may = bind
+    while (true) {
+        var watch: String? = null
+        try {
+            return stockSession(context, store, may, share, { watch = it.watchId; before(it) }, body)
+        } catch (e: KeyRefused) {
+            if (may != Bind.ASK) throw e
+            when (val a = KeyAsk.ask(e.had)) {
+                null -> throw e
+                is KeyAsk.Answer.Entered -> store["stock-$watch"] = a.key // refused as well: asked again
+                KeyAsk.Answer.NewKey -> may = Bind.YES
+            }
+        }
+    }
+}
+
+private suspend fun <T> stockSession(
+    context: Context, store: SecureStore, bind: Bind, share: Boolean, before: suspend (BleLink) -> Unit,
     body: suspend (StockSession, BleLink) -> T,
 ): T {
     val link = BleLink(context)
@@ -217,20 +246,40 @@ internal suspend fun <T> withStockSession(
         withTimeout(30_000) { link.connect(scan = true) }
         before(link)
         val watch = link.watchId
-        var secret = store["k-$watch"]
-        if (secret == null) {
-            secret = KSession.open(link, register = false).second
-            store["k-$watch"] = secret
-        }
         val session = StockSession(link)
+        val saved = store["stock-$watch"]?.let(::hexOrNull)
+        val live = store["session-$watch"]?.let(::hexOrNull)
+        if (share && saved != null && live != null && session.resume(live)) {
+            DevLog.log(context, "stock session: shared, nobody lost the watch")
+            WatchKeys.notice = null
+            return body(session, link)
+        }
         try {
-            val saved = store["stock-$watch"]?.let(::hexOrNull) ?: throw UploadError.AuthFailed
-            session.authenticate(saved)
+            if (saved == null) throw UploadError.AuthFailed
+            session.authenticateSurely(saved)
+            store["session-$watch"] = session.key?.hex()
+            DevLog.log(context, "stock session: our own, same key")
+            WatchKeys.notice = R.string.key_same_reconnect
         } catch (e: Exception) {
-            if (!bind || e !is UploadError.AuthFailed && e !is WireError.Timeout) throw e
-            // no key yet, or the watch was bound again since (Nothing X, a reset): bind, as the site does
+            if (!bind.after(e)) {
+                DevLog.log(context, "stock session: ${if (saved == null) "no key" else e.toString()}")
+                throw when (e) {
+                    is WireError.Timeout -> SilentWatch()
+                    is UploadError.AuthFailed, is UploadError.Rebind -> KeyRefused(saved != null)
+                    else -> e
+                }
+            }
+            // the user said yes to a new key
+            var secret = store["k-$watch"]
+            if (secret == null) {
+                secret = KSession.open(link, register = false).second
+                store["k-$watch"] = secret
+            }
             val k1 = session.pair(hexOrNull(secret) ?: ByteArray(0))
             store["stock-$watch"] = k1.hex()
+            store["session-$watch"] = session.key?.hex()
+            DevLog.log(context, "stock session: a new key, as the user asked")
+            WatchKeys.notice = R.string.key_new_reconnect
         }
         return body(session, link)
     } finally {
@@ -254,19 +303,22 @@ private fun remember(context: Context, dials: DialList?, watch3Pro: Boolean) {
         .apply()
 }
 
+/** Whether the app has an authkey of a watch: without one there is no stock session to open. */
+fun hasStockKey(store: SecureStore) = store.names().any { it.startsWith("stock-") }
+
 /**
  * Reads the dials off the watch for the Watch tab. [bind]: when the saved key is missing or refused, bind (a popup on
- * the watch, and Nothing X loses the watch, like an install); else that throws AuthFailed or Timeout.
+ * the watch, and Nothing X loses the watch, like an install); else that throws [KeyRefused].
  */
-suspend fun readFacesOnWatch(context: Context, store: SecureStore, bind: Boolean) = withStockSession(context, store, bind) { session, link ->
+suspend fun readFacesOnWatch(context: Context, store: SecureStore, bind: Bind) = withStockSession(context, store, bind) { session, link ->
     remember(context, session.installedDials(), isWatch3Pro(link.watchName))
 }
 
 /**
  * The watch's authkey as Gadgetbridge takes it, 32 hex digits: the saved one if the watch still takes it, else throws
- * AuthFailed or Timeout, or with [bind] makes a new one (see [readFacesOnWatch]).
+ * [KeyRefused] or [SilentWatch], or as [bind] allows makes a new one (see [readFacesOnWatch]).
  */
-suspend fun readAuthKey(context: Context, store: SecureStore, bind: Boolean): String = withStockSession(context, store, bind) { _, link ->
+suspend fun readAuthKey(context: Context, store: SecureStore, bind: Bind): String = withStockSession(context, store, bind) { _, link ->
     store["stock-${link.watchId}"] ?: throw UploadError.AuthFailed
 }
 

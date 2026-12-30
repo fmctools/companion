@@ -42,8 +42,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.FigosFace
+import tools.fmc.companion.wire.Bind
 import tools.fmc.companion.wire.UploadError
-import tools.fmc.companion.wire.WireError
 import tools.fmc.companion.wire.dialId
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
@@ -847,23 +847,29 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
             if (model.phase is Phase.Checked && !model.runsFigos) item {
                 var reading by remember { mutableStateOf(false) }
                 var readError by remember { mutableStateOf<String?>(null) }
-                suspend fun read(bind: Boolean, retry: Boolean = true) {
+                // why the faces can't be read: the app has no key the watch takes, or the watch is busy with another app
+                var locked by remember { mutableStateOf(!hasStockKey(model.store)) }
+                var silent by remember { mutableStateOf(false) }
+                var pairing by remember { mutableStateOf(false) }
+                suspend fun read(bind: Bind) {
                     reading = true
+                    silent = false
                     readError = try {
-                        readFacesOnWatch(context, model.store, bind); null
+                        readFacesOnWatch(context, model.store, bind); locked = false; null
                     } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        // right after a connect or Bluetooth coming back the watch can be slow to answer: once more
-                        if (!bind && retry && e is WireError.Timeout) return read(false, retry = false)
-                        if (!bind) DevLog.log(context, "faces: ${if (e is UploadError.AuthFailed) "the saved stock key was refused" else e.toString()}")
-                        if (!bind && (e is UploadError.AuthFailed || e is WireError.Timeout)) null // the list stays as last read
-                        else str(R.string.faces_read_failed, e.message.toString())
+                        if (e is CancellationException && e !is kotlinx.coroutines.TimeoutCancellationException) throw e
+                        when (e) { // the list stays as last read
+                            is KeyRefused -> { locked = true; null }
+                            is SilentWatch -> { silent = true; e.message }
+                            else -> str(R.string.faces_read_failed, e.message.toString())
+                        }
                     }
                     reading = false
                     model.facesRead++
                 }
-                // right after each connect, with the saved key only: a bind takes the watch from Nothing X
-                LaunchedEffect(model.phase) { if (model.phase is Phase.Checked) read(bind = false) }
+                // by itself only until the first list: a stock session takes the watch from Nothing X or Gadgetbridge
+                // even with the saved key, and an app installed or a link that came back changes no face
+                LaunchedEffect(Unit) { if (!locked && facesOnWatch(context).at == 0L) read(Bind.NEVER) }
                 var busy by remember { mutableStateOf(false) }
                 var deleting by remember { mutableStateOf<DialSlot?>(null) }
                 // a change to the list on the watch, then the list again
@@ -879,6 +885,7 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                 deleting?.let { slot ->
                     DeleteFaceDialog(slot.label, { deleting = null }) { deleting = null; change { deleteFace(context, model.store, slot.id) } }
                 }
+                if (pairing) PairDialog({ pairing = false }) { pairing = false; scope.launch { read(Bind.YES) } }
                 val on = remember(model.facesRead) { facesOnWatch(context) }
                 LaunchedEffect(on.faces.map { it.id }) { model.resolveDials(on.faces.map { it.id }) }
                 Section(on.count?.let { stringResource(R.string.watch_faces_count, it) } ?: stringResource(R.string.watch_faces)) {
@@ -891,8 +898,19 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                         }
                     }
                     if (reading) Text(stringResource(R.string.reading_watch), color = Fmc.secondary)
-                    else if (faces.isEmpty()) Text(stringResource(R.string.connect_to_see_faces), color = Fmc.secondary)
-                    readError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    else if (locked) {
+                        Text(stringResource(R.string.faces_locked), color = Fmc.secondary)
+                        SecondaryButton(stringResource(R.string.faces_key)) { scope.launch { read(Bind.ASK) } }
+                    } else {
+                        readError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                        // what the other app needs now, else why nothing is read by itself
+                        (WatchKeys.notice ?: R.string.faces_read_note.takeUnless { model.services })?.takeIf { readError == null }?.let {
+                            Text(stringResource(it), color = Fmc.secondary, style = MaterialTheme.typography.bodySmall)
+                        }
+                        SecondaryButton(stringResource(if (faces.isEmpty()) R.string.faces_read else R.string.faces_read_again)) { scope.launch { read(Bind.ASK) } }
+                        // it stays silent with nothing else on the line: the way out is a new key
+                        if (silent) TextButton({ pairing = true }) { Text(stringResource(R.string.faces_pair)) }
+                    }
                 }
             }
             item {
