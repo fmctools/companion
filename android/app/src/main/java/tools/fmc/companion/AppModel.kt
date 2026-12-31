@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import tools.fmc.companion.wire.FigosFace
 import tools.fmc.companion.wire.LoaderState
@@ -319,14 +321,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         lastLoader = loader
     }
 
-    fun check() = viewModelScope.launch {
+    /** The read under way, if any: concurrent checks join it instead of opening a second link. */
+    private val checkFlight = SingleFlight(viewModelScope)
+
+    fun check(): Job = checkFlight.run { performCheck() }
+
+    private suspend fun performCheck() {
         lastCheck = System.currentTimeMillis()
+        val previous = phase
         phase = Phase.Checking
-        phase = try {
+        val result = try {
             Phase.Checked(readWatch(getApplication(), store))
+        } catch (e: TimeoutCancellationException) {
+            Phase.Failed(e.message ?: str(R.string.watch_read_failed))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // cancelled (the model is going away or the job was cancelled): don't leave Checking or a false failure
+            phase = previous
+            throw e
         } catch (e: Exception) {
             Phase.Failed(e.message ?: str(R.string.watch_read_failed))
         }
+        phase = result
         lastLoader = loader
         if (phase is Phase.Checked) {
             runsFigos = loader?.figos == true

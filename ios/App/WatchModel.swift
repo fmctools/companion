@@ -43,6 +43,15 @@ import WireKit
     /// the firmware and App Loader records the Firmware tab offers.
     private(set) var device = "watch_pro_2"
 
+    /// The read under way, if any: concurrent checks join it instead of opening a second link.
+    @ObservationIgnored private var checkTask: Task<Void, Never>?
+    /// Tests read the watch without Bluetooth.
+    @ObservationIgnored private let injectedRead: (@MainActor () async throws -> (UUID?, LoaderState?))?
+
+    init(read: (@MainActor () async throws -> (UUID?, LoaderState?))? = nil) {
+        injectedRead = read
+    }
+
     func didRead(_ state: LoaderState?, from watchID: UUID?) {
         listedWatchID = watchID
         lastLoader = state
@@ -51,10 +60,26 @@ import WireKit
     }
 
     func check() async {
+        // One read at a time: a second check waits for the one already running and sees its result.
+        if let checkTask {
+            await checkTask.value
+            return
+        }
         lastCheck = .now
         phase = .checking
+        let task = Task { @MainActor in
+            defer { checkTask = nil }
+            await performCheck()
+        }
+        checkTask = task
+        await task.value
+    }
+
+    private func performCheck() async {
         do {
-            let (watchID, state) = try await read()
+            let result: (UUID?, LoaderState?)
+            if let injectedRead { result = try await injectedRead() } else { result = try await read() }
+            let (watchID, state) = result
             didRead(state, from: watchID)
             UserDefaults.standard.set(runsFigos, forKey: "runs-figos")
             Analytics.track("watch_connected", ["firmware": state == nil ? "stock" : "patched"])

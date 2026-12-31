@@ -418,21 +418,44 @@ struct AppsTab: View {
     private(set) var fromFile: String?
     /// Update All under way: the apps still to go.
     private(set) var queued: [String] = []
+    /// One install, update, file install or Update All at a time: they share the watch's link.
+    private(set) var isBusy = false
+
+    typealias InstallHook = @MainActor (_ name: String, _ title: String, _ slug: String?, _ watch: WatchModel,
+                                        _ fetch: @escaping () async throws -> Data) async -> Void
+    @ObservationIgnored private let listingLookup: @MainActor (String) -> StoreApps.Listing?
+    @ObservationIgnored private let installHook: InstallHook?
+
+    init(listing: @escaping @MainActor (String) -> StoreApps.Listing? = { StoreApps.shared.listing($0) },
+         install: InstallHook? = nil) {
+        listingLookup = listing
+        installHook = install
+    }
 
     func update(_ name: String, _ watch: WatchModel) async {
-        guard let listing = StoreApps.shared.listing(name), listing.package != nil else { return }
-        await install(name, title: listing.name, slug: listing.slug, watch) {
+        guard !isBusy, let listing = listingLookup(name), listing.package != nil else { return }
+        isBusy = true
+        defer { isBusy = false }
+        await runInstall(name, title: listing.name, slug: listing.slug, watch) {
             try await URLSession.shared.data(from: listing.download).0
         }
     }
 
     /// One after another: replies carry no request id, so installs can't overlap. Stops at the first failure.
     func updateAll(_ names: [String], _ watch: WatchModel) async {
-        guard queued.isEmpty else { return }
+        guard !isBusy else { return }
+        isBusy = true
         queued = names
-        defer { queued = [] }
+        defer {
+            queued = []
+            isBusy = false
+        }
         for name in names {
-            await update(name, watch)
+            if let listing = listingLookup(name), listing.package != nil {
+                await runInstall(name, title: listing.name, slug: listing.slug, watch) {
+                    try await URLSession.shared.data(from: listing.download).0
+                }
+            }
             queued.removeAll { $0 == name }
             if error != nil { return }
         }
@@ -441,6 +464,9 @@ struct AppsTab: View {
     /// A .wp2app picked in Files (a cmf-watch-sdk build, say): installs as a store package does, into its own slot
     /// else the first free one; a loader package goes to slot 0xFF.
     func installFile(_ url: URL, _ watch: WatchModel) async {
+        guard !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
         // ponytail: reads the whole file before the header check; a huge non-package file costs memory, not harm
         let scoped = url.startAccessingSecurityScopedResource()
         let pkg = try? Data(contentsOf: url)
@@ -452,7 +478,16 @@ struct AppsTab: View {
         }
         fromFile = name
         defer { fromFile = nil }
-        await install(name, title: name, slug: nil, watch) { pkg }
+        await runInstall(name, title: name, slug: nil, watch) { pkg }
+    }
+
+    private func runInstall(_ name: String, title: String, slug: String?, _ watch: WatchModel,
+                            fetch: @escaping () async throws -> Data) async {
+        if let installHook {
+            await installHook(name, title, slug, watch, fetch)
+        } else {
+            await install(name, title: title, slug: slug, watch, fetch: fetch)
+        }
     }
 
     private func install(_ name: String, title: String, slug: String?, _ watch: WatchModel,
@@ -521,9 +556,11 @@ struct AppsTab: View {
 
 extension AppUpdates {
     func remove(_ target: AppRemoval, _ watch: WatchModel) async {
+        guard !isBusy else { return }
         let name = target.app.name
-        guard progress[name] == nil else { return }
         let title = target.app.title
+        isBusy = true
+        defer { isBusy = false }
         let failed = String(localized: "Couldn't delete \(title)")
         progress[name] = 0
         defer { progress[name] = nil }
@@ -568,7 +605,7 @@ struct GetButton: View {
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(large ? .regular : .small)
             // not read yet is fine: the install connects first
-            .disabled(StoreApps.shared.listing(app.name)?.package == nil)
+            .disabled(StoreApps.shared.listing(app.name)?.package == nil || AppUpdates.shared.isBusy)
         }
     }
 }
@@ -675,6 +712,7 @@ struct AppsView: View {
                         ProgressRing(value: AppUpdates.shared.progress[file]).frame(width: 24, height: 24)
                     } else {
                         Button("Install from File", systemImage: "plus") { picking = true }
+                            .disabled(AppUpdates.shared.isBusy)
                     }
                     Button {
                         Task { await watch.check() }
@@ -685,7 +723,7 @@ struct AppsView: View {
                             Label("Sync from Watch", systemImage: "arrow.clockwise")
                         }
                     }
-                    .disabled(watch.isChecking || watch.installing || !AppUpdates.shared.progress.isEmpty || !AppUpdates.shared.queued.isEmpty)
+                    .disabled(watch.isChecking || watch.installing || AppUpdates.shared.isBusy)
                 }
             }
             // the order rides in the App Loader, which figOS doesn't have
@@ -774,7 +812,7 @@ struct AppsView: View {
                             Task { await AppUpdates.shared.updateAll(updates.map(\.name), watch) }
                         }
                         .buttonStyle(.primary)
-                        .disabled(!AppUpdates.shared.queued.isEmpty || !AppUpdates.shared.progress.isEmpty)
+                        .disabled(AppUpdates.shared.isBusy)
                     }
                 }
                 .padding(.top, 6)
@@ -1073,11 +1111,12 @@ struct AppView: View {
                     }
                     if let new = app.update {
                         Group {
-                            if let p = AppUpdates.shared.progress[name] {
+                            if let p = AppUpdates.shared.progress[name] ?? (AppUpdates.shared.queued.contains(name) ? 0 : nil) {
                                 ProgressRing(value: p).frame(width: 32, height: 32).frame(height: 50)
                             } else {
                                 Button("Update to \(versionText(new.version))") { Task { await AppUpdates.shared.update(name, watch) } }
                                     .buttonStyle(.primary)
+                                    .disabled(AppUpdates.shared.isBusy)
                             }
                         }
                         .padding(.top, 8)
@@ -1217,7 +1256,7 @@ struct AppView: View {
                                 Task { await AppUpdates.shared.remove(target, watch) }
                             }
                         } message: { _ in Text("Its data on the watch goes too.") }
-                        .disabled(AppUpdates.shared.progress[name] != nil)
+                        .disabled(AppUpdates.shared.isBusy)
                 } footer: {
                     Text("Removes \(app.title) and its data from the watch, and forgets its permissions.")
                 }

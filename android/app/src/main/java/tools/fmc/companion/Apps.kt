@@ -470,10 +470,10 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
         Bar(stringResource(R.string.apps)) {
             // a .wp2app from the phone's files, for app developers: no store, no computer link to the watch
             val file = AppUpdates.fromFile
-            val busy = model.isChecking || model.installing || file != null || AppUpdates.progress.isNotEmpty() || AppUpdates.queued.isNotEmpty()
+            val busy = model.isChecking || model.installing || AppUpdates.busy || file != null || AppUpdates.progress.isNotEmpty() || AppUpdates.queued.isNotEmpty()
             if (file != null) CircularProgressIndicator({ (AppUpdates.progress[file] ?: 0.0).toFloat() },
                 Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
-            else if (!showAll && !editing && loader != null) IconButton({ pick.launch(arrayOf("*/*")) }) {
+            else if (!showAll && !editing && loader != null) IconButton({ pick.launch(arrayOf("*/*")) }, enabled = !AppUpdates.busy) {
                 Icon(Icons.Default.Add, stringResource(R.string.install_from_file))
             }
             if (!showAll && !editing && loader != null) IconButton(connect, enabled = !busy) {
@@ -575,7 +575,7 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 AppIcon(app.name)
                                 Text(app.title, Modifier.weight(1f))
-                                IconButton({ deleting = AppRemoval(app, loader) }) {
+                                IconButton({ deleting = AppRemoval(app, loader) }, enabled = !AppUpdates.busy) {
                                     Icon(Icons.Default.Delete, stringResource(R.string.delete), tint = Fmc.danger)
                                 }
                                 IconButton({ move(i - 1) }, enabled = i > 0) {
@@ -703,7 +703,7 @@ private fun AppsHero(model: AppModel, loader: LoaderState?, apps: List<WatchApp>
                 (loader == null || figos && loader.figosApps == null) && !checking ->
                     PrimaryButton(stringResource(R.string.connect), onClick = connect)
                 updates.size > 1 -> PrimaryButton(stringResource(R.string.update_all, updates.size),
-                    enabled = AppUpdates.queued.isEmpty() && AppUpdates.progress.isEmpty()) {
+                    enabled = !AppUpdates.busy) {
                     scope.launch { AppUpdates.updateAll(context, model, updates.map { it.name }) }
                 }
             }
@@ -846,10 +846,11 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                     Text(app.detail, color = Fmc.secondary)
                     app.update?.let { new ->
                         Box(Modifier.padding(top = 8.dp)) {
-                            AppUpdates.progress[name]?.let { p -> LinearProgressIndicator({ p.toFloat() }, Modifier.fillMaxWidth().padding(vertical = 20.dp)) }
-                                ?: PrimaryButton(stringResource(R.string.update_to, versionText(new.version))) {
-                                    scope.launch { AppUpdates.update(context, model, name) }
-                                }
+                            val p = AppUpdates.progress[name] ?: if (name in AppUpdates.queued) 0.0 else null
+                            if (p != null) LinearProgressIndicator({ p.toFloat() }, Modifier.fillMaxWidth().padding(vertical = 20.dp))
+                            else PrimaryButton(stringResource(R.string.update_to, versionText(new.version)), enabled = !AppUpdates.busy) {
+                                scope.launch { AppUpdates.update(context, model, name) }
+                            }
                         }
                     }
                 }
@@ -966,7 +967,7 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                     var deleting by remember { mutableStateOf<AppRemoval?>(null) }
                     val scope = rememberCoroutineScope()
                     Section(footer = stringResource(R.string.delete_app_footer, app.title)) {
-                        Text(stringResource(R.string.delete_from_watch), Modifier.fillMaxWidth().clickable(enabled = name !in AppUpdates.progress) { deleting = AppRemoval(app, loader) },
+                        Text(stringResource(R.string.delete_from_watch), Modifier.fillMaxWidth().clickable(enabled = !AppUpdates.busy) { deleting = AppRemoval(app, loader) },
                             color = Fmc.danger)
                     }
                     deleting?.let { target ->
@@ -1021,40 +1022,65 @@ object AppUpdates {
     var error by mutableStateOf<Failure?>(null)
     /** Update All under way: the apps still to go. */
     val queued = androidx.compose.runtime.mutableStateListOf<String>()
+    /** One install, update, file install, delete or Update All at a time: they share the watch's link. */
+    var busy by mutableStateOf(false)
+        private set
+    private val gate = BusyGate()
+
+    private fun begin(): Boolean {
+        if (!gate.enter()) return false
+        busy = true
+        return true
+    }
+
+    private fun end() {
+        busy = false
+        gate.exit()
+    }
 
     /** The package name of the .wp2app being installed from a file, for the Apps bar's progress. */
     var fromFile by mutableStateOf<String?>(null)
 
     suspend fun update(context: Context, model: AppModel, name: String) {
+        if (!begin()) return
+        try { updateOne(context, model, name) } finally { end() }
+    }
+
+    private suspend fun updateOne(context: Context, model: AppModel, name: String) {
         val listing = StoreApps.listing(name)?.takeIf { it.pkg != null } ?: return
         install(context, model, name, listing.name, listing.slug) { download(listing.download) }
     }
 
     /** One after another: replies carry no request id, so installs can't overlap. Stops at the first failure. */
     suspend fun updateAll(context: Context, model: AppModel, names: List<String>) {
-        if (queued.isNotEmpty()) return
-        queued.addAll(names)
+        if (!begin()) return
         try {
+            queued.addAll(names)
             for (name in names) {
-                update(context, model, name)
+                updateOne(context, model, name)
                 queued.remove(name)
                 if (error != null) return
             }
-        } finally { queued.clear() }
+        } finally {
+            queued.clear()
+            end()
+        }
     }
 
     /** A .wp2app picked on the phone (a cmf-watch-sdk build, say): installs as a store package does, into its own
      *  slot else the first free one; a loader package goes to slot 0xFF. */
     suspend fun installFile(context: Context, model: AppModel, uri: Uri) {
-        // ponytail: reads the whole file before the header check; a huge non-package file costs memory, not harm
-        val pkg = runCatching { withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } }.getOrNull()
-        val name = pkg?.let { parseHeader(it) }?.name ?: run { error = Failure(str(R.string.not_a_watch_app), str(R.string.not_a_package)); return }
-        fromFile = name
-        try { install(context, model, name, name, null) { pkg } } finally { fromFile = null }
+        if (!begin()) return
+        try {
+            // ponytail: reads the whole file before the header check; a huge non-package file costs memory, not harm
+            val pkg = runCatching { withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } }.getOrNull()
+            val name = pkg?.let { parseHeader(it) }?.name ?: run { error = Failure(str(R.string.not_a_watch_app), str(R.string.not_a_package)); return }
+            fromFile = name
+            try { install(context, model, name, name, null) { pkg } } finally { fromFile = null }
+        } finally { end() }
     }
 
     private suspend fun install(context: Context, model: AppModel, name: String, title: String, slug: String?, fetch: suspend () -> ByteArray) {
-        if (name in progress) return
         progress[name] = 0.0
         val failed = str(R.string.couldnt_install_app, title)
         val retry = slug?.let { name }
@@ -1081,7 +1107,7 @@ object AppUpdates {
             else kInstall(context, model, pkg) { progress[name] = it }
             DevLog.log(context, "$name installed")
             slug?.let { Analytics.track("app_installed", mapOf("app" to it)) }
-            model.check()
+            model.check().join()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: tools.fmc.companion.wire.InstallError.Busy) {
@@ -1103,10 +1129,10 @@ object AppUpdates {
     suspend fun remove(context: Context, model: AppModel, target: AppRemoval) {
         val name = target.app.name
         val slot = target.app.slot ?: return
-        if (name in progress) return
         val title = StoreApps.listing(name)?.name ?: name
-        progress[name] = 0.0
+        if (!begin()) return
         try {
+            progress[name] = 0.0
             withWatchSession(context, model) { session, watchId ->
                 check(watchId != null && watchId == target.loader?.watchId) { str(R.string.apps_changed) }
                 val state = readLoader(session)
@@ -1123,7 +1149,7 @@ object AppUpdates {
             // as phones do on uninstall: a reinstall asks again
             Grants(context).reset(name)
             appStorage(context).clear(name) // its data on the phone goes with it; Reset permissions keeps it
-            model.check()
+            model.check().join()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: FigosError) {
@@ -1135,6 +1161,7 @@ object AppUpdates {
             error = Failure(str(R.string.couldnt_delete_app, title), e.message.toString())
         } finally {
             progress.remove(name)
+            end()
         }
     }
 }
@@ -1163,7 +1190,7 @@ fun GetButton(model: AppModel, app: WatchApp, large: Boolean = false) {
         else -> androidx.compose.material3.Button({ scope.launch { AppUpdates.update(context, model, app.name) } },
             Modifier.widthIn(min = width).height(if (large) 36.dp else 30.dp),
             // not read yet is fine: the install connects first
-            enabled = StoreApps.listing(app.name)?.pkg != null,
+            enabled = StoreApps.listing(app.name)?.pkg != null && !AppUpdates.busy,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) {
             Text(if (app.slot == null) stringResource(R.string.get) else stringResource(R.string.update), fontWeight = FontWeight.Bold)
         }

@@ -509,7 +509,7 @@ private fun FigosFacesOnWatch(model: AppModel, loader: LoaderState) {
             val delete: (() -> Unit)? = installed?.let { app ->
                 { deleting = face.name to AppRemoval(WatchApp.figos(app), loader) }
             }
-            FaceMenu(busy, { change { model.show(face) } }, delete) { m ->
+            FaceMenu(busy || AppUpdates.busy, { change { model.show(face) } }, delete) { m ->
                 FaceTile(face.name, face.active, m) { FigosFacePicture(face, it) }
             }
         }
