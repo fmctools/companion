@@ -197,6 +197,25 @@ private struct StoreShelf: View {
     }
 }
 
+/// A failed store refresh with the old listings still shown: a row above them with Try Again.
+struct StoreLoadError: View {
+    let message: String
+    let retry: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Couldn't refresh the FMC store.").font(.subheadline.weight(.semibold))
+                Text(message).font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Button("Try Again", action: retry).font(.footnote.weight(.semibold)).buttonStyle(.borderless)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 8)
+    }
+}
+
 /// One app in a shelf or a list: icon, name, summary, Get. Its page on a tap.
 struct StoreRow: View {
     let app: WatchApp
@@ -232,12 +251,27 @@ struct FigosFacesView: View {
     @Environment(WatchModel.self) private var watch
 
     var body: some View {
+        let store = StoreApps.shared
         let faces = StoreFilter(sort: .newest).apply(WatchApp.figosFaces(watch.listedLoader))
         ScrollView {
             if faces.isEmpty {
-                ContentUnavailableView(StoreApps.shared.loaded ? "No watch faces yet" : "Loading…", systemImage: "square.grid.2x2")
+                if let error = store.error {
+                    ContentUnavailableView {
+                        Label("Couldn't load the FMC store", systemImage: "wifi.exclamationmark")
+                    } description: {
+                        Text(error)
+                    } actions: {
+                        Button("Try Again") { Task { await store.load(force: true) } }
+                    }
                     .padding(.top, 80)
+                } else {
+                    ContentUnavailableView(store.loaded ? "No watch faces yet" : "Loading…", systemImage: "square.grid.2x2")
+                        .padding(.top, 80)
+                }
             } else {
+                if let error = store.error {
+                    StoreLoadError(message: error) { Task { await store.load(force: true) } }
+                }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                     ForEach(faces) { app in
                         NavigationLink(value: "store:\(app.name)") { cell(app) }.buttonStyle(.plain)

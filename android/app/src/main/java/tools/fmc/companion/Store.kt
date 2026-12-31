@@ -33,12 +33,39 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import tools.fmc.companion.wire.AppCategory
 import tools.fmc.companion.wire.AppCompanion
 
 // The Store segment of the Apps tab (ios/App/Store.swift): every app in one list, narrowed in place by the category
 // chips, the search and the sort menu; before any of that, updates and what's new on top. Categories and companion
 // kinds: wire/AppCatalog.kt, docs/apps.md.
+
+/** A failed store refresh with the old listings still shown: a row above them with Try Again. */
+@Composable
+fun StoreLoadError(message: String, onRetry: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(Icons.Default.Warning, null, Modifier.padding(top = 2.dp).size(20.dp), tint = Fmc.warning)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.store_refresh_failed), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(message, style = MaterialTheme.typography.bodySmall, color = Fmc.secondary)
+        }
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again), fontWeight = FontWeight.SemiBold) }
+    }
+}
+
+/** The first load failed and there is nothing to show: the message and Try Again. */
+@Composable
+fun StoreLoadErrorView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(Icons.Default.Warning, null, Modifier.size(40.dp), tint = Fmc.warning)
+        Text(stringResource(R.string.store_load_failed), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(message, color = Fmc.secondary, textAlign = TextAlign.Center)
+        Box(Modifier.widthIn(max = 280.dp)) { PrimaryButton(stringResource(R.string.try_again), onClick = onRetry) }
+    }
+}
 
 /** The Store, as items of the tab's LazyColumn. [apps]: the store's apps for this watch (WatchApp.store). */
 fun LazyListScope.storeHome(model: AppModel, apps: List<WatchApp>, query: String, filter: StoreFilter, set: (StoreFilter) -> Unit, open: (String) -> Unit) {
@@ -187,12 +214,16 @@ fun StoreRow(model: AppModel, app: WatchApp, compact: Boolean = false, onClick: 
 @Composable
 fun FigosFacesScreen(model: AppModel, open: (String) -> Unit) {
     LaunchedEffect(Unit) { StoreApps.load() }
+    val scope = rememberCoroutineScope()
     val faces = StoreFilter(sort = StoreFilter.Sort.NEWEST).apply(WatchApp.figosFaces(model.listedLoader, liveGrants()))
     InstallErrorDialog(model)
     Column {
         Bar(stringResource(R.string.watch_faces))
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (faces.isNotEmpty() && StoreApps.error != null) item(span = { GridItemSpan(maxLineSpan) }) {
+                StoreLoadError(StoreApps.error.orEmpty()) { scope.launch { StoreApps.load(force = true) } }
+            }
             items(faces, key = { it.name }) { app ->
                 val l = StoreApps.listing(app.name)
                 Surface({ open("store:${app.name}") }, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
@@ -205,7 +236,9 @@ fun FigosFacesScreen(model: AppModel, open: (String) -> Unit) {
                     }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            if (faces.isEmpty() && StoreApps.error != null) item(span = { GridItemSpan(maxLineSpan) }) {
+                StoreLoadErrorView(StoreApps.error.orEmpty(), { scope.launch { StoreApps.load(force = true) } }, Modifier.padding(top = 48.dp))
+            } else item(span = { GridItemSpan(maxLineSpan) }) {
                 val note = if (faces.isNotEmpty()) R.string.figos_faces_hold else if (StoreApps.loaded) R.string.no_watch_faces_yet else R.string.loading
                 Text(stringResource(note), Modifier.padding(top = if (faces.isEmpty()) 80.dp else 0.dp),
                     style = MaterialTheme.typography.bodySmall, color = Fmc.secondary, textAlign = TextAlign.Center)

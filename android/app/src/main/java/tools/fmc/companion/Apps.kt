@@ -124,9 +124,13 @@ import tools.fmc.companion.wire.figosList
 import tools.fmc.companion.wire.figosRemove
 import tools.fmc.companion.wire.readLoader
 import tools.fmc.companion.wire.matchesRemoval
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -209,7 +213,10 @@ fun Grants.asks(model: AppModel): List<Pair<String, String>> {
     return pending().filter { (pkg, _) -> (StoreApps.listing(pkg)?.figos == true || on.any { it.id == pkg }) == model.runsFigos }
 }
 
-object StoreApps {
+open class StoreAppsModel(
+    private val httpGet: suspend (String) -> String = { http("GET", it) },
+    private val fetchHeader: suspend (String) -> ByteArray? = { downloadHeader(it, 64) },
+) {
     class Listing(val id: String, val slug: String, val name: String, val icon: String?, val pkg: String?,
                   val summary: String = "", val description: String = "", val author: String = "", val version: String = "",
                   val abi: String = "", val source: String = "", val downloads: Int = 0, val screenshots: List<String> = emptyList(),
@@ -227,6 +234,11 @@ object StoreApps {
         val download get() = "$FMC/api/apps/$id/download"
     }
 
+    companion object {
+        /** Header checks in flight at once. */
+        const val HEADER_CONCURRENCY = 6
+    }
+
     private var byKey by mutableStateOf<Map<String, Listing>>(emptyMap())
     /** slug → the store package's header. Its u32 version, not the listing's text: SDK examples don't encode it. */
     private var headers by mutableStateOf<Map<String, PackageHeader>>(emptyMap())
@@ -235,6 +247,14 @@ object StoreApps {
     val all get() = byKey.values.distinct().sortedBy { it.name.lowercase() }
     var loaded by mutableStateOf(false)
         private set
+    /** A load or refresh in flight. Keeps old listings visible during a refresh. */
+    var loading by mutableStateOf(false)
+        private set
+    /** Why the last load or refresh failed; cleared when one succeeds. */
+    var error by mutableStateOf<String?>(null)
+        private set
+
+    private var inFlight: CompletableDeferred<Unit>? = null
 
     fun listing(pkg: String) = byKey[pkg.lowercase()]
     fun latest(pkg: String) = listing(pkg)?.let { headers[it.slug] }
@@ -246,25 +266,88 @@ object StoreApps {
     suspend fun loadSettingsPage(pkg: String) {
         val l = listing(pkg) ?: return
         try {
-            settingsPages[pkg] = http("GET", settingsPageUrl(l.slug, l.figos))
+            settingsPages[pkg] = httpGet(settingsPageUrl(l.slug, l.figos))
         } catch (e: ServerError) {
             if (e.status == 404) settingsPages.remove(pkg)
         } catch (_: java.io.IOException) {}
     }
 
-    suspend fun load() {
-        if (loaded) return
-        val filter = URLEncoder.encode("published = true", "UTF-8")
-        val body = runCatching {
-            http("GET", "$FMC/api/collections/apps/records?filter=$filter&perPage=200&fields=id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,device,created,updated,downloads,screenshots")
-        }.getOrNull() ?: return
-        byKey = parse(body)
-        loaded = true
-        // ponytail: one 64-byte request per store app, a few dozen at most; a version field with the header's u32 on
-        // the store record would make this one request
-        headers = coroutineScope {
-            all.map { l -> async { l.pkg?.let { runCatching { parseHeader(download(it, 64)) }.getOrNull() }?.let { l.slug to it } } }
-                .awaitAll().filterNotNull().toMap()
+    /** The store's apps, once; `force` (Try Again) reads them again. Concurrent calls share one request. */
+    suspend fun load(force: Boolean = false) {
+        while (true) {
+            val running = synchronized(this) { inFlight }
+            if (running != null) {
+                running.await()
+                return
+            }
+            if (!force && loaded) return
+            val job = CompletableDeferred<Unit>()
+            val claimed = synchronized(this) {
+                if (inFlight == null) {
+                    inFlight = job
+                    true
+                } else false
+            }
+            if (!claimed) continue
+            var thrown: Throwable? = null
+            try {
+                fetch()
+            } catch (t: Throwable) {
+                thrown = t
+                throw t
+            } finally {
+                synchronized(this) { if (inFlight === job) inFlight = null }
+                if (thrown != null) job.completeExceptionally(thrown) else job.complete(Unit)
+            }
+            return
+        }
+    }
+
+    private suspend fun fetch() {
+        loading = true
+        error = null
+        try {
+            val filter = URLEncoder.encode("published = true", "UTF-8")
+            val body = httpGet("$FMC/api/collections/apps/records?filter=$filter&perPage=200&fields=id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,device,created,updated,downloads,screenshots")
+            byKey = parse(body)
+            loaded = true
+            // ponytail: one 64-byte request per store app, a few dozen at most; a version field with the header's u32 on
+            // the store record would make this one request
+            headers = loadHeaders(all)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.message?.takeIf { it.isNotBlank() }
+                ?: runCatching { str(R.string.store_load_failed) }.getOrDefault("Couldn't load the FMC store.")
+            if (!loaded) {
+                byKey = emptyMap()
+                headers = emptyMap()
+            }
+        } finally {
+            loading = false
+        }
+    }
+
+    /** One header at a time up to [HEADER_CONCURRENCY], so launch doesn't open a request per store app at once. */
+    private suspend fun loadHeaders(listings: List<Listing>): Map<String, PackageHeader> {
+        val jobs = listings.mapNotNull { l -> l.pkg?.let { l.slug to it } }
+        if (jobs.isEmpty()) return emptyMap()
+        val permits = Semaphore(HEADER_CONCURRENCY)
+        return coroutineScope {
+            jobs.map { (slug, url) ->
+                async {
+                    permits.withPermit {
+                        val bytes = try {
+                            fetchHeader(url)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        }
+                        bytes?.let { parseHeader(it) }?.let { slug to it }
+                    }
+                }
+            }.awaitAll().filterNotNull().toMap()
         }
     }
 
@@ -291,6 +374,9 @@ object StoreApps {
         return (figos + rest).associateBy { it.name.lowercase() } + all.associateBy { it.slug.lowercase() }
     }
 }
+
+/** The launch-wide store listing and its Android state. */
+object StoreApps : StoreAppsModel()
 
 /** Grants, recomposing the caller when the service writes an ask or the user comes back from system settings. */
 @Composable
@@ -456,8 +542,8 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
     LaunchedEffect(StoreApps.loaded, installed) {
         if (StoreApps.loaded) installed.forEach { launch { StoreApps.loadSettingsPage(it) } }
     }
-    // first load: placeholder rows; a refresh keeps the rows it has
-    val loading = all.isEmpty() && if (showAll) !StoreApps.loaded else model.isChecking
+    // first load: placeholder rows; a refresh keeps the rows it has; a failed one shows Retry
+    val loading = all.isEmpty() && if (showAll) !StoreApps.loaded && StoreApps.error == null else model.isChecking
     val on = AppOrder.sorted(apps.filter { it.slot != null }, order)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { scope.launch { AppUpdates.installFile(context, model, it) } }
@@ -526,6 +612,9 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                     leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = if (query.isEmpty()) null else {{ IconButton({ query = "" }) { Icon(Icons.Default.Clear, stringResource(R.string.cancel)) } }},
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(50))
+            }
+            if (showAll && StoreApps.error != null && all.isNotEmpty()) item("store-error") {
+                StoreLoadError(StoreApps.error.orEmpty()) { scope.launch { StoreApps.load(force = true) } }
             }
             if (!showAll && !editing && query.isBlank()) item { AppsHero(model, loader, all, firmware, connect) }
             // what the apps asked for and nobody answered yet: Allow / Don't Allow right here
@@ -607,10 +696,18 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                     }
                 }
             } else if (if (showAll) all.isEmpty() else apps.isEmpty() && query.isNotBlank()) item {
-                Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                if (showAll) {
+                    val error = StoreApps.error
+                    if (error != null) StoreLoadErrorView(error, onRetry = { scope.launch { StoreApps.load(force = true) } })
+                    else if (StoreApps.loaded) Column(Modifier.fillMaxWidth().padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.no_apps), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.store_no_apps), color = Fmc.secondary, textAlign = TextAlign.Center)
+                    }
+                } else Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.no_apps), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(if (showAll) stringResource(R.string.store_load_failed) else stringResource(R.string.no_results, query.trim()), color = Fmc.secondary, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.no_results, query.trim()), color = Fmc.secondary, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -1190,7 +1287,7 @@ fun InstallErrorDialog(model: AppModel) {
 
 /** The App Store's row of facts under the header. */
 @Composable
-private fun ColumnScope.InfoStrip(app: WatchApp, listing: StoreApps.Listing) {
+private fun ColumnScope.InfoStrip(app: WatchApp, listing: StoreAppsModel.Listing) {
     @Composable
     fun cell(title: String, value: String, caption: String? = null) =
         Column(Modifier.width(104.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {

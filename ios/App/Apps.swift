@@ -226,10 +226,103 @@ extension Permissions {
 /// The header's u32 version as the store's MAJOR.MINOR.PATCH (apps/scripts/store build_number), else the number.
 func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 1023).\(v & 1023)" : "\(v)" }
 
+/// Reads a store package's 64-byte header without downloading the package: a Range request, or on a server that
+/// ignores Range (200) only the first 64 bytes, then the request is cancelled.
+final class HeaderFetcher: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuations: [Int: CheckedContinuation<Data?, Never>] = [:]
+    private var received: [Int: Data] = [:]
+    private var session: URLSession!
+
+    init(configuration: URLSessionConfiguration = .ephemeral) {
+        super.init()
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+    }
+
+    deinit { session.invalidateAndCancel() }
+
+    func header(for url: URL) async -> Data? {
+        var req = URLRequest(url: url)
+        req.setValue("bytes=0-63", forHTTPHeaderField: "Range")
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        let task = session.dataTask(with: req)
+        let id = task.taskIdentifier
+        return await withCheckedContinuation { (cont: CheckedContinuation<Data?, Never>) in
+            lock.lock()
+            continuations[id] = cont
+            received[id] = Data()
+            lock.unlock()
+            task.resume()
+        }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        guard let http = response as? HTTPURLResponse else {
+            completionHandler(.cancel)
+            finish(dataTask, error: URLError(.badServerResponse))
+            return
+        }
+        let ok: Bool
+        switch http.statusCode {
+        case 206:
+            ok = (http.value(forHTTPHeaderField: "Content-Range") ?? "").lowercased().hasPrefix("bytes 0-")
+        case 200:
+            ok = true
+        default:
+            ok = false
+        }
+        if ok {
+            completionHandler(.allow)
+        } else {
+            completionHandler(.cancel)
+            finish(dataTask, error: URLError(.badServerResponse))
+        }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        let id = dataTask.taskIdentifier
+        lock.lock()
+        guard let cont = continuations[id], var d = received[id] else {
+            lock.unlock()
+            dataTask.cancel()
+            return
+        }
+        if d.count < 64 { d.append(data.prefix(64 - d.count)) }
+        if d.count == 64 {
+            continuations[id] = nil
+            received[id] = nil
+            lock.unlock()
+            dataTask.cancel()
+            cont.resume(returning: d)
+        } else {
+            received[id] = d
+            lock.unlock()
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        finish(task, error: error)
+    }
+
+    private func finish(_ task: URLSessionTask, error: Error?) {
+        let id = task.taskIdentifier
+        lock.lock()
+        let cont = continuations.removeValue(forKey: id)
+        let d = received.removeValue(forKey: id)
+        lock.unlock()
+        cont?.resume(returning: error == nil ? d : nil)
+    }
+}
+
 /// The FMC store's listing of watch apps (fmc.tools `apps`): their names and icons, matched to a package by slug or
 /// name. Loaded once per launch.
 @MainActor @Observable final class StoreApps {
     static let shared = StoreApps()
+    /// Header checks in flight at once.
+    static let headerConcurrency = 6
     struct Listing {
         let id, slug, name: String
         let icon, package: URL?
@@ -253,14 +346,27 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
     /// By name, for the All segment.
     private(set) var all: [Listing] = []
     private(set) var loaded = false
+    /// A load or refresh in flight. Keeps old listings visible during a refresh.
+    private(set) var loading = false
+    /// Why the last load or refresh failed; cleared when one succeeds.
+    private(set) var error: String?
+
+    @ObservationIgnored private let session: URLSession
+    @ObservationIgnored private let headerFetcher: HeaderFetcher
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
 
     /// Package → its settings page's HTML, for the ones that have one.
     private(set) var settingsPages: [String: String] = [:]
 
+    init(session: URLSession = .shared, headerFetcher: HeaderFetcher? = nil) {
+        self.session = session
+        self.headerFetcher = headerFetcher ?? HeaderFetcher()
+    }
+
     /// Reads the app's settings page again (GitHub's 5 min cache aside); offline keeps the one from before.
     func loadSettingsPage(_ package: String) async {
         guard let l = listing(package),
-              let (data, r) = try? await URLSession.shared.data(from: settingsPageURL(l.slug, figos: l.device == figosDevice)) else { return }
+              let (data, r) = try? await session.data(from: settingsPageURL(l.slug, figos: l.device == figosDevice)) else { return }
         switch (r as? HTTPURLResponse)?.statusCode {
         case 200: settingsPages[package] = String(data: data, encoding: .utf8)
         case 404: settingsPages[package] = nil
@@ -281,53 +387,91 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
     func listing(_ package: String) -> Listing? { byKey[package.lowercased()] }
     func latest(_ package: String) -> PackageHeader? { listing(package).flatMap { headers[$0.slug] } }
 
-    /// The store's apps, once; `force` (pull to refresh) reads them again.
+    /// The store's apps, once; `force` (pull to refresh) reads them again. Concurrent calls share one request.
     func load(force: Bool = false) async {
+        if let task = loadTask {
+            await task.value
+            return
+        }
         guard force || !loaded else { return }
-        struct Page: Decodable { var items: [Record] }
-        struct Record: Decodable {
-            var id, collectionId, slug, name, icon: String
-            var package, summary, description, author, version, abi, source, updated, created, device: String?
-            var downloads: Int?
-            var screenshots: [String]?
+        let task = Task { @MainActor [weak self] in
+            await self?.fetch()
+            self?.loadTask = nil
         }
-        var url = Account.base.appending(path: "api/collections/apps/records")
-        url.append(queryItems: [.init(name: "filter", value: "published = true"), .init(name: "perPage", value: "200"),
-                                .init(name: "fields", value: "id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,updated,created,device,downloads,screenshots")])
-        // past URLCache: an app hidden or shown in the store shows here on the next refresh
-        guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)),
-              let page = try? JSONDecoder().decode(Page.self, from: data) else { return }
-        loaded = true
-        var all: [Listing] = []
-        for r in page.items {
-            // ponytail: SVG icons have no image decoder here, those apps keep the letter tile
-            let files = Account.base.appending(path: "api/files/\(r.collectionId)/\(r.id)")
-            let icon = r.icon.isEmpty || r.icon.hasSuffix(".svg") ? nil : files.appending(path: r.icon)
-            let package = r.package.flatMap { $0.isEmpty ? nil : files.appending(path: $0) }
-            let l = Listing(id: r.id, slug: r.slug, name: r.name, icon: icon, package: package, summary: r.summary ?? "",
-                            description: r.description ?? "", author: r.author ?? "", version: r.version ?? "",
-                            abi: r.abi ?? "", source: r.source ?? "", updated: r.updated ?? "", created: r.created ?? "", device: r.device ?? "",
-                            downloads: r.downloads ?? 0,
-                            screenshots: (r.screenshots ?? []).map { files.appending(path: $0) },
-                            catalog: resolveCatalog(name: r.name, slug: r.slug, summary: r.summary ?? "", description: r.description ?? ""))
-            all.append(l)
+        loadTask = task
+        await task.value
+    }
+
+    private func fetch() async {
+        loading = true
+        error = nil
+        defer { loading = false }
+        do {
+            struct Page: Decodable { var items: [Record] }
+            struct Record: Decodable {
+                var id, collectionId, slug, name, icon: String
+                var package, summary, description, author, version, abi, source, updated, created, device: String?
+                var downloads: Int?
+                var screenshots: [String]?
+            }
+            var url = Account.base.appending(path: "api/collections/apps/records")
+            url.append(queryItems: [.init(name: "filter", value: "published = true"), .init(name: "perPage", value: "200"),
+                                    .init(name: "fields", value: "id,collectionId,slug,name,icon,package,summary,description,author,version,abi,source,updated,created,device,downloads,screenshots")])
+            // past URLCache: an app hidden or shown in the store shows here on the next refresh
+            let (data, response) = try await session.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData))
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else { throw URLError(.badServerResponse) }
+            let page = try JSONDecoder().decode(Page.self, from: data)
+            var all: [Listing] = []
+            for r in page.items {
+                // ponytail: SVG icons have no image decoder here, those apps keep the letter tile
+                let files = Account.base.appending(path: "api/files/\(r.collectionId)/\(r.id)")
+                let icon = r.icon.isEmpty || r.icon.hasSuffix(".svg") ? nil : files.appending(path: r.icon)
+                let package = r.package.flatMap { $0.isEmpty ? nil : files.appending(path: $0) }
+                let l = Listing(id: r.id, slug: r.slug, name: r.name, icon: icon, package: package, summary: r.summary ?? "",
+                                description: r.description ?? "", author: r.author ?? "", version: r.version ?? "",
+                                abi: r.abi ?? "", source: r.source ?? "", updated: r.updated ?? "", created: r.created ?? "", device: r.device ?? "",
+                                downloads: r.downloads ?? 0,
+                                screenshots: (r.screenshots ?? []).map { files.appending(path: $0) },
+                                catalog: resolveCatalog(name: r.name, slug: r.slug, summary: r.summary ?? "", description: r.description ?? ""))
+                all.append(l)
+            }
+            all.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            // show the list before the per-app header checks finish
+            (byKey, self.all, loaded) = (Self.index(all), all, true)
+            // ponytail: one 64-byte request per store app, a few dozen at most; a field with the header's u32 on the
+            // store record would make this one request
+            headers = await loadHeaders(all)
+        } catch {
+            self.error = error.localizedDescription
+            if !loaded { (byKey, all, headers) = ([:], [], [:]) }
         }
-        all.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        (byKey, self.all) = (Self.index(all), all)
-        // ponytail: one 64-byte request per store app, a few dozen at most; a field with the header's u32 on the
-        // store record would make this one request
-        headers = await withTaskGroup(of: (String, PackageHeader)?.self) { group in
-            for l in all {
-                guard let url = l.package else { continue }
+    }
+
+    /// One header at a time up to `headerConcurrency`, so launch doesn't open a request per store app at once.
+    private func loadHeaders(_ all: [Listing]) async -> [String: PackageHeader] {
+        let jobs = all.compactMap { l in l.package.map { (l.slug, $0) } }
+        let fetcher = headerFetcher
+        let limit = max(1, Self.headerConcurrency)
+        return await withTaskGroup(of: (String, PackageHeader)?.self) { group in
+            func add(_ job: (String, URL)) {
                 group.addTask {
-                    var req = URLRequest(url: url)
-                    req.setValue("bytes=0-63", forHTTPHeaderField: "Range")
-                    guard let (data, _) = try? await URLSession.shared.data(for: req), let h = parseHeader(data) else { return nil }
-                    return (l.slug, h)
+                    guard let data = await fetcher.header(for: job.1), let h = parseHeader(data) else { return nil }
+                    return (job.0, h)
                 }
             }
+            var next = 0
+            while next < min(limit, jobs.count) {
+                add(jobs[next])
+                next += 1
+            }
             var out: [String: PackageHeader] = [:]
-            for await case let (slug, h)? in group { out[slug] = h }
+            while let result = await group.next() {
+                if let (slug, h) = result { out[slug] = h }
+                if next < jobs.count {
+                    add(jobs[next])
+                    next += 1
+                }
+            }
             return out
         }
     }
@@ -592,8 +736,9 @@ struct AppsView: View {
         let loader = watch.listedLoader
         let all = showAll ? WatchApp.store(loader, perms) : loader == nil ? [] : WatchApp.all(loader, perms).filter { $0.slot != nil }
         let apps = all.filter { $0.matches(query) }
-        // first load: placeholder rows; a refresh keeps the rows it has
-        let loading = all.isEmpty && (showAll ? !StoreApps.shared.loaded : watch.isChecking)
+        // first load: placeholder rows; a refresh keeps the rows it has; a failed one shows Retry
+        let store = StoreApps.shared
+        let loading = all.isEmpty && (showAll ? !store.loaded && store.error == nil : watch.isChecking)
         // the Store goes edge to edge: an inset grouped List clips its rows to the inset
         let storefront = showAll && !loading
         GeometryReader { outer in
@@ -623,6 +768,14 @@ struct AppsView: View {
                         }
                     }
                     .id("top")
+                    if showAll, let error = store.error, !all.isEmpty {
+                        Section {
+                            StoreLoadError(message: error) { Task { await store.load(force: true) } }
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                        }
+                    }
                     if loading {
                         placeholders
                     } else if showAll {
@@ -638,7 +791,17 @@ struct AppsView: View {
                 .listSectionSpacing(storefront ? .custom(0) : .default)
                 .overlay {
                     if showAll, all.isEmpty, !loading {
-                        ContentUnavailableView("No apps", systemImage: "square.grid.2x2", description: Text("Couldn't load the FMC store."))
+                        if let error = store.error {
+                            ContentUnavailableView {
+                                Label("Couldn't load the FMC store", systemImage: "wifi.exclamationmark")
+                            } description: {
+                                Text(error)
+                            } actions: {
+                                Button("Try Again") { Task { await store.load(force: true) } }
+                            }
+                        } else if store.loaded {
+                            ContentUnavailableView("No apps", systemImage: "square.grid.2x2", description: Text("The FMC store has no apps yet."))
+                        }
                     } else if !showAll, !query.isEmpty, apps.isEmpty, !loading {
                         ContentUnavailableView.search(text: query)
                     }

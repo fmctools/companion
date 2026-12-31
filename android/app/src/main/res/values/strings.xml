@@ -148,6 +148,8 @@
     <string name="sending_order">Sending the order to the watch…</string>
     <string name="no_apps">No apps</string>
     <string name="store_load_failed">Couldn\'t load the FMC store.</string>
+    <string name="store_refresh_failed">Couldn\'t refresh the FMC store.</string>
+    <string name="store_no_apps">The FMC store has no apps yet.</string>
     <string name="description">Description</string>
     <string name="information">Information</string>
     <string name="app_developer">Developer</string>

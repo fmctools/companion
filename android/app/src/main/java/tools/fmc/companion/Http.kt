@@ -43,13 +43,33 @@ suspend fun http(method: String, url: String, json: JSONObject? = null, token: S
         }
     }
 
-/** `first`: only that many bytes from the start (a Range request; a server that ignores it sends the whole file). */
+/** A partial response must start at byte 0; a 200 ignored our Range and is read only as far as needed. */
+internal fun headerResponseOk(status: Int, contentRange: String?): Boolean =
+    status == 200 || (status == 206 && contentRange?.trim()?.lowercase()?.startsWith("bytes 0-") == true)
+
+private fun downloadError(status: Int) = ServerError(status, runCatching { str(R.string.download_failed, status) }.getOrDefault("HTTP $status"))
+
+/** The first [first] bytes of a package for its header; null if the server does not answer with them. */
+suspend fun downloadHeader(url: String, first: Int = 64): ByteArray? = try {
+    download(url, first)
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
+}
+
+/** `first`: only that many bytes from the start (a Range request; a server that ignores it is read only that far). */
 /** [progress]: 0…1 and the size in bytes, at most once a percent, once the server sent the size. */
 suspend fun download(url: String, first: Int? = null, progress: ((Double, Long) -> Unit)? = null): ByteArray = withContext(Dispatchers.IO) {
     val c = URL(url).openConnection() as HttpURLConnection
     try {
         first?.let { c.setRequestProperty("Range", "bytes=0-${it - 1}") }
-        if (c.responseCode !in 200..299) throw ServerError(c.responseCode, str(R.string.download_failed, c.responseCode))
+        c.connectTimeout = 15_000
+        c.readTimeout = 30_000
+        val status = c.responseCode
+        if (status !in 200..299 || (first != null && !headerResponseOk(status, c.getHeaderField("Content-Range"))))
+            throw downloadError(status)
+        if (first != null) return@withContext c.inputStream.use { readUpTo(it, first) }
         val total = c.contentLengthLong
         if (progress == null || total <= 0) return@withContext c.inputStream.use { it.readBytes() }
         val out = java.io.ByteArrayOutputStream(total.toInt())
