@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -502,7 +503,7 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
                                 p != null -> CircularProgressIndicator({ p.toFloat() }, Modifier.size(28.dp), strokeWidth = 3.dp, strokeCap = StrokeCap.Round)
                                 // the model's scope: leaving the page doesn't cut an install short
                                 fm.loaderUpdate(state) -> Button({ model.viewModelScope.launch { fm.updateLoader(context, model) } },
-                                    enabled = fm.check?.loaderPackage != null) {
+                                    enabled = fm.check?.loaderPackage != null, colors = accentButtonColors()) {
                                     Text(stringResource(if (state?.loader == null) R.string.install else R.string.update), fontWeight = FontWeight.SemiBold)
                                 }
                             }
@@ -554,7 +555,8 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
                                 Text(o.name, fontWeight = FontWeight.Medium)
                                 Text(label(o), style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary)
                             }
-                            OutlinedButton({ preflight = o }, enabled = connected && fm.loaderProgress == null) {
+                            OutlinedButton({ preflight = o }, enabled = connected && fm.loaderProgress == null,
+                                colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = Fmc.disabledText)) {
                                 Text(stringResource(R.string.install), fontWeight = FontWeight.SemiBold)
                             }
                         }
@@ -582,7 +584,7 @@ private class HeroContent(val panel: Panel, val title: String, val subtitle: Str
 @Composable
 private fun heroContent(model: AppModel, state: LoaderState?, connected: Boolean, now: Long): HeroContent {
     val fm = FirmwareModel
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = Fmc.accent
     val dim = Color.White.copy(alpha = 0.6f)
     val context = LocalContext.current
     fun mb(bytes: Long) = android.text.format.Formatter.formatShortFileSize(context, bytes)
@@ -722,7 +724,7 @@ private fun NotesPreview(notes: List<FirmwareModel.Note>, open: (List<FirmwareMo
     Column {
         Text(first.notes, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Text(stringResource(R.string.more), Modifier.padding(top = 4.dp).clickable { open(notes) },
-            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            color = Fmc.accentForeground, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

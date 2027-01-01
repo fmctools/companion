@@ -131,7 +131,7 @@ private fun UpdatesBanner(count: Int, onClick: () -> Unit) =
         color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(32.dp).clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary), tint = MaterialTheme.colorScheme.onPrimary)
+                .background(Fmc.accent), tint = Fmc.onAccent)
             Column(Modifier.weight(1f)) {
                 Text(pluralStringResource(R.plurals.apps_updates, count, count), fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.updates_for_watch), style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary)

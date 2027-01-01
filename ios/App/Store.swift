@@ -142,7 +142,7 @@ private struct UpdatesBanner: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: "arrow.down.circle.fill").font(.title).foregroundStyle(Color.fmcAccent)
+                Image(systemName: "arrow.down.circle.fill").font(.title).foregroundStyle(Color.fmcAccentForeground)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(count) updates available").font(.headline)
                     Text("For the apps on your watch").font(.subheadline).foregroundStyle(.secondary)

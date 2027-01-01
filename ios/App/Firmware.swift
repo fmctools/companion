@@ -620,8 +620,7 @@ struct FirmwareView: View {
                         ProgressRing(value: p).frame(width: 28, height: 28)
                     } else if model.loaderUpdate(state) {
                         Button(state?.loader == nil ? "Install" : "Update") { Task { await model.updateLoader(watch) } }
-                            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-                            .fontWeight(.semibold)
+                            .buttonStyle(.accent)
                             .disabled(model.check?.loaderPackage == nil)
                     }
                 }
@@ -860,7 +859,7 @@ private struct WatchScreen: View {
                     .foregroundStyle(color)
                     .transition(.scale.combined(with: .opacity))
             case .progress(let value, let icon):
-                ProgressRing(value: value, lineWidth: 5, track: .white.opacity(0.18))
+                ProgressRing(value: value, lineWidth: 5, track: .white.opacity(0.18), accent: .fmcAccent)
                     .padding(9)
                 Group {
                     if let icon { Image(systemName: icon).font(.system(size: 24, weight: .bold)) }

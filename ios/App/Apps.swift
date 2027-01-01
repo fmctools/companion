@@ -634,7 +634,7 @@ struct GetButton: View {
             Button { Task { await AppUpdates.shared.update(app.name, watch) } } label: {
                 Text(app.slot == nil ? "Get" : "Update").fontWeight(.bold).frame(minWidth: width - 24)
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(large ? .regular : .small)
+            .buttonStyle(.accent).controlSize(large ? .regular : .small)
             // not read yet is fine: the install connects first
             .disabled(StoreApps.shared.listing(app.name)?.package == nil)
         }
@@ -720,7 +720,7 @@ struct AppsView: View {
                         } label: {
                             Image(systemName: "arrow.up")
                                 .font(.title3.weight(.semibold))
-                                .foregroundStyle(Color.fmcAccent)
+                                .foregroundStyle(Color.fmcAccentForeground)
                                 .frame(width: 53, height: 53)
                                 .background(Color(.systemGray5), in: .circle)
                                 .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
@@ -951,7 +951,7 @@ struct AppsView: View {
                             Button("Don't Allow") { perms.set(ask.package, ask.cap, false) }
                                 .buttonStyle(.bordered).tint(.secondary).foregroundStyle(.primary)
                             Button("Allow") { perms.set(ask.package, ask.cap, true) }
-                                .buttonStyle(.borderedProminent).foregroundStyle(Color.fmcOnAccent)
+                                .buttonStyle(.accent)
                         }
                         .buttonBorderShape(.capsule).fontWeight(.semibold)
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -1044,7 +1044,7 @@ struct SlotBar: View {
     var body: some View {
         HStack(spacing: 3) {
             ForEach(0..<total, id: \.self) { i in
-                Capsule().fill(i < used ? Color.fmcAccent : Color.secondary.opacity(0.2)).frame(height: 6)
+                Capsule().fill(i < used ? Color.fmcAccentForeground : Color.secondary.opacity(0.2)).frame(height: 6)
             }
         }
         .frame(maxWidth: 260)

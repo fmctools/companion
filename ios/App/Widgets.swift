@@ -400,7 +400,7 @@ private struct WatchFaceCell: View {
                 }
             }
             .frame(width: screenSide, height: screenSide)
-            .overlay(Circle().strokeBorder(Color.fmcAccent, lineWidth: 2.5))
+            .overlay(Circle().strokeBorder(Color.fmcAccentForeground, lineWidth: 2.5))
             Text("Watch face").font(.footnote).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)

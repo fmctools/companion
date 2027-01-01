@@ -432,10 +432,10 @@ fun LikeButton(model: AppModel, face: Watchface) {
 @Composable
 fun Avatar(url: String?, name: String, side: Dp) {
     val bitmap = rememberImage(url)
-    Surface(Modifier.size(side), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+    Surface(Modifier.size(side), shape = CircleShape, color = Fmc.accent, contentColor = Fmc.onAccent) {
         if (bitmap != null) Image(bitmap, null, Modifier.size(side), contentScale = ContentScale.Crop)
         else Box(contentAlignment = Alignment.Center) {
-            Text(name.take(1).uppercase(), fontSize = (side.value * 0.5f).sp, color = MaterialTheme.colorScheme.onPrimary)
+            Text(name.take(1).uppercase(), fontSize = (side.value * 0.5f).sp, color = Fmc.onAccent)
         }
     }
 }
@@ -592,7 +592,7 @@ fun DialTile(model: AppModel, slot: DialSlot, modifier: Modifier = Modifier, act
 private fun FaceTile(name: String, active: Boolean, modifier: Modifier = Modifier, picture: @Composable (Modifier) -> Unit) {
     Column(modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val ring = if (active) Modifier.border(2.5.dp, Color(0xFFFFC700), CircleShape) else Modifier
+        val ring = if (active) Modifier.border(2.5.dp, Fmc.accentForeground, CircleShape) else Modifier
         Box(ring.padding(3.dp)) { picture(Modifier.fillMaxWidth()) }
         Text(name, style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -930,9 +930,9 @@ fun WatchScreen(model: AppModel, nav: Nav, signIn: () -> Unit) {
                     if (user != null) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             val avatar = rememberImage(user.avatarUrl)
-                            Surface(Modifier.size(44.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                            Surface(Modifier.size(44.dp), shape = CircleShape, color = Fmc.accent, contentColor = Fmc.onAccent) {
                                 if (avatar != null) Image(avatar, null, Modifier.size(44.dp), contentScale = ContentScale.Crop)
-                                else Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.onPrimary) }
+                                else Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, null, tint = Fmc.onAccent) }
                             }
                             Column {
                                 Text(user.name.ifEmpty { stringResource(R.string.signed_in) }, fontWeight = FontWeight.SemiBold)

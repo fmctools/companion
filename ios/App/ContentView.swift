@@ -75,7 +75,7 @@ struct FMCCompanionApp: App {
             .environment(account)
             .environment(watch)
             .environment(catalog)
-            .tint(.fmcAccent)
+            .tint(.fmcAccentForeground)
             .task { await account.restore() }
             #if DEBUG
             // `-check` reads the watch on launch
@@ -573,7 +573,7 @@ private struct FaceTile<Picture: View>: View {
         VStack(spacing: 6) {
             picture
             .padding(3)
-            .overlay { if active { Circle().strokeBorder(Color.fmcAccent, lineWidth: 2.5) } }
+            .overlay { if active { Circle().strokeBorder(Color.fmcAccentForeground, lineWidth: 2.5) } }
             Text(name).font(.caption.weight(.semibold)).lineLimit(1)
         }
         .frame(width: 84)

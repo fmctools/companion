@@ -55,8 +55,11 @@ import androidx.compose.foundation.Image
 // Design tokens and components, after ios/App/Style.swift: workout-companion is the base (
 // grouped sections, filled number badges), Zeron adds capsule buttons and status colors.
 
+// The brand yellow when it is text, a link or a control on a screen background. Light mode uses a darkened amber
+// (5.3:1 on white, 4.8:1 on grouped background); dark mode keeps the brand yellow. Filled controls and glyphs on the
+// watch's black screen still use Fmc.accent.
 private val light = lightColorScheme(
-    primary = Color(0xFFFFC700), onPrimary = Color(0xFF1C1C1C), // fmc.tools --color-accent / --color-on-accent
+    primary = Color(0xFF8A6500), onPrimary = Color.White,
     background = Color(0xFFF2F2F7), onBackground = Color(0xFF18181B),
     surface = Color.White, onSurface = Color(0xFF18181B), surfaceVariant = Color(0xFFE5E5EA),
     onSurfaceVariant = Color(0xFF6B6B70), secondaryContainer = Color(0xFFE9E9EE), onSecondaryContainer = Color(0xFF18181B),
@@ -71,11 +74,27 @@ private val dark = darkColorScheme(
 )
 
 object Fmc {
+    /** fmc.tools --color-accent: brand yellow for filled controls and glyphs on the watch's black screen. */
+    val accent = Color(0xFFFFC700)
+    /** Text on the brand yellow: dark in both themes. */
+    val onAccent @Composable get() = if (isSystemInDarkTheme()) Color(0xFF131313) else Color(0xFF1C1C1C)
+    /** The brand yellow as text, a link, an icon or an indicator on a screen background. */
+    val accentForeground @Composable get() = MaterialTheme.colorScheme.primary
+    /** Disabled filled controls: a quiet fill and label that stay readable in both appearances. */
+    val disabledFill @Composable get() = if (isSystemInDarkTheme()) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+    val disabledText @Composable get() = if (isSystemInDarkTheme()) Color(0xFFAEAEB2) else Color(0xFF636366)
     val success @Composable get() = if (isSystemInDarkTheme()) Color(0xFF34D399) else Color(0xFF15803D)
     val warning @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFACC15) else Color(0xFFA16207)
     val danger @Composable get() = MaterialTheme.colorScheme.error
     val secondary @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 }
+
+/** Brand-yellow filled buttons (Primary, Get/Update, Allow, loader) with readable disabled colors like iOS. */
+@Composable
+fun accentButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = Fmc.accent, contentColor = Fmc.onAccent,
+    disabledContainerColor = Fmc.disabledFill, disabledContentColor = Fmc.disabledText,
+)
 
 @Composable
 fun FmcTheme(content: @Composable () -> Unit) =
@@ -106,7 +125,7 @@ fun Badge(side: Dp = 44.dp, filled: Boolean = true, content: @Composable () -> U
     val c = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.size(side), shape = RoundedCornerShape(side * 0.31f),
-        color = if (filled) c.primary else c.surfaceVariant, contentColor = if (filled) c.onPrimary else c.onSurfaceVariant,
+        color = if (filled) Fmc.accent else c.surfaceVariant, contentColor = if (filled) Fmc.onAccent else c.onSurfaceVariant,
     ) { Box(contentAlignment = Alignment.Center) { content() } }
 }
 
@@ -122,7 +141,7 @@ private val capsule = PaddingValues(horizontal = 20.dp, vertical = 15.dp)
 /** Zeron's primary button: a full-width capsule in the accent (fmc.tools .kind__primary). */
 @Composable
 fun PrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) =
-    Button(onClick, Modifier.fillMaxWidth(), enabled = enabled, contentPadding = capsule) {
+    Button(onClick, Modifier.fillMaxWidth(), enabled = enabled, contentPadding = capsule, colors = accentButtonColors()) {
         Text(text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
     }
 
@@ -130,7 +149,12 @@ fun PrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) =
 @Composable
 fun SecondaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) =
     FilledTonalButton(onClick, Modifier.fillMaxWidth(), enabled = enabled, contentPadding = capsule,
-        colors = ButtonDefaults.filledTonalButtonColors()) { Text(text, fontWeight = FontWeight.Medium, fontSize = 17.sp) }
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            disabledContainerColor = Fmc.disabledFill,
+            disabledContentColor = Fmc.disabledText,
+        )) { Text(text, fontWeight = FontWeight.Medium, fontSize = 17.sp) }
 
 // decoded pictures in memory, by their size in bytes; the files themselves on disk (ImageCache)
 private val images = object : LruCache<String, ImageBitmap>(32 shl 20) {

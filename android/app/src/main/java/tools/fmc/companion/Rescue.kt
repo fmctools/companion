@@ -364,7 +364,7 @@ fun RescueScreen(store: SecureStore, back: () -> Unit) {
             item {
                 Section(footer = stringResource(R.string.rescue_shell_footer)) {
                     if (m.running) OutlinedButton({ m.stop() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.rescue_stop)) }
-                    else Button({ startShell() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.rescue_shell)) }
+                    else Button({ startShell() }, Modifier.fillMaxWidth(), colors = accentButtonColors()) { Text(stringResource(R.string.rescue_shell)) }
                 }
             }
             if (known.isEmpty()) item {

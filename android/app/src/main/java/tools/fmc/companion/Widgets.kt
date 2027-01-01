@@ -402,7 +402,7 @@ private fun FaceCell(app: AppModel, context: Context) {
     val face = remember { facesOnWatch(context).let { on -> on.faces.firstOrNull { it.id == on.active } } }
         ?.takeIf { (app.dials[it.id]?.thumbURL ?: it.preview) != null }
     Cell(stringResource(R.string.widgets_face)) {
-        Box(Modifier.size(SCREEN).clip(CircleShape).background(Color.Black).border(2.5.dp, Color(0xFFFFC700), CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(SCREEN).clip(CircleShape).background(Color.Black).border(2.5.dp, Fmc.accentForeground, CircleShape), contentAlignment = Alignment.Center) {
             if (face != null) DialPicture(app, face, Modifier.fillMaxSize())
             else Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(64.dp), Color.White.copy(alpha = 0.7f))
         }
@@ -483,7 +483,7 @@ private fun ScreenStrip(app: AppModel, tiles: Tiles, add: (Int) -> Unit) {
                 val card = model.cards.getOrNull(i)
                 Cell(if (card == null) stringResource(R.string.widgets_add_screen) else tiles.title(card, i)) {
                     Box(Modifier.size(SCREEN).onGloballyPositioned { places[Spot(i)] = it }
-                        .then(if (over == i) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)) {
+                        .then(if (over == i) Modifier.border(2.dp, Fmc.accentForeground, CircleShape) else Modifier)) {
                         if (card == null) NewScreen(tiles, SCREEN) { add(i) }
                         else {
                             ScreenPanel(tiles, card, i, SCREEN, held?.from, menu, { menu = null },

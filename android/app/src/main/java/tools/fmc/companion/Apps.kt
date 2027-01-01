@@ -616,7 +616,8 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                             androidx.compose.material3.OutlinedButton({ grants.set(pkg, cap, false) }) { Text(stringResource(R.string.dont_allow)) }
-                            androidx.compose.material3.Button({ grants.set(pkg, cap, true); askOs(cap) }) { Text(stringResource(R.string.allow)) }
+                            androidx.compose.material3.Button({ grants.set(pkg, cap, true); askOs(cap) },
+                                colors = accentButtonColors()) { Text(stringResource(R.string.allow)) }
                         }
                     }
                 }
@@ -701,7 +702,7 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                 modifier = Modifier.size(48.dp),
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.primary,
+                contentColor = Fmc.accentForeground,
             ) {
                 Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.back_to_top), Modifier.size(28.dp))
             }
@@ -755,7 +756,7 @@ private fun AppsHero(model: AppModel, loader: LoaderState?, apps: List<WatchApp>
                             }
                         }
                     }
-                    stock -> Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(44.dp), tint = Color(0xFFFFC700))
+                    stock -> Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(44.dp), tint = Fmc.accent)
                     else -> Icon(if (loader != null) Icons.Default.Add else Icons.Default.Close, null, Modifier.size(40.dp),
                         tint = Color.White.copy(alpha = 0.6f))
                 }
@@ -769,7 +770,7 @@ private fun AppsHero(model: AppModel, loader: LoaderState?, apps: List<WatchApp>
             Row(Modifier.widthIn(max = 260.dp).fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 repeat(l.slots) { i ->
                     Box(Modifier.weight(1f).height(6.dp).clip(CircleShape)
-                        .background(if (i < l.apps.size) MaterialTheme.colorScheme.primary else Fmc.secondary.copy(alpha = 0.2f)))
+                        .background(if (i < l.apps.size) Fmc.accentForeground else Fmc.secondary.copy(alpha = 0.2f)))
                 }
             }
         }
@@ -1258,6 +1259,7 @@ fun GetButton(model: AppModel, app: WatchApp, large: Boolean = false) {
             Modifier.widthIn(min = width).height(if (large) 36.dp else 30.dp),
             // not read yet is fine: the install connects first
             enabled = StoreApps.listing(app.name)?.pkg != null,
+            colors = accentButtonColors(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) {
             Text(if (app.slot == null) stringResource(R.string.get) else stringResource(R.string.update), fontWeight = FontWeight.Bold)
         }
@@ -1412,7 +1414,7 @@ fun HeadersScreen(pkg: String, host: String, back: () -> Unit) {
                         }
                     }
                     if (rows.isNotEmpty()) HorizontalDivider()
-                    Text(stringResource(R.string.add_header), Modifier.fillMaxWidth().clickable { rows.add("" to "") }, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.add_header), Modifier.fillMaxWidth().clickable { rows.add("" to "") }, color = Fmc.accentForeground)
                 }
             }
         }
