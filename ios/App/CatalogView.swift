@@ -64,7 +64,8 @@ struct CatalogView: View {
                     }
                 }
             }
-            .searchable(text: $search, prompt: "Name or author")
+            // always in sight: iOS hides it above the scroll view until a pull
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Name or author")
             .refreshable { await catalog.refresh(account: account) }
             .onChange(of: account.user?.id) { _, id in
                 if id == nil { shelf = .all }
