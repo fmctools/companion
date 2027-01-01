@@ -34,12 +34,15 @@ data class OAuthRequest(val authorize: String, val token: String, val client: St
 
 /** The code from the address the browser came back to; null: a refusal, or an answer to another sign-in. */
 fun oauthCode(callback: String, state: String): String? {
-    val q = runCatching {
-        URI(callback).rawQuery.orEmpty().split("&").map { it.split("=", limit = 2) }.filter { it.size == 2 }
-            .associate { (k, v) -> k to URLDecoder.decode(v, "UTF-8") }
-    }.getOrDefault(emptyMap())
+    val q = oauthParams(callback)
     return q["code"]?.takeIf { it.isNotEmpty() && q["state"] == state }
 }
+
+/** What the browser came back with. */
+fun oauthParams(callback: String): Map<String, String> = runCatching {
+    URI(callback).rawQuery.orEmpty().split("&").map { it.split("=", limit = 2) }.filter { it.size == 2 }
+        .associate { (k, v) -> k to URLDecoder.decode(v, "UTF-8") }
+}.getOrDefault(emptyMap())
 
 /** 32 random bytes as base64url: a verifier, a state. */
 fun oauthRandom(): String = base64url(ByteArray(32).also(SecureRandom()::nextBytes))

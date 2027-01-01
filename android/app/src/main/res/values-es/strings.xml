@@ -112,7 +112,6 @@
     <string name="watch_read_failed">No se pudo leer el reloj.</string>
 
     <string name="sign_in_failed">No se pudo iniciar sesión</string>
-    <string name="sign_in_interrupted">Se interrumpió el inicio de sesión</string>
     <string name="sign_in_title">Inicia sesión en FMC</string>
     <string name="sign_in_tagline">Tu cuenta de fmc.tools, para tener esferas en tu reloj.</string>
     <string name="email">Correo</string>

@@ -1160,12 +1160,7 @@ fun SignInScreen(model: AppModel, done: () -> Unit) {
                     val p = model.providers[i]
                     SecondaryButton(stringResource(R.string.continue_with, p.displayName), !busy) {
                         error = null
-                        run {
-                            model.signIn(p) { url -> openAuthPage(context, url) }
-                            // closes the provider's tab, which sits on top of us in this task
-                            context.startActivity(Intent(context, MainActivity::class.java)
-                                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                        }
+                        run { model.signIn(p) { url -> openAuthPage(context, url) } }
                     }
                 }
             }

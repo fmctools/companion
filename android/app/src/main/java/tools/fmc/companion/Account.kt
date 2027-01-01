@@ -3,17 +3,11 @@ package tools.fmc.companion
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
+import tools.fmc.companion.wire.oauthParams
+import tools.fmc.companion.wire.oauthRandom
 
 // FMC login: PocketBase `users` at fmc.tools, as fmc_frontend modules/auth/model/auth.api.ts and ios/App/Account.swift.
 // Email and password, plus the OAuth2 providers the server has on (Google). Sign-up stays on the site, but OAuth2
@@ -32,7 +26,7 @@ data class User(val id: String, val email: String, val name: String, val avatar:
 }
 
 data class OAuthProvider(val name: String, val displayName: String, val authURL: String, val codeVerifier: String) {
-    /** The provider's page with PocketBase's redirect and our realtime client as `state`, as the JS SDK does. */
+    /** The provider's page with PocketBase's redirect and our `state`, as the JS SDK does. */
     fun url(state: String): String {
         val (base, query) = authURL.split("?", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
         val kept = query.split("&").filter { it.isNotEmpty() && !it.startsWith("state=") && !it.startsWith("redirect_uri=") }
@@ -95,50 +89,20 @@ class Account(saved: String?, private val base: String = FMC, private val save: 
         signedIn(auth("auth-with-password", JSONObject().put("identity", email).put("password", password)))
 
     /**
-     * PocketBase's own OAuth2 flow, as the JS SDK: the provider redirects to fmc.tools, which hands the code to our
-     * realtime connection; no URL scheme or provider client of our own. `open` shows the provider's page.
-     * Cancel the coroutine to give up (the user closed the page).
+     * The provider redirects to fmc.tools, which sends a state of ours ("app_…") back as fmc://auth with the code
+     * (fmc_pocketbase pb_hooks/oauth.pb.js). Not PocketBase's realtime connection, as the site and iOS: Android 15+
+     * cuts our network while the browser is on top. [open] shows the provider's page; CancellationException when the
+     * user comes back without an answer.
      */
-    suspend fun signIn(provider: OAuthProvider, open: (String) -> Unit) = coroutineScope {
-        val sse = URL("$FMC/api/realtime").openConnection() as HttpURLConnection
-        sse.readTimeout = 600_000
-        // a blocked read only ends when the connection closes
-        val closer = launch { try { awaitCancellation() } finally { sse.disconnect() } }
-        try {
-            val code = withContext(Dispatchers.IO) {
-                var event = ""
-                var clientId = ""
-                sse.inputStream.bufferedReader().useLines { lines ->
-                    for (line in lines) {
-                        if (line.startsWith("event:")) event = line.substring(6).trim()
-                        if (!line.startsWith("data:")) continue
-                        val data = JSONObject(line.substring(5))
-                        when (event) {
-                            "PB_CONNECT" -> {
-                                clientId = data.getString("clientId")
-                                http("POST", "$FMC/api/realtime",
-                                    JSONObject().put("clientId", clientId).put("subscriptions", JSONArray().put("@oauth2")))
-                                withContext(Dispatchers.Main) { open(provider.url(clientId)) }
-                            }
-                            "@oauth2" -> {
-                                if (data.optString("state") != clientId) continue
-                                val code = data.optString("code")
-                                if (code.isEmpty()) {
-                                    throw ServerError(0, data.optString("error").ifEmpty { null }
-                                        ?.let { "${provider.displayName}: $it" } ?: str(R.string.sign_in_failed))
-                                }
-                                return@useLines code
-                            }
-                        }
-                    }
-                    throw ServerError(0, str(R.string.sign_in_interrupted))
-                }
-            }
-            signedIn(auth("auth-with-oauth2", JSONObject().put("provider", provider.name).put("code", code)
-                .put("codeVerifier", provider.codeVerifier).put("redirectURL", REDIRECT)))
-        } finally {
-            closer.cancel()
-        }
+    suspend fun signIn(provider: OAuthProvider, open: (String) -> Unit) {
+        val state = "app_" + oauthRandom()
+        val back = oauthParams(Logins.browser { open(provider.url(state)) } ?: throw CancellationException())
+        val code = back["code"].takeIf { back["state"] == state }
+            ?: throw ServerError(0, back["error"]?.let { "${provider.displayName}: $it" } ?: str(R.string.sign_in_failed))
+        signedIn(auth("auth-with-oauth2", JSONObject().put("provider", provider.name).put("code", code)
+            .put("codeVerifier", provider.codeVerifier).put("redirectURL", REDIRECT)
+            // Apple's, only on the first sign-in: the name of the new account
+            .apply { back["name"]?.let { put("createData", JSONObject().put("name", it)) } }))
     }
 
     /** Deletes the FMC account (PocketBase users.deleteRule lets a user delete themselves). */

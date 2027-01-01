@@ -61,45 +61,51 @@ class NightlyTest {
             body(account, fmc)
         }
     }
+}
 
-    /** One request a connection: the account and its role. */
-    private class FakeFmc : AutoCloseable {
-        private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
-        val port get() = server.localPort
-        @Volatile var role = ""
-        @Volatile var refuses = false
-        @Volatile var onRefresh = {}
-        val patches = java.util.Collections.synchronizedList(mutableListOf<String>())
+/** One request a connection: the account and its role. */
+internal class FakeFmc : AutoCloseable {
+    private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+    val port get() = server.localPort
+    @Volatile var role = ""
+    @Volatile var refuses = false
+    @Volatile var onRefresh = {}
+    val patches = java.util.Collections.synchronizedList(mutableListOf<String>())
+    /** The body of the last auth-with-oauth2. */
+    @Volatile var oauth: JSONObject? = null
 
-        init {
-            thread(isDaemon = true) {
-                while (true) {
-                    val s = runCatching { server.accept() }.getOrNull() ?: break
-                    s.use {
-                        val r = it.getInputStream().bufferedReader()
-                        val request = r.readLine() ?: return@use
-                        val headers = generateSequence { r.readLine()?.ifEmpty { null } }.associate { h -> h.substringBefore(":").lowercase() to h.substringAfter(":").trim() }
-                        val body = CharArray(headers["content-length"]?.toInt() ?: 0).also { b -> var n = 0; while (n < b.size) n += r.read(b, n, b.size - n) }
-                        val (status, reply) = answer(request.substringBeforeLast(" "), headers["authorization"], String(body))
-                        it.getOutputStream().write("HTTP/1.1 $status X\r\nContent-Length: ${reply.length}\r\nConnection: close\r\n\r\n$reply".toByteArray())
-                    }
+    init {
+        thread(isDaemon = true) {
+            while (true) {
+                val s = runCatching { server.accept() }.getOrNull() ?: break
+                s.use {
+                    val r = it.getInputStream().bufferedReader()
+                    val request = r.readLine() ?: return@use
+                    val headers = generateSequence { r.readLine()?.ifEmpty { null } }.associate { h -> h.substringBefore(":").lowercase() to h.substringAfter(":").trim() }
+                    val body = CharArray(headers["content-length"]?.toInt() ?: 0).also { b -> var n = 0; while (n < b.size) n += r.read(b, n, b.size - n) }
+                    val (status, reply) = answer(request.substringBeforeLast(" "), headers["authorization"], String(body))
+                    it.getOutputStream().write("HTTP/1.1 $status X\r\nContent-Length: ${reply.length}\r\nConnection: close\r\n\r\n$reply".toByteArray())
                 }
             }
         }
-
-        private fun record() = """{"id":"u1","email":"a@example.com","name":"A","role":"$role"}"""
-
-        private fun answer(request: String, token: String?, body: String): Pair<Int, String> = when {
-            request == "POST /api/collections/users/auth-with-password" -> 200 to """{"token":"T","record":${record()}}"""
-            request == "POST /api/collections/users/auth-refresh" && token == "T" -> { onRefresh(); 200 to """{"token":"T2","record":${record()}}""" }
-            request == "PATCH /api/collections/users/records/u1" && token == "T" && !refuses -> {
-                patches += body
-                role = JSONObject(body).getString("role")
-                200 to record()
-            }
-            else -> 404 to """{"status":404,"message":"The requested resource wasn't found.","data":{}}"""
-        }
-
-        override fun close() = server.close()
     }
+
+    private fun record() = """{"id":"u1","email":"a@example.com","name":"A","role":"$role"}"""
+
+    private fun answer(request: String, token: String?, body: String): Pair<Int, String> = when {
+        request == "POST /api/collections/users/auth-with-password" -> 200 to """{"token":"T","record":${record()}}"""
+        request == "POST /api/collections/users/auth-with-oauth2" -> {
+            oauth = JSONObject(body)
+            200 to """{"token":"T","record":${record()}}"""
+        }
+        request == "POST /api/collections/users/auth-refresh" && token == "T" -> { onRefresh(); 200 to """{"token":"T2","record":${record()}}""" }
+        request == "PATCH /api/collections/users/records/u1" && token == "T" && !refuses -> {
+            patches += body
+            role = JSONObject(body).getString("role")
+            200 to record()
+        }
+        else -> 404 to """{"status":404,"message":"The requested resource wasn't found.","data":{}}"""
+    }
+
+    override fun close() = server.close()
 }

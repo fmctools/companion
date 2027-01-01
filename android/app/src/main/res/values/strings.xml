@@ -119,7 +119,6 @@
 
     <!-- Sign in -->
     <string name="sign_in_failed">Sign-in failed</string>
-    <string name="sign_in_interrupted">Sign-in was interrupted</string>
     <string name="sign_in_title">Sign in to FMC</string>
     <string name="sign_in_tagline">Your fmc.tools account, for watch faces on your watch.</string>
     <string name="email">Email</string>
