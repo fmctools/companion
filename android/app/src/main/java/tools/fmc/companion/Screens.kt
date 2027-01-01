@@ -1073,9 +1073,9 @@ private fun WatchStatus(model: AppModel, check: () -> Unit) {
                     }) to Fmc.success
                     is Phase.Failed -> phase.message to Fmc.warning
                 }
-                // one line each: a taller row would move the watch
+                // the title stays one line; the detail wraps so a long error shows in full
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = color)
             }
         }
         // opaque while disabled: the strap runs under it

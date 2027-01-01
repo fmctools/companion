@@ -291,9 +291,10 @@ struct WatchStatus: View {
                 // the bezel lines up with the button's left edge; the case hangs out past it
                 .padding(.trailing, 16)
                 VStack(alignment: .leading, spacing: 2) {
-                    // one line each: a taller row would move the watch
+                    // the title stays one line; the detail wraps so a long error shows in full
                     Text(title).font(.title3.bold()).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(detail).font(.subheadline).foregroundStyle(detailColor).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(detail).font(.subheadline).foregroundStyle(detailColor)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
@@ -674,10 +675,10 @@ struct SignInView: View {
                     .disabled(busy || email.isEmpty || password.isEmpty)
 
                     if !account.providers.isEmpty {
-                        HStack {
-                            VStack { Divider() }
+                        HStack(spacing: 8) {
+                            Rectangle().fill(Color(.separator)).frame(height: 1).frame(maxWidth: .infinity)
                             Text("or").font(.subheadline).foregroundStyle(.secondary)
-                            VStack { Divider() }
+                            Rectangle().fill(Color(.separator)).frame(height: 1).frame(maxWidth: .infinity)
                         }
                         .padding(.vertical, 4)
                         // Apple first, as 4.8 wants it offered alongside, and black/white as the HIG asks.
