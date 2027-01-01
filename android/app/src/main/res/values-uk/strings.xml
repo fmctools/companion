@@ -112,7 +112,6 @@
     <string name="watch_read_failed">Не вдалося прочитати годинник.</string>
 
     <string name="sign_in_failed">Не вдалося увійти</string>
-    <string name="sign_in_interrupted">Вхід перервано</string>
     <string name="sign_in_title">Вхід у FMC</string>
     <string name="sign_in_tagline">Ваш обліковий запис fmc.tools — для циферблатів на вашому годиннику.</string>
     <string name="email">Ел. пошта</string>

@@ -65,7 +65,7 @@
                 <data android:scheme="https" android:host="fmc.tools" android:pathPrefix="/market/" />
             </intent-filter>
         </activity>
-        <!-- The browser comes back here from a watch app's sign-in (Logins). -->
+        <!-- The browser comes back here from a sign-in: FMC's (Account) or a watch app's (Logins). -->
         <activity
             android:name=".AuthActivity"
             android:exported="true"

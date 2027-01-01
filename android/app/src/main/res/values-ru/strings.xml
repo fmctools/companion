@@ -112,7 +112,6 @@
     <string name="watch_read_failed">Не удалось прочитать часы.</string>
 
     <string name="sign_in_failed">Не удалось войти</string>
-    <string name="sign_in_interrupted">Вход прерван</string>
     <string name="sign_in_title">Вход в FMC</string>
     <string name="sign_in_tagline">Ваш аккаунт fmc.tools — для циферблатов на ваших часах.</string>
     <string name="email">Эл. почта</string>

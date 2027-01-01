@@ -34,18 +34,17 @@ class Logins(private val context: Context) {
     suspend fun signIn(pkg: String, host: String, r: OAuthRequest) {
         val verifier = oauthRandom()
         val state = oauthRandom()
-        val back = CompletableDeferred<String?>()
-        waiting?.complete(null)
-        waiting = back
         // a Custom Tab over the app where the browser has them (what androidx.browser puts in its intent)
         val tab = Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) }
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.page(verifier, state))).putExtras(tab)
-                .apply { if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+        val back = try {
+            browser {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.page(verifier, state))).putExtras(tab)
+                    .apply { if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            }
         } catch (_: android.content.ActivityNotFoundException) {
             throw Refused("failed")
         }
-        val code = oauthCode(back.await() ?: throw Refused("denied"), state) ?: throw Refused("failed")
+        val code = oauthCode(back ?: throw Refused("denied"), state) ?: throw Refused("failed")
         val (status, reply) = runCatching { post(r.token, r.exchange(code, verifier)) }.getOrElse { throw Refused("failed") }
         val login = (if (status == 200) oauthLogin(reply, r.token, r.client, System.currentTimeMillis()) else null) ?: throw Refused("failed")
         Grants(context).setHeader(pkg, host, "Authorization" to "")
@@ -84,6 +83,15 @@ class Logins(private val context: Context) {
     companion object {
         private val renewing = ConcurrentHashMap<String, Mutex>()
         @Volatile private var waiting: CompletableDeferred<String?>? = null
+
+        /** [open] shows the page; the fmc://auth link it came back with, null: none. One at a time, here and in Account. */
+        suspend fun browser(open: () -> Unit): String? {
+            val back = CompletableDeferred<String?>()
+            waiting?.complete(null)
+            waiting = back
+            open()
+            return back.await()
+        }
 
         /** The browser came back with `uri`; null: the user is back in the app without one. */
         fun back(uri: String?) {

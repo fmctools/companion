@@ -112,7 +112,6 @@
     <string name="watch_read_failed">घड़ी पढ़ी नहीं जा सकी।</string>
 
     <string name="sign_in_failed">साइन इन नहीं हो सका</string>
-    <string name="sign_in_interrupted">साइन इन बीच में रुक गया</string>
     <string name="sign_in_title">FMC में साइन इन करें</string>
     <string name="sign_in_tagline">आपका fmc.tools खाता, आपकी घड़ी पर वॉच फ़ेस के लिए।</string>
     <string name="email">ईमेल</string>
