@@ -174,6 +174,8 @@
     <string name="cap_media">Медиа</string>
     <string name="app_other_watch">%1$s сделано для другой модели часов и не запустится на этих.</string>
     <string name="app_busy">На часах открыто %1$s или меню приложений. Вернитесь на циферблат и попробуйте снова.</string>
+    <string name="preview_settings">Предпросмотр настроек</string>
+    <string name="no_settings_page">Выберите пакет приложения со встроенной страницей настроек.</string>
     <string name="install_from_file">Установить из файла</string>
     <string name="not_a_package">Этот файл не пакет приложения для часов (.wp2app).</string>
     <string name="app_running">%1$s сейчас запущено на часах. Если это страница рядом с циферблатом, сначала уберите её: на часах долго нажмите %1$s в «Приложениях» → «Убрать страницу». Иначе вернитесь на циферблат. Затем попробуйте снова.</string>

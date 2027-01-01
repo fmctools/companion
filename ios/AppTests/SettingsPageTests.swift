@@ -7,12 +7,32 @@ import WireKit
 @MainActor struct SettingsPageTests {
     let package = "settings-page-test"
 
-    private func run(_ js: String) async throws -> String? {
-        let bridge = SettingsBridge(package: package)
+    private func run(_ js: String, local: Bool = false, preview: Bool = false) async throws -> String? {
+        let bridge = SettingsBridge(package: local || preview ? "local-page-test" : package, local: local, preview: preview)
         let v = bridge.webView("<title>loading</title><script>addEventListener('load', () => document.title = 'ready')</script>")
         for _ in 0..<200 where v.title != "ready" { try await Task.sleep(for: .milliseconds(50)) }
         #expect(v.title == "ready")
         return try await v.callAsyncJavaScript(js, contentWorld: .page) as? String
+    }
+
+    @Test func localSettings() async throws {
+        PhoneServices.storage.clear("local-page-test")
+        defer { PhoneServices.storage.clear("local-page-test") }
+        let js = """
+            const previous = await fmc.get("timer")
+            await fmc.set("timer", "25")
+            const result = [previous, await fmc.get("timer")]
+            for (const call of [() => fmc.headers("example.net"), () => fmc.request("GET", "https://example.net/"),
+                                () => fmc.logout("example.net")]) {
+                try { await call() } catch (e) { result.push(e.message) }
+            }
+            return JSON.stringify(result)
+            """
+        let expected = #"[null,"25","denied","denied","denied"]"#
+        #expect(try await run(js, preview: true) == expected)
+        #expect(try await run(js, preview: true) == expected)
+        #expect(try await run(js, local: true) == expected)
+        #expect(try await run("return await fmc.get('timer')", local: true) == "25")
     }
 
     private func clean() {

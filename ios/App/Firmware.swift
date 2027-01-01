@@ -335,8 +335,11 @@ struct AppRemoval: Sendable {
     }
 
     /// One package over K (the loader or an app, into its own slot), with the RPC listener off meanwhile.
-    static func install(_ pkg: Data, progress: @escaping @Sendable (Double) -> Void) async throws {
-        try await k { session, _, _ in
+    static func install(_ pkg: Data, expectedWatch: UUID? = nil, progress: @escaping @Sendable (Double) -> Void) async throws {
+        try await k { session, watchID, _ in
+            if let expectedWatch, expectedWatch != watchID {
+                throw BLEError.failed(String(localized: "The watch or its apps have changed. Refresh the list and try again."))
+            }
             _ = try await WireKit.install(session, package: pkg, progress: progress)
         }
     }

@@ -3,7 +3,7 @@ import Foundation
 // An app's settings page (docs/apps.md, "Settings pages"): one HTML file next to the app in fmctools/apps, shown in a
 // web view while the user looks at it. It has no network and can't leave its document; `fmc` below is all it reaches.
 
-/// Where the page of a store app is. Reviewed and merged with the app, so only that repo's pages ever run.
+/// Where the page of a store app is. Reviewed and merged with the app. File imports get a smaller bridge.
 /// ponytail: straight from GitHub; a file field on the store's record if GitHub ever is a problem
 public func settingsPageURL(_ slug: String, figos: Bool = false) -> URL {
     URL(string: "https://raw.githubusercontent.com/fmctools/apps/main")!.appending(path: figos ? "figos" : "apps").appending(path: slug).appending(path: "settings.html")
@@ -50,4 +50,25 @@ public func settingsHeader(_ name: String, _ value: String) -> HTTPHeader? {
         (0x61...0x7A).contains($0) || (0x41...0x5A).contains($0) || (0x30...0x39).contains($0) || $0 == 0x2D || $0 == 0x5F }),
           value.utf8.count <= 4096, value.utf8.allSatisfy({ (0x20...0x7E).contains($0) }) else { return nil }
     return HTTPHeader(name: name, value: value)
+}
+
+/// Only bytes after the app and its relocations can be a phone page. Leave widget icons on the watch file.
+public func splitSettings(_ data: Data) -> (package: Data, page: String?)? {
+    guard let header = parseHeader(data) else { return nil }
+    let end = headerSize + Int(data.le(UInt32.self, at: 36)) + 4 * Int(data.le(UInt32.self, at: 44))
+    guard data.count != end, data.suffix(4) == Data("FMC1".utf8) else { return (data, nil) }
+    guard end < data.count, header.kind == 0, !header.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+    var boundary = end
+    let tail = data.dropFirst(end)
+    if tail.count >= 12, tail.starts(with: "WP2W".utf8), tail[tail.startIndex + 4] == 1,
+       (1...16).contains(tail[tail.startIndex + 5]), tail.le(UInt16.self, at: 6) == 40 {
+        let count = Int(tail[tail.startIndex + 5])
+        boundary += 12 + count * 4800
+        if boundary == data.count { return (data, nil) }
+    }
+    let size = Int(data.le(UInt32.self, at: data.count - 8))
+    let start = data.count - 8 - size
+    guard (1...262144).contains(size), start == end || start == boundary,
+          let page = String(data: data.dropFirst(start).prefix(size), encoding: .utf8) else { return nil }
+    return (Data(data.prefix(start)), page)
 }

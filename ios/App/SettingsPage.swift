@@ -6,7 +6,9 @@ import WireKit
 struct SettingsPage: UIViewRepresentable {
     let package: String, html: String
 
-    func makeCoordinator() -> SettingsBridge { SettingsBridge(package: package) }
+    var local = false, preview = false
+
+    func makeCoordinator() -> SettingsBridge { SettingsBridge(package: package, local: local, preview: preview) }
 
     func makeUIView(context: Context) -> WKWebView { context.coordinator.webView(html) }
 
@@ -18,7 +20,14 @@ struct SettingsPage: UIViewRepresentable {
 /// `token`, `full`, `denied` or `failed`.
 @MainActor final class SettingsBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
     let package: String
-    init(package: String) { self.package = package }
+    let local: Bool, preview: Bool
+    private var values: [String: String] = [:]
+
+    init(package: String, local: Bool = false, preview: Bool = false) {
+        self.package = package
+        self.local = local || preview
+        self.preview = preview
+    }
     private weak var view: WKWebView?
     /// The last question to the user: the next waits for it.
     private var asking: Task<Bool, Never>?
@@ -49,7 +58,7 @@ struct SettingsPage: UIViewRepresentable {
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard message.frameInfo.isMainFrame, let a = message.body as? [String] else { return (nil, "invalid") }
         let r = await call(a)
-        if r.1 == nil, ["set", "setHeader", "login", "logout"].contains(a.first) { RPCListener.shared.changed(package) }
+        if !preview, r.1 == nil, ["set", "setHeader", "login", "logout"].contains(a.first) { RPCListener.shared.changed(package) }
         return r
     }
 
@@ -76,16 +85,23 @@ struct SettingsPage: UIViewRepresentable {
     }
 
     private func call(_ a: [String]) async -> (Any?, String?) {
+        // A file can claim a store app's name. Never give it the app's signed-in requests.
+        if local, !["get", "set", "haptic"].contains(a.first) { return (nil, "denied") }
         let store = PhoneServices.storage
         switch (a.first, a.count) {
         case ("get", 2):
             guard let key = try? storageKey(Data(a[1].utf8)) else { return (nil, "invalid") }
-            return (store.get(package, key).flatMap { String(data: $0, encoding: .utf8) } ?? NSNull(), nil)
+            if preview { return (values[key] ?? NSNull(), nil) }
+            let text = store.get(package, key).flatMap { String(data: $0, encoding: .utf8) }
+            if local, let text, settingValue(text, lines: true) == nil { return (NSNull(), nil) }
+            return (text ?? NSNull(), nil)
         case ("set", 3):
             guard let key = try? storageKey(Data(a[1].utf8)) else { return (nil, "invalid") }
+            if preview, a[2].isEmpty { values[key] = nil; return (NSNull(), nil) }
             if a[2].isEmpty { store.delete(package, key); return (NSNull(), nil) }
             if looksSecret(a[2]) { return (nil, "token") }
             guard let value = settingValue(a[2], lines: true) else { return (nil, "invalid") }
+            if preview { values[key] = a[2]; return (NSNull(), nil) }
             do { try store.put(package, key, value) } catch { return (nil, "full") }
             return (NSNull(), nil)
         case ("headers", 2):

@@ -329,6 +329,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
         lastLoader = loader
         if (phase is Phase.Checked) {
+            StoreApps.reconcilePages(loader)
             runsFigos = loader?.figos == true
             prefs.edit().putBoolean("figos", runsFigos).apply()
         }

@@ -4,7 +4,7 @@ package tools.fmc.companion.wire
 // web view while the user looks at it. It has no network and can't leave its document; `fmc` below is all it reaches.
 // Port of WireKit SettingsPage.swift, and of settingValue and looksSecret from its Storage.swift.
 
-/** Where the page of a store app is. Reviewed and merged with the app, so only that repo's pages ever run. */
+/** Where the page of a store app is. Only these reviewed pages can use headers, sign-in and requests. */
 // ponytail: straight from GitHub; a file field on the store's record if GitHub ever is a problem
 fun settingsPageUrl(slug: String, figos: Boolean = false) =
     "https://raw.githubusercontent.com/fmctools/apps/main/${if (figos) "figos" else "apps"}/$slug/settings.html"
