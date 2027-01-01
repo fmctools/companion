@@ -1,9 +1,6 @@
 package tools.fmc.companion
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.ImageBitmap
-import tools.fmc.companion.wire.aodThumbnail
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.mikepenz.markdown.m3.Markdown
@@ -626,9 +623,10 @@ fun FaceScreen(model: AppModel, id: String, author: (String) -> Unit = {}, back:
 
     LaunchedEffect(id) {
         try { face = model.face(id) } catch (e: Exception) { error = e.message ?: str(R.string.face_load_failed) }
-        // the same file an install fetches; the site loads it for its live dial too
+        // the same file an install fetches; the site loads it for its live dial too.
+        // Cached per bin URL, so reopening a face doesn't download it again.
         val url = face?.binURL ?: return@LaunchedEffect
-        aod = runCatching { download(url).let { withContext(Dispatchers.Default) { aodThumbnail(it)?.bitmap() } } }.getOrNull()
+        aod = AODPreviewCache.shared.image(url)
     }
 
     fun upload(bin: ByteArray) = scope.launch {

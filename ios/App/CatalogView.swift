@@ -393,9 +393,12 @@ struct FaceDetail: View {
         }
         .task(id: id) {
             do { face = try await catalog.face(id, account: account) } catch { self.error = error.localizedDescription }
-            // the same file an install fetches; the site loads it for its live dial too
-            guard let url = face?.binURL, let (bin, _) = try? await URLSession.shared.data(from: url) else { return }
-            aod = await Task.detached { aodThumbnail(bin)?.image }.value
+            // the same file an install fetches; the site loads it for its live dial too.
+            // Cached per bin URL, so reopening a face doesn't download it again.
+            guard let url = face?.binURL else { return }
+            let image = await AODPreviewCache.shared.image(for: url)
+            guard !Task.isCancelled else { return }
+            aod = image
         }
     }
 

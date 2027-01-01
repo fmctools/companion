@@ -43,13 +43,19 @@ suspend fun http(method: String, url: String, json: JSONObject? = null, token: S
         }
     }
 
+/** 2xx only: anything else is a failed download. */
+fun requireSuccess(status: Int, message: (Int) -> String = { str(R.string.download_failed, it) }): Int {
+    if (status !in 200..299) throw ServerError(status, message(status))
+    return status
+}
+
 /** `first`: only that many bytes from the start (a Range request; a server that ignores it sends the whole file). */
 /** [progress]: 0…1 and the size in bytes, at most once a percent, once the server sent the size. */
 suspend fun download(url: String, first: Int? = null, progress: ((Double, Long) -> Unit)? = null): ByteArray = withContext(Dispatchers.IO) {
     val c = URL(url).openConnection() as HttpURLConnection
     try {
         first?.let { c.setRequestProperty("Range", "bytes=0-${it - 1}") }
-        if (c.responseCode !in 200..299) throw ServerError(c.responseCode, str(R.string.download_failed, c.responseCode))
+        requireSuccess(c.responseCode)
         val total = c.contentLengthLong
         if (progress == null || total <= 0) return@withContext c.inputStream.use { it.readBytes() }
         val out = java.io.ByteArrayOutputStream(total.toInt())
