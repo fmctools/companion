@@ -34,6 +34,28 @@ class InstallTest {
     private val pkg = Vectors.pkg
     private val pkgHex get() = hex(pkg.getString("hex"))
 
+    @Test fun settingsStayOnThePhone() {
+        val page = "<p>試</p>"
+        fun bundle(watch: ByteArray, html: ByteArray, length: Long = html.size.toLong()) =
+            watch + html + buf { le32(length) } + "FMC1".toByteArray()
+        val icons = "WP2W".toByteArray() + bytes(1, 1, 40, 0) + ByteArray(4 + 4800)
+        for (watch in listOf(pkgHex, pkgHex + icons)) {
+            assertNull(appBundle(watch).html)
+            val result = appBundle(bundle(watch, page.toByteArray()))
+            assertContentEquals(watch, result.watch)
+            assertEquals(page, result.html)
+        }
+        val incidental = pkgHex + icons.dropLast(4).toByteArray() + "FMC1".toByteArray()
+        assertContentEquals(incidental, appBundle(incidental).watch)
+        assertEquals(262144, appBundle(bundle(pkgHex, ByteArray(262144) { 65 })).html?.length)
+        for (bad in listOf(bundle(pkgHex, bytes()), bundle(pkgHex, bytes(255)), bundle(pkgHex, ByteArray(262145)),
+            bundle(pkgHex, bytes(65), 2), bundle(pkgHex, bytes(65), 0xffffffff), bundle(pkgHex + icons, bytes(65), 4),
+            bundle(pkgHex.copyOf().apply { this[6] = KIND_WASM.toByte() }, bytes(65)),
+            bundle(pkgHex.copyOf().apply { this[6] = 1 }, bytes(65)))) {
+            assertFailsWith<InstallError.NotAPackage> { appBundle(bad) }
+        }
+    }
+
     @Test fun headerMatchesPython() {
         assertEquals(Vectors.pkgHeader, parseHeader(Vectors.header))
         assertEquals(Vectors.pkgHeader, parseHeader(pkgHex))

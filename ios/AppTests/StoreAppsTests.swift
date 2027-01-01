@@ -16,6 +16,48 @@ struct StoreAppsTests {
     }
 }
 
+@MainActor @Test func bundledPageLifetime() throws {
+    let suite = UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    defaults.set("first", forKey: "watch")
+    let h = PackageHeader(kind: 0, name: "timer", version: 1, crc: 10)
+    let store = StoreApps(defaults: defaults)
+    store.savePage("page", for: h.name, header: h)
+    #expect(store.storePageNames([h.name]).isEmpty)
+    let reopened = StoreApps(defaults: defaults)
+    #expect(reopened.page(h.name) == "page")
+    reopened.selectWatch("second")
+    #expect(reopened.page(h.name) == nil)
+    reopened.savePage("other", for: h.name, header: h)
+    reopened.savePage("updated", for: h.name, header: h, watchID: "first")
+    #expect(reopened.page(h.name) == "other")
+    reopened.selectWatch("first")
+    reopened.savePage(nil, for: h.name, watchID: "second")
+    reopened.reconcilePages([h])
+    #expect(reopened.page(h.name) == "updated")
+    reopened.selectWatch("second")
+    #expect(reopened.page(h.name) == nil)
+    reopened.selectWatch("first")
+    reopened.savePage(nil, for: h.name)
+    #expect(reopened.storePageNames([h.name]) == [h.name])
+    for installed in [[PackageHeader(kind: 0, name: h.name, version: 1, crc: 11)], []] {
+        reopened.savePage("page", for: h.name, header: h)
+        reopened.reconcilePages(installed)
+        #expect(StoreApps(defaults: defaults).page(h.name) == nil)
+    }
+}
+
+@MainActor @Test func pickedFileSizeLimit() throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: file) }
+    let limit = 1 << 20
+    try Data(repeating: 0, count: limit).write(to: file)
+    #expect(AppUpdates.shared.readFile(file)?.count == limit)
+    try Data(repeating: 0, count: limit + 1).write(to: file)
+    #expect(AppUpdates.shared.readFile(file) == nil)
+}
+
 struct AppRemovalTests {
     let watch = UUID()
     let stub = Stub(version: 14, abiMinor: 4)

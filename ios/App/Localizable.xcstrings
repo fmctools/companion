@@ -1904,6 +1904,34 @@
         }
       }
     },
+    "Choose an app package with a bundled settings page." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un paquete de aplicación con una página de ajustes incluida."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐसा ऐप पैकेज चुनें जिसमें सेटिंग पेज शामिल हो।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите пакет приложения со встроенной страницей настроек."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виберіть пакет застосунку з вбудованою сторінкою налаштувань."
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "ru" : {
@@ -5935,6 +5963,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "प्रीव्यू"
+          }
+        }
+      }
+    },
+    "Preview Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa de los ajustes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेटिंग की झलक"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предпросмотр настроек"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередній перегляд налаштувань"
           }
         }
       }

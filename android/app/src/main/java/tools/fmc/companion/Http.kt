@@ -107,7 +107,7 @@ suspend fun fetch(
 }
 
 /** InputStream.readNBytes is API 33. */
-private fun readUpTo(input: java.io.InputStream, n: Int): ByteArray {
+internal fun readUpTo(input: java.io.InputStream, n: Int): ByteArray {
     val out = java.io.ByteArrayOutputStream()
     val b = ByteArray(8192)
     while (out.size() < n) {

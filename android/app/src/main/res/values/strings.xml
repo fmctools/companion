@@ -190,6 +190,8 @@
     <string name="doc_choose_folder">Choose folder</string>
     <string name="doc_folder_disclosure">This app can read, change and delete text files in the selected folder.</string>
     <string name="app_busy">%1$s or the Apps menu is open on the watch. Go back to the watch face, then try again.</string>
+    <string name="preview_settings">Preview settings</string>
+    <string name="no_settings_page">Choose an app package with a bundled settings page.</string>
     <string name="install_from_file">Install from file</string>
     <string name="sync_from_watch">Sync from watch</string>
     <string name="back_to_top">Back to top</string>

@@ -168,3 +168,29 @@ fun setOrder(pkg: ByteArray, names: List<String>): ByteArray {
     put(crc32(p.copyOfRange(0, 0x34)), 0x34)
     return p
 }
+
+/** The phone keeps the settings page. Only [watch] goes to the watch, widget icons and all. */
+data class AppBundle(val watch: ByteArray, val html: String? = null)
+
+fun appBundle(data: ByteArray): AppBundle {
+    val header = parseHeader(data) ?: throw InstallError.NotAPackage
+    val plain = AppBundle(data)
+    if (!data.copyOfRange(data.size - 4, data.size).contentEquals("FMC1".toByteArray())) return plain
+    val body = HEADER_SIZE + data.le32(36) + 4 * data.le32(44)
+    // The last four bytes of an image or an icon may themselves spell FMC1.
+    if (body == data.size.toLong()) return plain
+    if (body > data.size || header.kind != 0 || header.name.isBlank()) throw InstallError.NotAPackage
+    val start = body.toInt()
+    val icons = if (data.size - start >= 12 && data.decodeToString(start, start + 4) == "WP2W" &&
+        data.u8(start + 4) == 1 && data.u8(start + 5) in 1..16 && data.le16(start + 6) == 40)
+        12 + 4800 * data.u8(start + 5) else 0
+    if (start + icons == data.size) return plain
+    val length = data.le32(data.size - 8)
+    if (length !in 1L..262144) throw InstallError.NotAPackage
+    val end = data.size - 8 - length.toInt()
+    if (end != start && end != start + icons) throw InstallError.NotAPackage
+    val html = try {
+        data.decodeToString(end, data.size - 8, throwOnInvalidSequence = true)
+    } catch (_: java.nio.charset.CharacterCodingException) { throw InstallError.NotAPackage }
+    return AppBundle(data.copyOf(end), html)
+}

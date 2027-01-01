@@ -257,9 +257,58 @@ func versionText(_ v: UInt32) -> String { v >= 1024 ? "\(v >> 20).\(v >> 10 & 10
     /// Package → its settings page's HTML, for the ones that have one.
     private(set) var settingsPages: [String: String] = [:]
 
+    struct SavedPage: Codable, Hashable {
+        let version, crc: UInt32
+        let html: String
+    }
+
+    private(set) var bundledPages: [String: SavedPage] = [:]
+    private let defaults: UserDefaults
+    private var pagesKey = ""
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        selectWatch(defaults.string(forKey: "watch"))
+    }
+
+    func selectWatch(_ id: String?) {
+        let key = "app-pages-" + (id ?? "")
+        guard key != pagesKey else { return }
+        pagesKey = key
+        bundledPages = pages(forKey: key)
+    }
+
+    private func pages(forKey key: String) -> [String: SavedPage] {
+        defaults.data(forKey: key).flatMap {
+            try? JSONDecoder().decode([String: SavedPage].self, from: $0)
+        } ?? [:]
+    }
+
+    func savePage(_ page: String?, for name: String, header: PackageHeader? = nil, watchID: String? = nil) {
+        // Another watch may have become current while the transfer was in progress.
+        let key = watchID.map { "app-pages-" + $0 } ?? pagesKey
+        var pages = key == pagesKey ? bundledPages : pages(forKey: key)
+        let saved = header.flatMap { h in page.map { SavedPage(version: h.version, crc: h.crc, html: $0) } }
+        guard pages[name] != saved else { return }
+        pages[name] = saved
+        defaults.set(try? JSONEncoder().encode(pages), forKey: key)
+        if key == pagesKey { bundledPages = pages }
+    }
+
+    // A successful watch read can reveal a removal or a build installed elsewhere.
+    func reconcilePages(_ installed: [PackageHeader]) {
+        for (name, page) in bundledPages where !installed.contains(where: {
+            $0.name == name && $0.version == page.version && $0.crc == page.crc
+        }) { savePage(nil, for: name) }
+    }
+
+    func page(_ name: String) -> String? { bundledPages[name]?.html ?? settingsPages[name] }
+
+    func storePageNames(_ names: [String]) -> [String] { names.filter { bundledPages[$0] == nil } }
+
     /// Reads the app's settings page again (GitHub's 5 min cache aside); offline keeps the one from before.
     func loadSettingsPage(_ package: String) async {
-        guard let l = listing(package),
+        guard bundledPages[package] == nil, let l = listing(package),
               let (data, r) = try? await URLSession.shared.data(from: settingsPageURL(l.slug, figos: l.device == figosDevice)) else { return }
         switch (r as? HTTPURLResponse)?.statusCode {
         case 200: settingsPages[package] = String(data: data, encoding: .utf8)
@@ -388,7 +437,10 @@ struct AppsTab: View {
                         HeadersView(package: p[0], host: p.count > 1 ? p[1] : "")
                     } else if value.hasPrefix("settings:") {
                         let name = String(value.dropFirst(9))
-                        SettingsPage(package: name, html: StoreApps.shared.settingsPages[name] ?? "")
+                        SettingsPage(package: name, html: StoreApps.shared.page(name) ?? "",
+                                     local: StoreApps.shared.bundledPages[name] != nil)
+                            .id(StoreApps.shared.page(name))
+                            .id(StoreApps.shared.bundledPages[name])
                             .ignoresSafeArea(.container, edges: .bottom)
                             .navigationTitle("Settings")
                             .navigationBarTitleDisplayMode(.inline)
@@ -438,24 +490,36 @@ struct AppsTab: View {
         }
     }
 
-    /// A .wp2app picked in Files (a cmf-watch-sdk build, say): installs as a store package does, into its own slot
-    /// else the first free one; a loader package goes to slot 0xFF.
-    func installFile(_ url: URL, _ watch: WatchModel) async {
-        // ponytail: reads the whole file before the header check; a huge non-package file costs memory, not harm
+    func readFile(_ url: URL) -> Data? {
         let scoped = url.startAccessingSecurityScopedResource()
-        let pkg = try? Data(contentsOf: url)
-        if scoped { url.stopAccessingSecurityScopedResource() }
-        guard let pkg, let name = parseHeader(pkg)?.name else {
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let file = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? file.close() }
+        // 128 KiB image, relocations, 16 icons and a 256 KiB page fit well within 1 MiB.
+        let limit = 1 << 20
+        var data = Data()
+        do {
+            while let chunk = try file.read(upToCount: limit + 1 - data.count), !chunk.isEmpty {
+                data.append(chunk)
+                if data.count > limit { return nil }
+            }
+            return data
+        } catch { return nil }
+    }
+
+    /// A file installs into its own slot, else the first free one. A loader goes to slot 0xFF.
+    func installFile(_ url: URL, _ watch: WatchModel) async {
+        guard let data = readFile(url), let file = splitSettings(data), let name = parseHeader(file.package)?.name else {
             error = Failure(title: String(localized: "Not a watch app"),
                             message: String(localized: "That file isn't a watch app package (.wp2app)."))
             return
         }
         fromFile = name
         defer { fromFile = nil }
-        await install(name, title: name, slug: nil, watch) { pkg }
+        await install(name, title: name, slug: nil, watch, page: file.page) { file.package }
     }
 
-    private func install(_ name: String, title: String, slug: String?, _ watch: WatchModel,
+    private func install(_ name: String, title: String, slug: String?, _ watch: WatchModel, page: String? = nil,
                          fetch: () async throws -> Data) async {
         guard progress[name] == nil else { return }
         progress[name] = 0
@@ -464,7 +528,7 @@ struct AppsTab: View {
         let retry = slug == nil ? nil : name
         // Get before the watch was read (from the Store, say): connect first, as Connect on the Watch tab does
         if watch.loader == nil { await watch.check() }
-        guard watch.loader != nil else {
+        guard let loader = watch.loader, let watchID = watch.listedWatchID else {
             if case .checked = watch.phase {
                 error = Failure(title: failed, message: String(localized: "Apps need the patched firmware on the watch. Install it on the Firmware page first."))
             } else {
@@ -476,7 +540,7 @@ struct AppsTab: View {
             let pkg = try await fetch()
             // figOS takes figOS apps (kind 3) only, and only figOS takes them
             let figosApp = parseHeader(pkg)?.kind == kindWasm
-            if watch.loader?.figos == true {
+            if loader.figos {
                 guard figosApp else {
                     error = Failure(title: failed, message: String(localized: "Your watch runs figOS, which takes figOS apps only. \(title) is an app for the App Loader."))
                     return
@@ -496,7 +560,10 @@ struct AppsTab: View {
                 error = Failure(title: failed, message: String(localized: "\(title) is made for another watch model and can't run on this one."))
                 return
             }
-            try await FirmwareModel.install(pkg) { p in Task { @MainActor in self.progress[name] = p } }
+            try await FirmwareModel.install(pkg, expectedWatch: watchID) { p in Task { @MainActor in self.progress[name] = p } }
+            if let header = parseHeader(pkg), header.kind == 0 {
+                StoreApps.shared.savePage(page, for: header.name, header: header, watchID: watchID.uuidString)
+            }
             DevLog.shared.log("\(name) installed")
             if let slug { Analytics.track("app_installed", ["app": slug]) }
             await watch.check()
@@ -533,6 +600,7 @@ extension AppUpdates {
             Analytics.track("app_removed", ["app": name])
             // as iOS does on uninstall: a reinstall asks again
             Permissions.shared.reset(name)
+            StoreApps.shared.savePage(nil, for: name, watchID: target.watchID?.uuidString)
             PhoneServices.storage.clear(name) // its data on the phone goes with it; Reset permissions keeps it
             await watch.check()
         } catch InstallError.busy {
@@ -580,6 +648,8 @@ struct AppsView: View {
     @State private var showAll = AppsDemo.store
     @State private var editMode = EditMode.inactive
     @State private var picking = false
+    @State private var previewing = false
+    @State private var preview: String?
     @State private var query = ""
     @State private var filter = StoreFilter()
     /// the app a swipe asked to delete, till the dialog answers
@@ -669,12 +739,22 @@ struct AppsView: View {
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: showAll ? Text("Search the Store") : Text("Search"))
         .toolbar {
             // a .wp2app from Files, for app developers: no store, no computer link to the watch
-            if !showAll, !editMode.isEditing, loader != nil {
+            if !showAll, !editMode.isEditing {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     if let file = AppUpdates.shared.fromFile {
                         ProgressRing(value: AppUpdates.shared.progress[file]).frame(width: 24, height: 24)
                     } else {
-                        Button("Install from File", systemImage: "plus") { picking = true }
+                        Menu {
+                            if loader != nil {
+                                Button("Install from File") { previewing = false; picking = true }
+                            }
+                            if loader == nil {
+                                ForEach(StoreApps.shared.bundledPages.keys.sorted(), id: \.self) { name in
+                                    Button { push("settings:\(name)") } label: { Label(name, systemImage: "gearshape") }
+                                }
+                            }
+                            Button("Preview Settings") { previewing = true; picking = true }
+                        } label: { Label("Install from File", systemImage: "plus") }
                     }
                     Button {
                         Task { await watch.check() }
@@ -692,7 +772,22 @@ struct AppsView: View {
             if !showAll, all.count > 1, loader?.figos != true { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
-            if case .success(let url) = result { Task { await AppUpdates.shared.installFile(url, watch) } }
+            guard case .success(let url) = result else { return }
+            if !previewing { Task { await AppUpdates.shared.installFile(url, watch) }; return }
+            if let data = AppUpdates.shared.readFile(url), let page = splitSettings(data)?.page {
+                preview = page
+            } else {
+                AppUpdates.shared.error = .init(title: String(localized: "Preview Settings"),
+                                                message: String(localized: "Choose an app package with a bundled settings page."))
+            }
+        }
+        .sheet(isPresented: Binding { preview != nil } set: { if !$0 { preview = nil } }) {
+            NavigationStack {
+                SettingsPage(package: "", html: preview ?? "", local: true, preview: true)
+                    .navigationTitle("Preview Settings")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { Button("Done") { preview = nil } }
+            }
         }
         .confirmationDialog("Delete \(deleting?.app.title ?? "") from the watch?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
                             titleVisibility: .visible, presenting: deleting) { target in
@@ -710,7 +805,7 @@ struct AppsView: View {
         }
         .task { await StoreApps.shared.load() }
         // which of the installed apps have a settings page: their rows get the gear
-        .task(id: StoreApps.shared.loaded ? WatchApp.onWatch(loader).map(\.name) : []) {
+        .task(id: StoreApps.shared.loaded ? StoreApps.shared.storePageNames(WatchApp.onWatch(loader).map(\.name)) : []) {
             await withTaskGroup(of: Void.self) { group in
                 guard StoreApps.shared.loaded else { return }
                 for app in WatchApp.onWatch(watch.listedLoader) {
@@ -923,7 +1018,7 @@ struct AppsView: View {
                 Spacer()
                 CountBadge(count: perms.pendingCount(app.name))
                 if app.update != nil { GetButton(app: app) }
-                if !editMode.isEditing, StoreApps.shared.settingsPages[app.name] != nil {
+                if !editMode.isEditing, StoreApps.shared.page(app.name) != nil {
                     Button { push("settings:\(app.name)") } label: {
                         Image(systemName: "gearshape").font(.title3).foregroundStyle(Color.secondary)
                             .frame(width: 44, height: 44).contentShape(.rect)
@@ -988,7 +1083,7 @@ struct AppView: View {
                 }
             }
         }
-        .task {
+        .task(id: StoreApps.shared.bundledPages[name] == nil) {
             await StoreApps.shared.load()
             if !store { await StoreApps.shared.loadSettingsPage(name) }
         }
@@ -1090,7 +1185,7 @@ struct AppView: View {
                 Section { NavigationLink("View in the Store", value: "store:\(name)") }
             }
             let settings = PhoneServices.storage.settings(name)
-            if StoreApps.shared.settingsPages[name] != nil {
+            if StoreApps.shared.page(name) != nil {
                 Section { NavigationLink("Settings", value: "settings:\(name)") }
             } else if !settings.isEmpty {
                 Section {

@@ -174,6 +174,8 @@
     <string name="cap_media">मीडिया</string>
     <string name="app_other_watch">%1$s दूसरे मॉडल की घड़ी के लिए बना है और इस घड़ी पर नहीं चलेगा।</string>
     <string name="app_busy">घड़ी पर %1$s या ऐप्स मेन्यू खुला है। वॉच फ़ेस पर लौटें, फिर से कोशिश करें।</string>
+    <string name="preview_settings">सेटिंग की झलक</string>
+    <string name="no_settings_page">ऐसा ऐप पैकेज चुनें जिसमें सेटिंग पेज शामिल हो।</string>
     <string name="install_from_file">फ़ाइल से इंस्टॉल करें</string>
     <string name="not_a_package">यह फ़ाइल घड़ी के ऐप का पैकेज (.wp2app) नहीं है।</string>
     <string name="app_running">%1$s घड़ी पर चल रहा है। अगर यह वॉच फ़ेस के बगल का पेज है, तो पहले पेज हटाएँ: घड़ी पर ऐप्स में %1$s को दबाकर रखें → पेज हटाएँ। नहीं तो वॉच फ़ेस पर लौटें। फिर से कोशिश करें।</string>

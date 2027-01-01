@@ -168,7 +168,25 @@ JS inside. With one there, the app's page in the companion has a Settings row th
 the plain fields iOS lists, and its row on the Installed list has a gear that opens it directly. It runs only while
 it's on the screen. Code: `SettingsPage.swift` in WireKit and `ios/App`, `wire/SettingsPage.kt` and `SettingsPage.kt` on Android.
 
-What a page has, on both platforms, each call a Promise:
+For an app you're working on, pick **Preview Settings** under + in Apps and choose
+the sideload file. No watch or store listing needed. Try the controls and close the page: its values go away with it.
+Install the same file and the gear is there before the app first reads a key. With the watch disconnected,
+open + and pick the app by name to edit its saved settings. Preview always starts with empty values.
+
+The phone keeps the page per watch. A failed install leaves it alone. Removing the app clears it, and installing
+a plain file brings back the usual store lookup. On the next read the phone drops pages for apps missing from
+the watch or with a different version or image CRC. It can’t tell if another installer put the same build back.
+
+The sideload file is a native `.wp2app`, widget icons and all, then the HTML (1–262144 bytes of UTF-8), its byte
+count as a little-endian u32 and `FMC1`. Only the companion reads that last part. It sends the original package
+to the watch and keeps the page only if the install succeeds. Use the plain package for other installers.
+
+A file can name any app. Only install files you trust: their pages can read and write that app's values.
+They have just `get`, `set` and `haptic`, including in preview. Calls that use hosts, headers or sign-ins
+fail with `denied`. If your page needs those calls, catch `denied` and explain which controls need the store
+page. Leave the local controls usable so someone can still try them before signing in.
+
+What a store page has, on both platforms, each call a Promise:
 
 | Call | What it does |
 |---|---|

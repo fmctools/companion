@@ -55,6 +55,9 @@ import WireKit
         phase = .checking
         do {
             let (watchID, state) = try await read()
+            AppOrder.shared.watch = watchID?.uuidString
+            StoreApps.shared.selectWatch(watchID?.uuidString)
+            if let state { StoreApps.shared.reconcilePages(state.figos ? [] : Array(state.apps.values)) }
             didRead(state, from: watchID)
             UserDefaults.standard.set(runsFigos, forKey: "runs-figos")
             Analytics.track("watch_connected", ["firmware": state == nil ? "stock" : "patched"])
@@ -111,7 +114,6 @@ import WireKit
         }
         defer { watchdog.cancel() }
         try await link.connect()
-        AppOrder.shared.watch = link.watchID?.uuidString
         device = watchDevice(link.watchName)
         let watchID = link.watchID
         let state: LoaderState? = try await KLock.shared.run {

@@ -55,7 +55,6 @@ suspend fun readWatch(context: Context, store: SecureStore): LoaderState? {
     try {
         return withTimeout(30_000) {
             link.connect()
-            AppOrder.watch(context, link.watchId)
             lastWatchDevice = watchDevice(link.watchName)
             kLock.withLock {
                 val account = "k-${link.watchId}"
@@ -71,7 +70,7 @@ suspend fun readWatch(context: Context, store: SecureStore): LoaderState? {
                 store[account] = newSecret
                 readLoader(fresh)?.let { withFigosApps(fresh, it.copy(watchId = link.watchId)) }
             }
-        }
+        }.also { AppOrder.watch(context, link.watchId) }
     } finally {
         link.disconnect()
     }

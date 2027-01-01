@@ -30,3 +30,23 @@ import Testing
     #expect(settingValue("a\rb", lines: true) == nil)
     #expect(settingValue("a\tb", lines: true) == nil)
 }
+
+@Test func bundledSettings() {
+    var app = Data("WP2A".utf8) + Data(repeating: 0, count: 60)
+    app[8] = 65
+    app[36] = 4
+    app += Data("FMC1".utf8)
+    #expect(splitSettings(app)?.package == app)
+    let icons = app + Data("WP2W".utf8) + Data([1, 1, 40, 0]) + Data(repeating: 0, count: 4804)
+    var plain = icons
+    plain.replaceSubrange((plain.count - 4)..., with: "FMC1".utf8)
+    #expect(splitSettings(plain)?.package == plain)
+    let bundle = icons + Data("é".utf8) + Data([2, 0, 0, 0]) + Data("FMC1".utf8)
+    #expect(splitSettings(bundle)?.package == icons)
+    #expect(splitSettings(bundle)?.page == "é")
+    for size: UInt8 in [0, 1, 7] {
+        var bad = bundle
+        bad[bad.count - 8] = size
+        #expect(splitSettings(bad) == nil)
+    }
+}
