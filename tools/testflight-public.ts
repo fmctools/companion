@@ -39,14 +39,14 @@ const group = groupName ? groups.find((g: any) => g.attributes.name === groupNam
 if (!group || (!groupName && groups.length > 1))
   throw new Error(`pick an external group with ASC_GROUP: ${groups.map((g: any) => g.attributes.name).join(", ") || "none, create one in TestFlight"}`);
 
-// the upload shows up after a minute or two, then processes for 5-15
+// the upload usually shows up within 15 min, but took 33 on 2026-12-29 (build 261229.1401): wait up to 90
 let b: any;
 for (let i = 0; ; i++) {
   b = (await asc(`builds?filter[app]=${app.id}&filter[version]=${build}&limit=1`)).data[0];
   const state = b?.attributes.processingState;
   if (state === "VALID") break;
   if (state === "FAILED" || state === "INVALID") throw new Error(`build ${build} is ${state}`);
-  if (i >= 60) throw new Error(`build ${build} not processed after 30 min (${state ?? "not listed"}); run again later`);
+  if (i >= 180) throw new Error(`build ${build} not processed after 90 min (${state ?? "not listed"}); run again later`);
   console.log(`build ${build}: ${state ?? "not listed yet"}, waiting`);
   await Bun.sleep(30_000);
 }
