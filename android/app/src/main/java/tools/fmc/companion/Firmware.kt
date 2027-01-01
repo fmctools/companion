@@ -363,20 +363,12 @@ object FirmwareModel {
 
     /** The whole file, but never more than [OTA_MAX_BYTES]: a video picked by mistake isn't read into memory. */
     private fun readFile(context: Context, uri: Uri): ByteArray {
+        fun tooBig(): Nothing = throw OtaError.NotFlashable("too big")
+        // a provider needn't say the size (-1)
         val size = context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1
-        if (size > OTA_MAX_BYTES) throw OtaError.NotFlashable("too big")
-        val out = java.io.ByteArrayOutputStream(maxOf(size.toInt(), 1 shl 16))
-        val buf = ByteArray(64 shl 10)
-        (context.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(uri.toString())).use { input ->
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                // a provider needn't say the size
-                if (out.size() + n > OTA_MAX_BYTES) throw OtaError.NotFlashable("too big")
-                out.write(buf, 0, n)
-            }
-        }
-        return out.toByteArray()
+        if (size > OTA_MAX_BYTES) tooBig()
+        val input = context.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(uri.toString())
+        return input.use { readUpTo(it, OTA_MAX_BYTES + 1, maxOf(size.toInt(), 32)) }.also { if (it.size > OTA_MAX_BYTES) tooBig() }
     }
 
     /** The checklist was closed without an install: the image's memory goes. */
