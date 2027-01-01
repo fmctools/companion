@@ -122,7 +122,10 @@ struct WatchApp: Identifiable {
     /// Why the last send didn't reach the watch.
     private(set) var status: String?
 
-    func set(_ names: [String]) {
+    /// Moves the rows in the full installed list and saves every app on the watch.
+    func move(_ from: IndexSet, to: Int, in apps: [WatchApp]) {
+        var names = sorted(apps).map(\.name)
+        names.move(fromOffsets: from, toOffset: to)
         byWatch[watch ?? ""] = names
         UserDefaults.standard.set(byWatch, forKey: Self.key)
         unsent = true
@@ -700,7 +703,8 @@ struct AppsView: View {
                     } else {
                         if query.isEmpty, !editMode.isEditing { hero(loader, all) }
                         if !editMode.isEditing { requests }
-                        installed(apps)
+                        // editing reorders every app on the watch, not just the search matches
+                        installed(editMode.isEditing ? all : apps)
                     }
                 }
                 .coordinateSpace(name: "appsList")
@@ -801,7 +805,8 @@ struct AppsView: View {
             if !showAll { showBackToTop = false }
         }
         .onChange(of: editMode.isEditing) { _, editing in
-            if !editing { Task { await AppOrder.shared.send(watch) } }
+            if editing { query = "" }
+            else { Task { await AppOrder.shared.send(watch) } }
         }
         .task { await StoreApps.shared.load() }
         // which of the installed apps have a settings page: their rows get the gear
@@ -976,9 +981,7 @@ struct AppsView: View {
             Section {
                 ForEach(on) { row($0) }
                     .onMove { from, to in
-                        var names = on.map(\.name)
-                        names.move(fromOffsets: from, toOffset: to)
-                        AppOrder.shared.set(names)
+                        AppOrder.shared.move(from, to: to, in: apps.filter { $0.slot != nil })
                     }
             } footer: {
                 Text("Drag to set the order of the Apps menu on the watch. It goes to the watch inside the App Loader (about 54 KB) when you tap Done.")

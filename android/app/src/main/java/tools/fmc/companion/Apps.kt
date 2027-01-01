@@ -442,6 +442,10 @@ object AppOrder {
     fun sorted(apps: List<WatchApp>, names: List<String>) =
         apps.sortedBy { a -> names.indexOf(a.name).let { if (it < 0) Int.MAX_VALUE else it } }
 
+    /** Moves a row of the full installed list and keeps every app on the watch in the saved order. */
+    fun moved(apps: List<WatchApp>, from: Int, to: Int, saved: List<String> = names): List<String> =
+        sorted(apps, saved).map { it.name }.toMutableList().apply { add(to, removeAt(from)) }
+
     fun set(context: Context, names: List<String>) {
         prefs(context).let { p -> p.edit().putString("order|${p.getString("watch", "")}", names.joinToString("\n")).apply() }
         this.names = names
@@ -511,6 +515,8 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
     // first load: placeholder rows; a refresh keeps the rows it has
     val loading = all.isEmpty() && if (showAll) !StoreApps.loaded else model.isChecking
     val on = AppOrder.sorted(apps.filter { it.slot != null }, order)
+    // editing reorders every app on the watch, not just the search matches
+    val orderAll = AppOrder.sorted(all.filter { it.slot != null }, order)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { scope.launch { AppUpdates.installFile(context, model, it) } }
     }
@@ -557,7 +563,7 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                 else Icon(Icons.Default.Refresh, stringResource(R.string.sync_from_watch))
             }
             if (!showAll && all.size > 1 && loader?.figos != true) TextButton({
-                if (editing) scope.launch { AppOrder.send(context, model) }
+                if (editing) scope.launch { AppOrder.send(context, model) } else query = ""
                 editing = !editing
             }) { Text(if (editing) stringResource(R.string.done) else stringResource(R.string.edit)) }
         }
@@ -641,10 +647,10 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                 // one list while editing: the order is of every app on the watch
                 if (editing) item("order") {
                     Section(stringResource(R.string.on_the_watch), stringResource(R.string.order_footer)) {
-                        on.forEachIndexed { i, app ->
+                        orderAll.forEachIndexed { i, app ->
                             if (i > 0) HorizontalDivider()
                             fun move(to: Int) {
-                                val names = on.map { it.name }.toMutableList().apply { add(to, removeAt(i)) }
+                                val names = AppOrder.moved(orderAll, i, to, order)
                                 order = names
                                 AppOrder.set(context, names)
                             }
@@ -657,7 +663,7 @@ fun AppsScreen(model: AppModel, firmware: () -> Unit = {}, open: (String) -> Uni
                                 IconButton({ move(i - 1) }, enabled = i > 0) {
                                     Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.move_up, app.title))
                                 }
-                                IconButton({ move(i + 1) }, enabled = i < on.size - 1) {
+                                IconButton({ move(i + 1) }, enabled = i < orderAll.size - 1) {
                                     Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.move_down, app.title))
                                 }
                             }

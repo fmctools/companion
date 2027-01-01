@@ -17,6 +17,7 @@
 		288196ACBF85EAEA3507D904 /* Firmware.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4B72796C16FD4C9C0E437E /* Firmware.swift */; };
 		29A5F0695D20CD62976866A7 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F5480D24AD98E796060A456 /* Catalog.swift */; };
 		2B0F21FD8581E221CA8AE3B6 /* FaceInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 728879F0C797B91B298D9709 /* FaceInstall.swift */; };
+		3671B9EA814CDF157C601A8C /* AppOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B03AEEF226009640B4A89DE2 /* AppOrderTests.swift */; };
 		38ABB8F0262BB680D34A9295 /* PhoneServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30DA1CDE26DDC84EF3446F4 /* PhoneServices.swift */; };
 		3B5D6A2DE0ED5040C869738E /* Permissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA49EF6F02E958F9DAF1FB07 /* Permissions.swift */; };
 		4362579C1277D88E3644D3B5 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1AFECBF78F1324F6CD84462 /* ContentView.swift */; };
@@ -83,6 +84,7 @@
 		A30DA1CDE26DDC84EF3446F4 /* PhoneServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneServices.swift; sourceTree = "<group>"; };
 		A6148F91500555C8EB35AE8E /* Widgets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Widgets; path = App/Widgets; sourceTree = SOURCE_ROOT; };
 		A61DF9313CB0EEB556139708 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B03AEEF226009640B4A89DE2 /* AppOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppOrderTests.swift; sourceTree = "<group>"; };
 		B1AFECBF78F1324F6CD84462 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		BDFE5E368010B5633223144B /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		C5C17297712958511DC00515 /* FMCCompanionTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FMCCompanionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -168,6 +170,7 @@
 		C5CA8A376BADCFE54DC7AF68 /* AppTests */ = {
 			isa = PBXGroup;
 			children = (
+				B03AEEF226009640B4A89DE2 /* AppOrderTests.swift */,
 				57A3D1CF5F5908418B680B52 /* CatalogQueryTests.swift */,
 				79E717189BB9272DA6A41F8F /* FaceLinkTests.swift */,
 				C80F86E8D75C12AE4F0BB511 /* NightlyTests.swift */,
@@ -292,6 +295,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3671B9EA814CDF157C601A8C /* AppOrderTests.swift in Sources */,
 				FA958F75D0012AC7DC29669B /* CatalogQueryTests.swift in Sources */,
 				6D7388A2D57938D53D35A746 /* FaceLinkTests.swift in Sources */,
 				F11FDBE79A770D7427CD94CF /* NightlyTests.swift in Sources */,
