@@ -33,6 +33,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.pluralStringResource
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -79,24 +85,31 @@ import tools.fmc.companion.wire.InstallError
 import tools.fmc.companion.wire.KSession
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.OWN_LOADER_STUB
+import tools.fmc.companion.wire.OTA_BOARD
+import tools.fmc.companion.wire.OTA_MAX_BYTES
+import tools.fmc.companion.wire.OTA_MIN_BATTERY
+import tools.fmc.companion.wire.OtaError
+import tools.fmc.companion.wire.OtaImage
 import tools.fmc.companion.wire.PackageHeader
 import tools.fmc.companion.wire.checkOtaTarget
 import tools.fmc.companion.wire.firmwareLine
 import tools.fmc.companion.wire.flashFirmware
+import tools.fmc.companion.wire.inspectOtaFile
 import tools.fmc.companion.wire.inspectOtaImage
 import tools.fmc.companion.wire.install
 import tools.fmc.companion.wire.olderVersion
+import tools.fmc.companion.wire.otaDevice
 import tools.fmc.companion.wire.parseHeader
 
 // Firmware: what the watch runs (the patched stub and the App Loader) against what fmc.tools publishes (`firmwares`,
 // kinds `patched`, `custom`, `stock` and `loader`), checked right after each connect. The user picks the firmware;
 // updates are offered within the line last installed from here (wire/Ota.kt `firmwareLine`). The App Loader updates
-// from here over K; a firmware goes over the stock OTA (wire/Ota.kt, as fmc.tools' flashFirmware). As
-// ios/App/Firmware.swift.
+// from here over K; a firmware goes over the stock OTA (wire/Ota.kt, as fmc.tools' flashFirmware), from fmc.tools or
+// from a file on the phone. As ios/App/Firmware.swift.
 
 object FirmwareModel {
     /**
-     * [kind]: `patched` (FMC), `custom` (Cinder and the like), `stock` or `loader`; [line]: `firmwareLine`, which a draft
+     * [kind]: `patched` (FMC), `custom` (Cinder and the like), `stock`, `loader` or `file` ([Picked]); [line]: `firmwareLine`, which a draft
      * and its live record share; [stub]: STUB_VERSION for the patched firmware.
      */
     class Release(val kind: String, val line: String, val name: String, val version: String, val stub: Long, val file: String, val changelog: List<Note> = emptyList())
@@ -110,6 +123,12 @@ object FirmwareModel {
      */
     class Check(val firmwares: List<Release>, val loader: Release?, val loaderPackage: ByteArray?, val loaderHeader: PackageHeader?)
 
+    /**
+     * A firmware image picked from the phone's files. Its release is a line of its own, `file:<name>`, which no record
+     * of fmc.tools is on: nothing there shows as installed or as its update.
+     */
+    class Picked(val release: Release, val image: ByteArray, val info: OtaImage)
+
     /** The firmware update, from Install to the watch answering with it. One step at a time, in [Step] order. */
     sealed class Update {
         enum class Step { Download, Connect, Send, Restart }
@@ -119,11 +138,12 @@ object FirmwareModel {
         data object Connecting : Update()
         /** The watch's own percent, once it reports one; [started] is when it did, for the time left. */
         data class Sending(val percent: Int?, val started: Long) : Update()
-        /** Sent: the watch installs it and restarts by itself, and is read every 20 s till it answers with [stub]. */
-        data class Restarting(val stub: Long) : Update()
-        data class Done(val stub: Long) : Update()
+        /** Sent: the watch installs it and restarts by itself, and is read every 20 s till it answers with [stub];
+         *  null, here and below, for a firmware from a file: nobody knows its stub. */
+        data class Restarting(val stub: Long?) : Update()
+        data class Done(val stub: Long?) : Update()
         /** Sent, but the watch hasn't answered with it in 10 minutes. */
-        data class NoAnswer(val stub: Long) : Update()
+        data class NoAnswer(val stub: Long?) : Update()
         data class Failed(val at: Step, val message: String) : Update()
 
         val step: Step get() = when (this) {
@@ -160,6 +180,14 @@ object FirmwareModel {
     var updating by mutableStateOf<Release?>(null)
         private set
 
+    /** The file to install: kept from picking it till it is sent or given up on, for Try again. */
+    var picked by mutableStateOf<Picked?>(null)
+        private set
+    var readingFile by mutableStateOf(false)
+        private set
+    /** Why the picked file can't be installed. */
+    var fileError by mutableStateOf<String?>(null)
+
     private val prefs get() = appContext.getSharedPreferences("app", 0)
 
     /**
@@ -173,6 +201,8 @@ object FirmwareModel {
     var installedVersion by mutableStateOf(prefs.getString("firmware-version", null))
         private set
     val line: String? get() = installedLine ?: check?.firmwares?.firstOrNull { it.kind == "patched" }?.line
+    /** The file last installed from here, by its name. */
+    val installedFile: String? get() = installedLine?.takeIf { it.startsWith("file:") }?.removePrefix("file:")
     /** The newest release of that line: the only one Update offers. */
     val firmware: Release? get() = check?.firmwares?.firstOrNull { it.line == line }
     /** The rest, each with Install: the other lines, and stock always (the page can't tell which stock version runs). */
@@ -242,7 +272,9 @@ object FirmwareModel {
      */
     fun switchWarnings(fw: Release, state: LoaderState?): List<String> = listOfNotNull(
         if (fw.kind == "custom" && (fw.line != line || state == null)) str(R.string.fw_custom_warning, fw.name) else null,
-        if (fw.kind == "stock" || fw.stub < (state?.stub?.version ?: 0)) str(R.string.fw_rollback_warning) else null,
+        if (fw.kind == "file") str(R.string.fw_file_warning) else null,
+        // a file can be either, its stub is unknown
+        if (fw.kind == "stock" || fw.kind == "file" || fw.stub < (state?.stub?.version ?: 0)) str(R.string.fw_rollback_warning) else null,
     )
 
     fun updates(state: LoaderState?) = (if (loaderUpdate(state)) 1 else 0) + (if (firmwareUpdate(state)) 1 else 0)
@@ -295,6 +327,64 @@ object FirmwareModel {
     }
 
     /**
+     * Reads a firmware image picked from the phone's files and checks it whole, before anything goes to the watch: an
+     * intact image for the board of the connected watch. Any version: the watch compares files, not versions, and going
+     * back to stock is the point. null: [fileError] says why not.
+     */
+    suspend fun pick(context: Context, uri: Uri): Release? {
+        if (readingFile || update?.running == true) return null
+        readingFile = true
+        val device = lastWatchDevice
+        var name = uri.lastPathSegment.orEmpty()
+        try {
+            val (image, info) = withContext(Dispatchers.IO) {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { c -> if (c.moveToFirst()) c.getString(0)?.let { name = it } }
+                val image = readFile(context, uri)
+                image to inspectOtaFile(image, device)
+            }
+            val version = listOfNotNull(info.version, info.versionCode?.let { "0x%x".format(it) }).joinToString(" · ")
+            val fw = Release("file", "file:$name", name, version, 0, "")
+            picked = Picked(fw, image, info)
+            return fw
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: OtaError.OtherBoard) {
+            fileError = str(R.string.fw_file_other_watch, name, watchTitle(otaDevice(e.board)), watchTitle(device))
+        } catch (e: OtaError.NotFlashable) {
+            fileError = str(R.string.fw_file_broken, name, e.why)
+        } catch (e: Exception) {
+            fileError = str(R.string.fw_file_unreadable, name, e.message ?: e.toString())
+        } finally {
+            readingFile = false
+        }
+        return null
+    }
+
+    /** The whole file, but never more than [OTA_MAX_BYTES]: a video picked by mistake isn't read into memory. */
+    private fun readFile(context: Context, uri: Uri): ByteArray {
+        val size = context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1
+        if (size > OTA_MAX_BYTES) throw OtaError.NotFlashable("too big")
+        val out = java.io.ByteArrayOutputStream(maxOf(size.toInt(), 1 shl 16))
+        val buf = ByteArray(64 shl 10)
+        (context.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(uri.toString())).use { input ->
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                // a provider needn't say the size
+                if (out.size() + n > OTA_MAX_BYTES) throw OtaError.NotFlashable("too big")
+                out.write(buf, 0, n)
+            }
+        }
+        return out.toByteArray()
+    }
+
+    /** The checklist was closed without an install: the image's memory goes. */
+    fun dropPicked() { if (update == null) picked = null }
+
+    fun watchTitle(device: String?) = if (device == "watch_3_pro") "Watch 3 Pro" else "Watch Pro 2"
+
+    /**
      * A release over the stock OTA, then the wait for the watch to come back with it. Run it in the model's scope:
      * leaving the page doesn't cut it short. Once sent, its line is the one updates come from.
      */
@@ -316,22 +406,24 @@ object FirmwareModel {
         installedLine = fw.line
         installedVersion = fw.version
         prefs.edit().putString("firmware-line", fw.line).putString("firmware-version", fw.version).apply()
+        picked = null
         // stub 0: stock, the wait ends on a read with no loader
-        waitForRestart(context, model, fw.stub)
+        waitForRestart(context, model, if (fw.kind == "file") null else fw.stub)
     }
 
     /**
-     * Download, connect, send. The image is checked before connecting and the watch's model before the stock session
-     * opens (ota-image.ts checkOtaTarget): nothing goes out for a refused one. The services' listener holds K on the
-     * same link: off meanwhile.
+     * Download, connect, send; a picked file is already here and checked. The image is checked before connecting and
+     * the watch's model before the stock session opens (ota-image.ts checkOtaTarget): nothing goes out for a refused
+     * one. The services' listener holds K on the same link: off meanwhile.
      */
     private suspend fun send(context: Context, model: AppModel, fw: Release) {
-        update = Update.Downloading(null, null)
-        val image = download(fw.file) { fraction, bytes ->
+        val file = picked?.takeIf { it.release === fw }
+        if (file == null) update = Update.Downloading(null, null)
+        val image = file?.image ?: download(fw.file) { fraction, bytes ->
             if (update is Update.Downloading) update = Update.Downloading(fraction, bytes)
         }
         // 57 MB of CRCs: off the main thread
-        val info = withContext(Dispatchers.Default) { inspectOtaImage(image) }
+        val info = file?.info ?: withContext(Dispatchers.Default) { inspectOtaImage(image) }
         update = Update.Connecting
         val services = model.services
         if (services) RpcService.stop(context)
@@ -349,9 +441,9 @@ object FirmwareModel {
         }
     }
 
-    private suspend fun waitForRestart(context: Context, model: AppModel, stub: Long) {
+    private suspend fun waitForRestart(context: Context, model: AppModel, stub: Long?, away: Boolean = false) {
         update = Update.Restarting(stub)
-        update = if (model.awaitRestart(stub)) {
+        update = if (model.awaitRestart(stub, away)) {
             DevLog.log(context, "Firmware installed: the watch answered with it")
             Update.Done(stub)
         } else Update.NoAnswer(stub)
@@ -359,13 +451,28 @@ object FirmwareModel {
 
     /** No answer in 10 minutes: read the watch for another 10. */
     suspend fun waitAgain(context: Context, model: AppModel) {
-        val stub = (update as? Update.NoAnswer)?.stub ?: return
-        waitForRestart(context, model, stub)
+        val sent = update as? Update.NoAnswer ?: return
+        // long enough to have restarted: any answer is the watch back
+        waitForRestart(context, model, sent.stub, away = true)
     }
 
     /** Done, failed or given up on: the page shows the releases again. */
     fun dismissUpdate() {
-        if (update?.running != true) { update = null; updating = null }
+        if (update?.running != true) { update = null; updating = null; picked = null }
+    }
+
+    /**
+     * Screenshots (`--es demo firmware-<state>`, DEBUG), as ios `-firmware <state>`: `file` the checklist,
+     * `fileinstalled` and `filedone` after it. For this launch only.
+     */
+    fun demo(state: String) {
+        val name = "MyFirmware-0x1003c.bin"
+        val fw = Release("file", "file:$name", name, "1.00_2509131556 · 0x1003c", 0, "")
+        when (state) {
+            "file" -> picked = Picked(fw, ByteArray(0), OtaImage(OTA_BOARD, "1.00_2509131556", 0x1003C))
+            "filedone" -> { installedLine = fw.line; updating = fw; update = Update.Done(null) }
+            "fileinstalled" -> installedLine = fw.line
+        }
     }
 
     /** Installs the store's App Loader over K, then reads the watch again. */
@@ -429,14 +536,22 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
     val update = fm.update
     LaunchedEffect(Unit) { if (fm.check == null) fm.refresh(model) }
     // the release the checklist before an install is for
-    var preflight by remember { mutableStateOf<FirmwareModel.Release?>(null) }
+    var preflight by remember { mutableStateOf(if (fm.update == null) fm.picked?.release else null) }
     var notes by remember { mutableStateOf<List<FirmwareModel.Note>?>(null) }
     var othersOpen by remember { mutableStateOf(false) }
     notes?.let { NotesDialog(it) { notes = null } }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { scope.launch { fm.pick(context, it)?.let { fw -> preflight = fw } } }
+    }
+    fm.fileError?.let { error ->
+        AlertDialog({ fm.fileError = null }, { TextButton({ fm.fileError = null }) { Text(stringResource(R.string.ok)) } },
+            title = { Text(stringResource(R.string.fw_file_failed)) }, text = { Text(error) })
+    }
     // the model's scope: leaving the page doesn't cut the update short
     fun install(fw: FirmwareModel.Release) = model.viewModelScope.launch { fm.installFirmware(context, model, fw) }
     preflight?.let { fw ->
-        PreflightSheet(fw.line == fm.line && state != null, fm.switchWarnings(fw, state), { preflight = null }) { preflight = null; install(fw) }
+        PreflightSheet(fw.kind != "file" && fw.line == fm.line && state != null, fm.picked?.takeIf { it.release === fw }, fm.switchWarnings(fw, state),
+            { preflight = null; fm.dropPicked() }) { preflight = null; install(fw) }
     }
     // the phone does the work till the firmware is sent: the screen stays on, and no way back by accident
     val holds = update?.holdsScreen == true
@@ -480,7 +595,8 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
                 }
                 item {
                     Section(footer = stringResource(tip(update))) {
-                        FirmwareModel.Update.Step.entries.forEach { StepRow(it, update) }
+                        // a file is already on the phone
+                        FirmwareModel.Update.Step.entries.filter { it != FirmwareModel.Update.Step.Download || fm.updating?.kind != "file" }.forEach { StepRow(it, update) }
                     }
                 }
             } else {
@@ -521,6 +637,8 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
                     }
                     row(stringResource(R.string.firmware), when {
                         model.installing -> stringResource(R.string.installing)
+                        connected && fm.installedFile != null ->
+                            if (state != null) stringResource(R.string.fw_from_file_stub, state.stub.version) else stringResource(R.string.fw_from_file)
                         state != null -> stringResource(R.string.fw_patched, state.stub.version)
                         connected -> stringResource(R.string.fw_stock)
                         else -> "—"
@@ -558,6 +676,16 @@ fun FirmwareScreen(model: AppModel, back: () -> Unit) {
                                 Text(stringResource(R.string.install), fontWeight = FontWeight.SemiBold)
                             }
                         }
+                    }
+                }
+            }
+            // an image from the phone's files: the user's own build, or a stock one to go back to
+            if (update == null) item {
+                val enabled = connected && !fm.readingFile && fm.loaderProgress == null
+                Section(footer = stringResource(R.string.fw_file_footer)) {
+                    Row(Modifier.fillMaxWidth().clickable(enabled = enabled) { pick.launch(arrayOf("*/*")) }, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.install_from_file), Modifier.weight(1f), color = if (enabled) Color.Unspecified else Fmc.secondary)
+                        if (fm.readingFile) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     }
                 }
             }
@@ -602,7 +730,9 @@ private fun heroContent(model: AppModel, state: LoaderState?, connected: Boolean
             return HeroContent(Panel.Progress(u.percent?.let { it / 100f }), stringResource(R.string.fw_hero_sending), detail)
         }
         is FirmwareModel.Update.Restarting -> return HeroContent(Panel.Spinner, stringResource(R.string.fw_hero_installing), stringResource(R.string.fw_hero_installing_detail))
-        is FirmwareModel.Update.Done -> return HeroContent(Panel.Symbol(Icons.Default.Check, Fmc.success), stringResource(R.string.fw_hero_done),
+        is FirmwareModel.Update.Done -> return if (u.stub == null) HeroContent(Panel.Symbol(Icons.Default.Check, Fmc.success),
+            stringResource(R.string.fw_hero_back), stringResource(R.string.fw_hero_back_detail, fm.updating?.name.orEmpty()))
+        else HeroContent(Panel.Symbol(Icons.Default.Check, Fmc.success), stringResource(R.string.fw_hero_done),
             if (u.stub == 0L) stringResource(R.string.fw_hero_done_stock) else stringResource(R.string.fw_hero_done_detail, u.stub))
         is FirmwareModel.Update.NoAnswer -> return HeroContent(Panel.Symbol(Icons.Default.Warning, Fmc.warning), stringResource(R.string.fw_hero_no_answer), stringResource(R.string.fw_hero_no_answer_detail))
         is FirmwareModel.Update.Failed -> return HeroContent(Panel.Symbol(Icons.Default.Close, Fmc.danger), stringResource(when (u.at) {
@@ -615,6 +745,10 @@ private fun heroContent(model: AppModel, state: LoaderState?, connected: Boolean
     if (!connected) return HeroContent(Panel.Symbol(Icons.Default.Warning, dim), stringResource(R.string.status_not_connected), stringResource(R.string.connect_to_read_watch))
     if (fm.check == null) return if (fm.checking) HeroContent(Panel.Spinner, stringResource(R.string.fw_hero_checking), null)
         else HeroContent(Panel.Symbol(Icons.Default.Refresh, dim), stringResource(R.string.fw_hero_check_failed), null)
+    // the watch can't say which firmware it runs: the page goes by what was installed from here last
+    fm.installedFile?.let { file ->
+        if (fm.updates(state) == 0) return HeroContent(Panel.Symbol(Icons.Default.Check, accent), stringResource(R.string.fw_hero_file), stringResource(R.string.fw_hero_file_detail, file))
+    }
     if (state == null) return HeroContent(Panel.Symbol(Icons.Default.KeyboardArrowDown, accent), stringResource(R.string.fw_hero_stock), stringResource(R.string.fw_hero_stock_detail))
     return when (fm.updates(state)) {
         0 -> HeroContent(Panel.Symbol(Icons.Default.Check, Fmc.success), stringResource(R.string.up_to_date),
@@ -734,15 +868,27 @@ private fun Problem(text: String) = Row(horizontalArrangement = Arrangement.spac
 
 /**
  * What to do before a firmware install, in place of a dialog: one thing a line, and Install. [update]: within the
- * installed line, not a switch; [warnings]: what a switch costs.
+ * installed line, not a switch; [file]: the picked image, for a firmware from a file; [warnings]: what a switch costs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PreflightSheet(update: Boolean, warnings: List<String>, dismiss: () -> Unit, install: () -> Unit) =
+private fun PreflightSheet(update: Boolean, file: FirmwareModel.Picked?, warnings: List<String>, dismiss: () -> Unit, install: () -> Unit) =
     ModalBottomSheet(dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Text(stringResource(if (update) R.string.fw_before_title else R.string.fw_before_install_title),
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            @Composable
+            fun item(icon: Painter, color: Color, title: String, detail: String) = Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconTile(icon, color)
+                Column {
+                    Text(title, fontWeight = FontWeight.SemiBold)
+                    Text(detail, style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary)
+                }
+            }
+            file?.let {
+                item(painterResource(R.drawable.ic_memory), Color(0xFF757575), it.release.name, stringResource(R.string.fw_file_info,
+                    it.release.version, it.info.board, FirmwareModel.watchTitle(otaDevice(it.info.board))))
+            }
             // what a switch costs, first
             warnings.forEach { w ->
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -750,17 +896,10 @@ private fun PreflightSheet(update: Boolean, warnings: List<String>, dismiss: () 
                     Text(w, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            @Composable
-            fun item(icon: Painter, color: Color, title: Int, detail: Int) = Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                IconTile(icon, color)
-                Column {
-                    Text(stringResource(title), fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = Fmc.secondary)
-                }
-            }
-            item(rememberVectorPainter(Icons.Default.Close), Color(0xFFE53935), R.string.fw_before_nothing_x, R.string.fw_before_nothing_x_detail)
-            item(rememberVectorPainter(Icons.Default.Star), Color(0xFF43A047), R.string.fw_before_charge, R.string.fw_before_charge_detail)
-            item(painterResource(R.drawable.ic_watch), Color(0xFF1E88E5), R.string.fw_before_near, R.string.fw_before_near_detail)
+            item(rememberVectorPainter(Icons.Default.Close), Color(0xFFE53935), stringResource(R.string.fw_before_nothing_x), stringResource(R.string.fw_before_nothing_x_detail))
+            item(rememberVectorPainter(Icons.Default.Star), Color(0xFF43A047), stringResource(R.string.fw_before_charge),
+                if (file == null) stringResource(R.string.fw_before_charge_detail) else stringResource(R.string.fw_before_charge_file_detail, OTA_MIN_BATTERY))
+            item(painterResource(R.drawable.ic_watch), Color(0xFF1E88E5), stringResource(R.string.fw_before_near), stringResource(R.string.fw_before_near_detail))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PrimaryButton(stringResource(R.string.install), onClick = install)
                 SecondaryButton(stringResource(R.string.cancel), onClick = dismiss)

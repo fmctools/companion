@@ -48,6 +48,35 @@ The App Loader comes inside the firmware from stub 58 on (`ownLoaderStub`; Ember
 newer, and it is not offered at all next to a firmware update that brings its own. On older firmware another build of
 the same version is an update too: the watch reports only its CRC, so after a draft loader the released one shows as one.
 
+### Install from a file
+
+Install from File, under Other Firmware, takes a `.bin` from the phone's files: a build of one's own, or a stock image to
+go back to. It goes through the same `installFirmware` as a release from fmc.tools, minus the download.
+
+Before the checklist opens, and so before anything is sent, `inspectOtaFile` (WireKit `Ota.swift`, Android
+`wire/Ota.kt`) runs `inspectOtaImage` over the whole file (magic, CRCs, bounds, `ota.xml`, the AGPS trailer) and holds
+its board to the watch last read. A file over `otaMaxBytes` (128 MB) isn't read at all. `checkOtaTarget` checks the
+board again against the watch the update connects to. The image has no signature: an intact image that doesn't work
+passes all of it, which is what the checklist's warning is for. The checklist shows the file's name, its build string
+and `version_code` (figOS-based builds keep stock's build string, so only the code tells them apart) and its board.
+
+No version is refused, the same and older ones included: the watch compares files, not versions. Below 20 % of
+charge (`otaMinBattery`) it refuses with `0C`, before anything is written; the app can't read the charge itself.
+
+The image doesn't say its stub, so the wait after it can't be for one. `cameBack` takes any answer once a read has
+failed since the firmware was sent, or an answer from another stub than before; the page then says the watch is back,
+not what it runs. A firmware that doesn't answer the shell's key read ends in No answer.
+
+Its line is `file:<name>`, which no fmc.tools record is on: no release shows as installed or as an update, they are all
+under Other Firmware, and the page names the file last installed. Installing a release puts the page back on its line.
+
+Run on the real images, read only: a figOS-based Watch Pro 2 build, stock 1.0.0.73 and the Watch 3 Pro's stock 1.0.1.77
+pass for their own watch, and the last is refused for a Watch Pro 2
+(`OTA_IMAGE=… OTA_WATCH="CMF Watch 3 Pro-0000" swift test --package-path ios/WireKit --filter realImage`). Nothing has been
+flashed from a file onto a real watch yet.
+
+### Release notes
+
 Release notes come from `firmwares.changelog` (fmc_pocketbase migration `1755300000_firmware_changelog.js`):
 `[{version, stub?, notes}]`, newest first. The update's card shows their first lines and More; an Other Firmware row
 opens them on a tap. For the installed line the
@@ -67,8 +96,10 @@ line's update is a card of its own; the other lines are rows under Other Firmwar
 and the tab bar are gone while the phone does the work.
 
 iOS DEBUG builds open the page in any state without a watch: `-firmware <state>`, one of
-`FirmwareModel.demoStates` (`stock`, `update`, `switch`, `progress`, `done`, `failed`, …). Screenshots of each:
+`FirmwareModel.demoStates` (`stock`, `update`, `switch`, `progress`, `done`, `failed`, `file`, `fileinstalled`, …). Screenshots of each:
 `xcrun simctl launch <sim> tools.fmc.companion -firmware progress`, then `xcrun simctl io <sim> screenshot`.
+Android DEBUG builds have the file's states: `adb shell am start -n tools.fmc.companion.dev/tools.fmc.companion.MainActivity
+--es demo firmware-file` (`firmware-fileinstalled`, `firmware-filedone`, or `firmware-stock` to pick a real file).
 
 ## Emulator run (2026-11-18)
 

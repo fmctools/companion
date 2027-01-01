@@ -7,6 +7,8 @@ package tools.fmc.companion.wire
 sealed class OtaError(message: String) : Exception(message) {
     /** The image fails a check (ota-image.ts): nothing was sent. */
     data class NotFlashable(val why: String) : OtaError("Not a flashable image: $why.")
+    /** A good image, but for another watch than the connected one: nothing was sent. */
+    data class OtherBoard(val board: String) : OtaError("Built for board \"$board\", not this watch's.")
     class Refused(message: String) : OtaError(message)
     class Rejected(message: String) : OtaError(message)
     class Stopped(message: String) : OtaError(message)
@@ -109,6 +111,20 @@ fun checkOtaTarget(info: OtaImage, watchName: String?) {
     }
 }
 
+/** The biggest file worth reading as an image: twice the stock Watch Pro 2 one (57 MB). */
+const val OTA_MAX_BYTES = 128 shl 20
+
+/**
+ * A firmware file the user picked, before anything is sent: a whole image ([inspectOtaImage]) for the board of
+ * [device], the last watch read ([watchDevice]). [checkOtaTarget] still holds it to the watch the update connects to.
+ */
+fun inspectOtaFile(d: ByteArray, device: String): OtaImage = inspectOtaImage(d).also {
+    if (otaDevice(it.board) != device) throw OtaError.OtherBoard(it.board)
+}
+
+/** The store's `device` an image's board belongs to (ota-image.ts boardDevice), null for an unknown board. */
+fun otaDevice(board: String): String? = mapOf(OTA_BOARD to "watch_pro_2", "jx402_08" to "watch_3_pro")[board]
+
 /** The OTA board of a watch by its advertised name (ota-image.ts BOARDS), null for a watch with no known board. */
 fun watchBoard(watchName: String?): String? = when {
     isWatch3Pro(watchName) -> "jx402_08"
@@ -142,6 +158,9 @@ fun olderVersion(installed: String, version: String): Boolean {
     return a.size < b.size
 }
 
+/** The watch takes no update with less charge, in percent: it answers 0x9052 with 0c. */
+const val OTA_MIN_BATTERY = 20
+
 /** The bytes per 0x9042 frame every hardware flash so far used; not derived from the MTU. */
 private const val OTA_CHUNK = 224
 
@@ -160,7 +179,7 @@ suspend fun StockSession.flashFirmware(image: ByteArray, progress: (Int) -> Unit
     // the watch's 0x9052 handler (cmf-watch-utils decomp FUN_100d343c): 0c battery under 20 %, 0a busy
     when (r1.firstOrNull()?.toInt()) {
         1 -> {}
-        0x0C -> throw OtaError.Refused("The watch battery is below 20 %. Charge it and try again.")
+        0x0C -> throw OtaError.Refused("The watch battery is below $OTA_MIN_BATTERY %. Charge it and try again.")
         else -> throw OtaError.Refused("The watch refused the update (${r1.hex()}).")
     }
     sendOta(StockCmd.OTA_START_REQ, bytes(0x01, 0x00, 0x00, 0x5A))

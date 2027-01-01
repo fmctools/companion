@@ -88,14 +88,17 @@ import WireKit
     }
 
     /// After a firmware is sent: every 20 s for up to 10 min, until the watch answers with `stub` (0: stock, no
-    /// loader). true when it did. Exactly that stub: a move from Cinder (stub 14) to FMC (13) goes down.
-    func awaitRestart(stub target: UInt32) async -> Bool {
+    /// loader; nil: whatever a firmware from a file answers). true when it did (`cameBack`). `away`: the watch is known
+    /// to have been gone since the firmware was sent.
+    func awaitRestart(stub target: UInt32?, away: Bool = false) async -> Bool {
+        let was = loader
+        var away = away
         installing = true
         defer { installing = false }
         return await retry(every: .seconds(20), for: .seconds(600)) {
             await check()
-            guard case .checked(let state) = phase else { return false }
-            return (state?.stub.version ?? 0) == target
+            guard case .checked(let state) = phase else { away = true; return false }
+            return cameBack(stub: target, was: was, now: state, away: away)
         }
     }
 

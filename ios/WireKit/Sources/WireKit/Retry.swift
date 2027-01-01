@@ -17,6 +17,15 @@ public func retry(every: Duration, for limit: Duration,
     return false
 }
 
+/// A read after a firmware was sent is the watch back from its restart. `stub`: the one sent (0: stock, no loader), and
+/// exactly that: a move from Cinder (stub 14) to FMC (13) goes down. nil: a firmware from a file, whose stub nobody
+/// knows. Then the watch must have been gone since (`away`: a read failed), or run something else than it `was`, as it
+/// can answer once more from the old firmware before it restarts.
+public func cameBack(stub: UInt32?, was: LoaderState?, now: LoaderState?, away: Bool) -> Bool {
+    if let stub { return (now?.stub.version ?? 0) == stub }
+    return away || was?.stub != now?.stub || was?.figos != now?.figos
+}
+
 /// A read of the watch on a link that came back: only when the user has read it before (not `idle`), none runs, no
 /// firmware restart is being waited for, and the last read began at least `gap` ago.
 public func recheckDue(idle: Bool, busy: Bool, last: Date?, now: Date, gap: TimeInterval = 30) -> Bool {

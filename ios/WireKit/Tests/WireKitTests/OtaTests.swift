@@ -44,6 +44,32 @@ let ov = OtaVectors.shared
     #expect(watchDevice("CMF Watch Pro 3-9A9D") == "watch_3_pro" && watchDevice("CMF Watch Pro 2-1A2B") == "watch_pro_2")
 }
 
+/// A picked file: whole, and for the connected watch.
+@Test func otaFileGate() throws {
+    func image(_ name: String) -> Data { hex(ov.images.first { $0.name == name }!.hex) }
+    let pro2 = image("ok"), pro3 = image("watch_3_pro")
+    #expect(try inspectOtaFile(pro2, device: "watch_pro_2").board == otaBoard)
+    #expect(try inspectOtaFile(pro3, device: "watch_3_pro").board == "jx402_08")
+    #expect(throws: OtaError.otherBoard("jx402_08")) { try inspectOtaFile(pro3, device: "watch_pro_2") }
+    #expect(throws: OtaError.otherBoard(otaBoard)) { try inspectOtaFile(pro2, device: "watch_3_pro") }
+    func broken(_ d: Data, _ device: String, _ what: String) {
+        do {
+            _ = try inspectOtaFile(d, device: device)
+            Issue.record("\(what): taken")
+        } catch OtaError.notFlashable {} catch { Issue.record("\(what): \(error)") }
+    }
+    // cut anywhere: in the header, the partitions, the AGPS trailer, or by the last byte
+    for n in [0, 3, 0x3FF, 0x400, 0x500, pro2.count - 64, pro2.count - 1] { broken(pro2.prefix(n), "watch_pro_2", "cut to \(n)") }
+    broken(pro3.dropLast(), "watch_3_pro", "Watch 3 Pro cut by a byte")
+    broken(pro2 + Data([0]), "watch_pro_2", "a byte too many")
+    // one bit anywhere the watch reads code or data from
+    for at in [0, 0x10, 0x60, 0x210, 0x400, pro2.count - 100] {
+        var d = pro2
+        d[at] ^= 1
+        broken(d, "watch_pro_2", "a flipped bit at \(at)")
+    }
+}
+
 /// The site's watch, replayed: A052 after 0x9052, everything else after 0x9040.
 final class OtaWatch: Link, @unchecked Sendable {
     var handler: (@Sendable (String, Data) -> Void)?
@@ -83,11 +109,11 @@ final class OtaWatch: Link, @unchecked Sendable {
     #expect(w.writes.count == 1, "nothing after the refusal, 0x9040 least of all")
 }
 
-/// A real image through the gate: OTA_IMAGE=path swift test --filter realImage
+/// A real image through the gate: OTA_IMAGE=path swift test --filter realImage. OTA_WATCH: the watch's name.
 @Test(.enabled(if: ProcessInfo.processInfo.environment["OTA_IMAGE"] != nil)) func realImage() throws {
     let d = try Data(contentsOf: URL(fileURLWithPath: ProcessInfo.processInfo.environment["OTA_IMAGE"]!))
     let info = try inspectOtaImage(d)
-    try checkOtaTarget(info, watchName: "CMF Watch Pro 2-0000")
+    try checkOtaTarget(info, watchName: ProcessInfo.processInfo.environment["OTA_WATCH"] ?? "CMF Watch Pro 2-0000")
     print("OTA_IMAGE:", info)
 }
 

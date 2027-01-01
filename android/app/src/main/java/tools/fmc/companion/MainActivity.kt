@@ -65,6 +65,14 @@ class MainActivity : ComponentActivity() {
             }
             intent.getStringExtra("demo")?.let { state ->
                 if (!intent.hasExtra("widgets")) nav.root()
+                // firmware-<state>: the Firmware page on a made-up stock watch
+                if (state.startsWith("firmware-")) {
+                    nav.tab = 1
+                    nav.firmware = true
+                    FirmwareModel.demo(state.removePrefix("firmware-"))
+                    lifecycleScope.launch { AppsDemo.start(this@MainActivity, model, "stock") }
+                    return@let
+                }
                 if (!nav.widgets) nav.tab = 2
                 lifecycleScope.launch { AppsDemo.start(this@MainActivity, model, state) }
             }

@@ -12380,6 +12380,398 @@
           }
         }
       }
+    },
+    "Can't install this file" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede instalar este archivo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह फ़ाइल इंस्टॉल नहीं हो सकती"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл нельзя установить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей файл не можна встановити"
+          }
+        }
+      }
+    },
+    "“%@” is firmware for the %@, and the connected watch is a %@. Nothing was sent to the watch." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» es firmware para el %2$@ y el reloj conectado es un %3$@. No se envió nada al reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” %2$@ का फ़र्मवेयर है, जबकि जुड़ी हुई घड़ी %3$@ है। घड़ी पर कुछ नहीं भेजा गया।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» — прошивка для %2$@, а подключены %3$@. На часы ничего не отправлено."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» — прошивка для %2$@, а підключено %3$@. На годинник нічого не надіслано."
+          }
+        }
+      }
+    },
+    "“%@” isn't a whole firmware image for a CMF watch: it is another kind of file, damaged or cut short (%@). Nothing was sent to the watch." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» no es una imagen de firmware completa para un reloj CMF: es otro tipo de archivo, está dañado o incompleto (%2$@). No se envió nada al reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” CMF घड़ी की पूरी फ़र्मवेयर इमेज नहीं है: यह कोई और फ़ाइल है, ख़राब है या अधूरी है (%2$@)। घड़ी पर कुछ नहीं भेजा गया।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» — не целый образ прошивки для часов CMF: это другой файл, он повреждён или обрезан (%2$@). На часы ничего не отправлено."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» — не цілий образ прошивки для годинника CMF: це інший файл, він пошкоджений або обрізаний (%2$@). На годинник нічого не надіслано."
+          }
+        }
+      }
+    },
+    "Couldn't read “%@”: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer «%1$@»: %2$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” पढ़ी नहीं जा सकी: %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать «%1$@»: %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося прочитати «%1$@»: %2$@"
+          }
+        }
+      }
+    },
+    "A firmware image (.bin) for this watch: your own build, or a stock one to go back to." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una imagen de firmware (.bin) para este reloj: tu propia compilación o una de fábrica a la que volver."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस घड़ी की फ़र्मवेयर इमेज (.bin): आपका अपना बिल्ड, या वापस लौटने के लिए स्टॉक।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Образ прошивки (.bin) для этих часов: своя сборка или сток, чтобы на него вернуться."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Образ прошивки (.bin) для цього годинника: власна збірка або сток, щоб на нього повернутися."
+          }
+        }
+      }
+    },
+    "Version: %@\nBoard: %@ (%@)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versión: %1$@\nPlaca: %2$@ (%3$@)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वर्शन: %1$@\nबोर्ड: %2$@ (%3$@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версия: %1$@\nПлата: %2$@ (%3$@)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версія: %1$@\nПлата: %2$@ (%3$@)"
+          }
+        }
+      }
+    },
+    "Nobody has checked this firmware. It can leave the watch unable to start, and there may be no way to repair it. Install it only if you trust where it came from." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadie ha comprobado este firmware. Puede hacer que el reloj no vuelva a arrancar, y quizá no haya forma de repararlo. Instálalo solo si confías en su origen."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस फ़र्मवेयर की जाँच किसी ने नहीं की है। इससे घड़ी चालू होना बंद कर सकती है, और हो सकता है कि उसे ठीक न किया जा सके। इसे तभी इंस्टॉल करें जब आपको इसके स्रोत पर भरोसा हो।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эту прошивку никто не проверял. Она может вывести часы из строя: они перестанут включаться, и починить их, возможно, не получится. Ставьте её, только если доверяете источнику."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цю прошивку ніхто не перевіряв. Вона може вивести годинник з ладу: він перестане вмикатися, і полагодити його, можливо, не вдасться. Встановлюйте її, лише якщо довіряєте джерелу."
+          }
+        }
+      }
+    },
+    "The watch takes no update below %lld%%. Or leave it on the charger while it updates." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj no acepta actualizaciones por debajo del %lld%%. O déjalo en el cargador mientras se actualiza."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% से कम चार्ज पर घड़ी अपडेट नहीं लेती। या अपडेट के दौरान उसे चार्जर पर रहने दें।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если заряд ниже %lld%%, часы обновление не примут. Или оставьте их на зарядке, пока идёт обновление."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо заряд нижчий за %lld%%, годинник оновлення не прийме. Або залиште його на зарядці, поки триває оновлення."
+          }
+        }
+      }
+    },
+    "Firmware from a file" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmware de un archivo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ाइल से फ़र्मवेयर"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прошивка из файла"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прошивка з файлу"
+          }
+        }
+      }
+    },
+    "Last installed here: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última instalación desde aquí: %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यहाँ से आख़िरी इंस्टॉल: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя установка отсюда: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останнє встановлення звідси: %@"
+          }
+        }
+      }
+    },
+    "From a file" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De un archivo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ाइल से"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из файла"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З файлу"
+          }
+        }
+      }
+    },
+    "From a file · stub %u" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De un archivo · stub %u"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ाइल से · stub %u"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из файла · stub %u"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З файлу · stub %u"
+          }
+        }
+      }
+    },
+    "The watch is back" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reloj ha vuelto"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घड़ी वापस आ गई"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы снова на связи"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Годинник знову на зв'язку"
+          }
+        }
+      }
+    },
+    "It restarted after “%@” was sent. Check on the watch that it runs." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reinició después de enviar «%@». Comprueba en el reloj que funciona."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” भेजने के बाद वह रीस्टार्ट हुई। घड़ी पर देख लें कि यह चल रहा है।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Они перезапустились после отправки «%@». Проверьте на часах, что прошивка работает."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Він перезапустився після надсилання «%@». Перевірте на годиннику, що прошивка працює."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
