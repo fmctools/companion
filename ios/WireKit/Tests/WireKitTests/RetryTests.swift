@@ -32,6 +32,22 @@ final class FakeClock: @unchecked Sendable {
     #expect(!ok && n == 0)
 }
 
+@Test func cameBackWithAKnownStub() {
+    func on(_ stub: UInt32, figos: Bool = false) -> LoaderState {
+        LoaderState(stub: Stub(version: stub, abiMinor: 4), loader: nil, apps: [:], figos: figos)
+    }
+    #expect(cameBack(stub: 13, was: on(14), now: on(13), away: false))
+    #expect(!cameBack(stub: 13, was: on(14), now: on(14), away: true), "still the old one")
+    #expect(cameBack(stub: 0, was: on(14), now: nil, away: false), "stock has no stub")
+    // a file's stub is unknown
+    #expect(!cameBack(stub: nil, was: on(14), now: on(14), away: false), "not restarted yet")
+    #expect(!cameBack(stub: nil, was: nil, now: nil, away: false), "stock, not restarted yet")
+    #expect(cameBack(stub: nil, was: on(14), now: on(14), away: true), "a build of the same stub")
+    #expect(cameBack(stub: nil, was: nil, now: nil, away: true), "stock over stock")
+    #expect(cameBack(stub: nil, was: on(14), now: nil, away: false), "back to stock")
+    #expect(cameBack(stub: nil, was: on(13), now: on(13, figos: true), away: false), "figOS of the same stub")
+}
+
 @Test func recheckDebounces() {
     let t = Date(timeIntervalSince1970: 1000)
     #expect(recheckDue(idle: false, busy: false, last: nil, now: t))

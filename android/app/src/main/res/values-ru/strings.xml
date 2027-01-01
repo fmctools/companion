@@ -510,4 +510,18 @@
     <string name="widget_daily">Цели на день</string>
     <string name="widgets_left">Переместить влево</string>
     <string name="widgets_right">Переместить вправо</string>
+    <string name="fw_file_failed">Этот файл нельзя установить</string>
+    <string name="fw_file_other_watch">«%1$s» — прошивка для %2$s, а подключены %3$s. На часы ничего не отправлено.</string>
+    <string name="fw_file_broken">«%1$s» — не целый образ прошивки для часов CMF: это другой файл, он повреждён или обрезан (%2$s). На часы ничего не отправлено.</string>
+    <string name="fw_file_unreadable">Не удалось прочитать «%1$s»: %2$s</string>
+    <string name="fw_file_footer">Образ прошивки (.bin) для этих часов: своя сборка или сток, чтобы на него вернуться.</string>
+    <string name="fw_file_info">Версия: %1$s\nПлата: %2$s (%3$s)</string>
+    <string name="fw_file_warning">Эту прошивку никто не проверял. Она может вывести часы из строя: они перестанут включаться, и починить их, возможно, не получится. Ставьте её, только если доверяете источнику.</string>
+    <string name="fw_before_charge_file_detail">Если заряд ниже %1$d%%, часы обновление не примут. Или оставьте их на зарядке, пока идёт обновление.</string>
+    <string name="fw_hero_file">Прошивка из файла</string>
+    <string name="fw_hero_file_detail">Последняя установка отсюда: %1$s</string>
+    <string name="fw_from_file">Из файла</string>
+    <string name="fw_from_file_stub">Из файла · stub %1$d</string>
+    <string name="fw_hero_back">Часы снова на связи</string>
+    <string name="fw_hero_back_detail">Они перезапустились после отправки «%1$s». Проверьте на часах, что прошивка работает.</string>
 </resources>

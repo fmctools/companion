@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import tools.fmc.companion.wire.cameBack
 import tools.fmc.companion.wire.FigosFace
 import tools.fmc.companion.wire.LoaderState
 import tools.fmc.companion.wire.dialId
@@ -291,13 +292,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         check()
     }
 
-    /** After a firmware is sent: every 20 s for up to 10 min, until the watch answers with [stub] (0: stock, no loader);
-     *  not tied to a screen. Exactly that stub: a move from Cinder (stub 14) to FMC (13) goes down. */
-    suspend fun awaitRestart(stub: Long): Boolean {
+    /** After a firmware is sent: every 20 s for up to 10 min, until the watch answers with [stub] (0: stock, no loader;
+     *  null: whatever a firmware from a file answers), not tied to a screen ([cameBack]). [away]: the watch is known to
+     *  have been gone since the firmware was sent. */
+    suspend fun awaitRestart(stub: Long?, away: Boolean = false): Boolean {
+        val was = loader
+        var gone = away
         installing = true
         WatchLink.using.incrementAndGet()
         return try {
-            retry(20_000, 600_000) { check().join(); phase is Phase.Checked && (loader?.stub?.version ?: 0) == stub }
+            retry(20_000, 600_000) {
+                check().join()
+                if (phase !is Phase.Checked) { gone = true; false } else cameBack(stub, was, loader, gone)
+            }
         } finally {
             installing = false
             WatchLink.using.decrementAndGet()

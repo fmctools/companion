@@ -106,9 +106,9 @@ suspend fun fetch(
     throw ServerError(310, str(R.string.too_many_redirects))
 }
 
-/** InputStream.readNBytes is API 33. */
-internal fun readUpTo(input: java.io.InputStream, n: Int): ByteArray {
-    val out = java.io.ByteArrayOutputStream()
+/** InputStream.readNBytes is API 33. [size]: what is expected, so a big file's buffer doesn't grow by doubling. */
+internal fun readUpTo(input: java.io.InputStream, n: Int, size: Int = 32): ByteArray {
+    val out = java.io.ByteArrayOutputStream(size)
     val b = ByteArray(8192)
     while (out.size() < n) {
         val k = input.read(b, 0, minOf(b.size, n - out.size()))

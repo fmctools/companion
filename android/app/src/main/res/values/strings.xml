@@ -537,4 +537,18 @@
     <string name="speech_save">Save settings</string>
     <string name="speech_remove">Remove provider</string>
     <string name="doc_change_folder">Change folder</string>
+    <string name="fw_file_failed">Can\'t install this file</string>
+    <string name="fw_file_other_watch">“%1$s” is firmware for the %2$s, and the connected watch is a %3$s. Nothing was sent to the watch.</string>
+    <string name="fw_file_broken">“%1$s” isn\'t a whole firmware image for a CMF watch: it is another kind of file, damaged or cut short (%2$s). Nothing was sent to the watch.</string>
+    <string name="fw_file_unreadable">Couldn\'t read “%1$s”: %2$s</string>
+    <string name="fw_file_footer">A firmware image (.bin) for this watch: your own build, or a stock one to go back to.</string>
+    <string name="fw_file_info">Version: %1$s\nBoard: %2$s (%3$s)</string>
+    <string name="fw_file_warning">Nobody has checked this firmware. It can leave the watch unable to start, and there may be no way to repair it. Install it only if you trust where it came from.</string>
+    <string name="fw_before_charge_file_detail">The watch takes no update below %1$d%%. Or leave it on the charger while it updates.</string>
+    <string name="fw_hero_file">Firmware from a file</string>
+    <string name="fw_hero_file_detail">Last installed here: %1$s</string>
+    <string name="fw_from_file">From a file</string>
+    <string name="fw_from_file_stub">From a file · stub %1$d</string>
+    <string name="fw_hero_back">The watch is back</string>
+    <string name="fw_hero_back_detail">It restarted after “%1$s” was sent. Check on the watch that it runs.</string>
 </resources>

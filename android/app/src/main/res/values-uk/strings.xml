@@ -510,4 +510,18 @@
     <string name="widget_daily">Цілі на день</string>
     <string name="widgets_left">Перемістити ліворуч</string>
     <string name="widgets_right">Перемістити праворуч</string>
+    <string name="fw_file_failed">Цей файл не можна встановити</string>
+    <string name="fw_file_other_watch">«%1$s» — прошивка для %2$s, а підключено %3$s. На годинник нічого не надіслано.</string>
+    <string name="fw_file_broken">«%1$s» — не цілий образ прошивки для годинника CMF: це інший файл, він пошкоджений або обрізаний (%2$s). На годинник нічого не надіслано.</string>
+    <string name="fw_file_unreadable">Не вдалося прочитати «%1$s»: %2$s</string>
+    <string name="fw_file_footer">Образ прошивки (.bin) для цього годинника: власна збірка або сток, щоб на нього повернутися.</string>
+    <string name="fw_file_info">Версія: %1$s\nПлата: %2$s (%3$s)</string>
+    <string name="fw_file_warning">Цю прошивку ніхто не перевіряв. Вона може вивести годинник з ладу: він перестане вмикатися, і полагодити його, можливо, не вдасться. Встановлюйте її, лише якщо довіряєте джерелу.</string>
+    <string name="fw_before_charge_file_detail">Якщо заряд нижчий за %1$d%%, годинник оновлення не прийме. Або залиште його на зарядці, поки триває оновлення.</string>
+    <string name="fw_hero_file">Прошивка з файлу</string>
+    <string name="fw_hero_file_detail">Останнє встановлення звідси: %1$s</string>
+    <string name="fw_from_file">З файлу</string>
+    <string name="fw_from_file_stub">З файлу · stub %1$d</string>
+    <string name="fw_hero_back">Годинник знову на зв\'язку</string>
+    <string name="fw_hero_back_detail">Він перезапустився після надсилання «%1$s». Перевірте на годиннику, що прошивка працює.</string>
 </resources>

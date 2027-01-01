@@ -496,4 +496,18 @@
     <string name="widget_daily">दैनिक लक्ष्य</string>
     <string name="widgets_left">बाएँ ले जाएँ</string>
     <string name="widgets_right">दाएँ ले जाएँ</string>
+    <string name="fw_file_failed">यह फ़ाइल इंस्टॉल नहीं हो सकती</string>
+    <string name="fw_file_other_watch">“%1$s” %2$s का फ़र्मवेयर है, जबकि जुड़ी हुई घड़ी %3$s है। घड़ी पर कुछ नहीं भेजा गया।</string>
+    <string name="fw_file_broken">“%1$s” CMF घड़ी की पूरी फ़र्मवेयर इमेज नहीं है: यह कोई और फ़ाइल है, ख़राब है या अधूरी है (%2$s)। घड़ी पर कुछ नहीं भेजा गया।</string>
+    <string name="fw_file_unreadable">“%1$s” पढ़ी नहीं जा सकी: %2$s</string>
+    <string name="fw_file_footer">इस घड़ी की फ़र्मवेयर इमेज (.bin): आपका अपना बिल्ड, या वापस लौटने के लिए स्टॉक।</string>
+    <string name="fw_file_info">वर्शन: %1$s\nबोर्ड: %2$s (%3$s)</string>
+    <string name="fw_file_warning">इस फ़र्मवेयर की जाँच किसी ने नहीं की है। इससे घड़ी चालू होना बंद कर सकती है, और हो सकता है कि उसे ठीक न किया जा सके। इसे तभी इंस्टॉल करें जब आपको इसके स्रोत पर भरोसा हो।</string>
+    <string name="fw_before_charge_file_detail">%1$d%% से कम चार्ज पर घड़ी अपडेट नहीं लेती। या अपडेट के दौरान उसे चार्जर पर रहने दें।</string>
+    <string name="fw_hero_file">फ़ाइल से फ़र्मवेयर</string>
+    <string name="fw_hero_file_detail">यहाँ से आख़िरी इंस्टॉल: %1$s</string>
+    <string name="fw_from_file">फ़ाइल से</string>
+    <string name="fw_from_file_stub">फ़ाइल से · stub %1$d</string>
+    <string name="fw_hero_back">घड़ी वापस आ गई</string>
+    <string name="fw_hero_back_detail">“%1$s” भेजने के बाद वह रीस्टार्ट हुई। घड़ी पर देख लें कि यह चल रहा है।</string>
 </resources>

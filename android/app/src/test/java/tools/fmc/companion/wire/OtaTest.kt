@@ -43,6 +43,28 @@ class OtaTest {
         assertEquals("watch_pro_2", watchDevice("CMF Watch Pro 2-1A2B"))
     }
 
+    /** ios OtaTests otaFileGate: a picked file is whole, and for the connected watch. */
+    @Test fun fileGate() {
+        fun bin(name: String) = hex(images.first { it.getString("name") == name }.getString("hex"))
+        val pro2 = bin("ok")
+        val pro3 = bin("watch_3_pro")
+        assertEquals(OTA_BOARD, inspectOtaFile(pro2, "watch_pro_2").board)
+        assertEquals("jx402_08", inspectOtaFile(pro3, "watch_3_pro").board)
+        assertEquals("jx402_08", assertFailsWith<OtaError.OtherBoard> { inspectOtaFile(pro3, "watch_pro_2") }.board)
+        assertEquals(OTA_BOARD, assertFailsWith<OtaError.OtherBoard> { inspectOtaFile(pro2, "watch_3_pro") }.board)
+        fun broken(d: ByteArray, device: String, what: String) {
+            assertFailsWith<OtaError.NotFlashable>(what) { inspectOtaFile(d, device) }
+        }
+        // cut anywhere: in the header, the partitions, the AGPS trailer, or by the last byte
+        for (n in listOf(0, 3, 0x3FF, 0x400, 0x500, pro2.size - 64, pro2.size - 1)) broken(pro2.copyOf(n), "watch_pro_2", "cut to $n")
+        broken(pro3.copyOf(pro3.size - 1), "watch_3_pro", "Watch 3 Pro cut by a byte")
+        broken(pro2 + 0, "watch_pro_2", "a byte too many")
+        // one bit anywhere the watch reads code or data from
+        for (at in listOf(0, 0x10, 0x60, 0x210, 0x400, pro2.size - 100)) {
+            broken(pro2.copyOf().also { it[at] = (it[at].toInt() xor 1).toByte() }, "watch_pro_2", "a flipped bit at $at")
+        }
+    }
+
     /** The site's watch, replayed: A052 after 0x9052, everything else after 0x9040. */
     private class OtaWatch(var notes: List<Pair<String, String>>) : Link {
         private var handler: ((String, ByteArray) -> Unit)? = null

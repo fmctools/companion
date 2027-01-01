@@ -502,4 +502,18 @@
     <string name="widget_daily">Objetivos diarios</string>
     <string name="widgets_left">Mover a la izquierda</string>
     <string name="widgets_right">Mover a la derecha</string>
+    <string name="fw_file_failed">No se puede instalar este archivo</string>
+    <string name="fw_file_other_watch">«%1$s» es firmware para el %2$s y el reloj conectado es un %3$s. No se envió nada al reloj.</string>
+    <string name="fw_file_broken">«%1$s» no es una imagen de firmware completa para un reloj CMF: es otro tipo de archivo, está dañado o incompleto (%2$s). No se envió nada al reloj.</string>
+    <string name="fw_file_unreadable">No se pudo leer «%1$s»: %2$s</string>
+    <string name="fw_file_footer">Una imagen de firmware (.bin) para este reloj: tu propia compilación o una de fábrica a la que volver.</string>
+    <string name="fw_file_info">Versión: %1$s\nPlaca: %2$s (%3$s)</string>
+    <string name="fw_file_warning">Nadie ha comprobado este firmware. Puede hacer que el reloj no vuelva a arrancar, y quizá no haya forma de repararlo. Instálalo solo si confías en su origen.</string>
+    <string name="fw_before_charge_file_detail">El reloj no acepta actualizaciones por debajo del %1$d%%. O déjalo en el cargador mientras se actualiza.</string>
+    <string name="fw_hero_file">Firmware de un archivo</string>
+    <string name="fw_hero_file_detail">Última instalación desde aquí: %1$s</string>
+    <string name="fw_from_file">De un archivo</string>
+    <string name="fw_from_file_stub">De un archivo · stub %1$d</string>
+    <string name="fw_hero_back">El reloj ha vuelto</string>
+    <string name="fw_hero_back_detail">Se reinició después de enviar «%1$s». Comprueba en el reloj que funciona.</string>
 </resources>

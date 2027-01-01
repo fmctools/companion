@@ -16,6 +16,8 @@ import Foundation
 public enum OtaError: LocalizedError, Equatable {
     /// The image fails a check (ota-image.ts): nothing was sent.
     case notFlashable(String)
+    /// A good image, but for another watch than the connected one: nothing was sent.
+    case otherBoard(String)
     case refused(String)
     case rejected(String)
     case stopped(String)
@@ -24,6 +26,7 @@ public enum OtaError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .notFlashable(let why): "Not a flashable image: \(why)."
+        case .otherBoard(let board): "Built for board \"\(board)\", not this watch's."
         case .refused(let m), .rejected(let m), .stopped(let m): m
         case .stalled: "The watch stopped asking for data."
         }
@@ -43,6 +46,10 @@ public struct OtaImage: Equatable, Sendable {
     public let version: String
     /// `version_code` from ota.xml.
     public let versionCode: Int?
+
+    public init(board: String, version: String, versionCode: Int?) {
+        (self.board, self.version, self.versionCode) = (board, version, versionCode)
+    }
 }
 
 /// `inspectOtaImage`: throws `notFlashable` with the site's reason when the watch shouldn't be offered `d`. The
@@ -128,6 +135,22 @@ public func checkOtaTarget(_ info: OtaImage, watchName: String?) throws {
     }
 }
 
+/// The biggest file worth reading as an image: twice the stock Watch Pro 2 one (57 MB).
+public let otaMaxBytes = 128 << 20
+
+/// A firmware file the user picked, before anything is sent: a whole image (`inspectOtaImage`) for the board of
+/// `device`, the last watch read (`watchDevice`). `checkOtaTarget` still holds it to the watch the update connects to.
+public func inspectOtaFile(_ d: Data, device: String) throws -> OtaImage {
+    let info = try inspectOtaImage(d)
+    guard otaDevice(info.board) == device else { throw OtaError.otherBoard(info.board) }
+    return info
+}
+
+/// The store's `device` an image's board belongs to (ota-image.ts boardDevice), nil for an unknown board.
+public func otaDevice(_ board: String) -> String? {
+    [otaBoard: "watch_pro_2", "jx402_08": "watch_3_pro"][board]
+}
+
 /// The OTA board of a watch by its advertised name (ota-image.ts BOARDS), nil for a watch with no known board.
 public func watchBoard(_ watchName: String?) -> String? {
     if isWatch3Pro(watchName) { return "jx402_08" }
@@ -151,6 +174,9 @@ public func olderVersion(_ installed: String, than version: String) -> Bool {
     installed.compare(version, options: .numeric) == .orderedAscending
 }
 
+/// The watch takes no update with less charge, in percent: it answers 0x9052 with 0c.
+public let otaMinBattery = 20
+
 extension StockSession {
     /// The bytes per 0x9042 frame every hardware flash so far used; not derived from the MTU.
     static let otaChunk = 224
@@ -169,7 +195,7 @@ extension StockSession {
         let (_, r1) = try await next([StockCmd.otaBeginRep], timeout: .seconds(6))
         // the watch's 0x9052 handler (cmf-watch-utils decomp FUN_100d343c): 0c battery under 20 %, 0a busy
         guard r1.first == 1 else {
-            throw OtaError.refused(r1.first == 0x0C ? "The watch battery is below 20 %. Charge it and try again."
+            throw OtaError.refused(r1.first == 0x0C ? "The watch battery is below \(otaMinBattery) %. Charge it and try again."
                                    : "The watch refused the update (\(r1.hexString)).")
         }
         try await sendOta(StockCmd.otaStartReq, Data([0x01, 0x00, 0x00, 0x5A]))
