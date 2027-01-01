@@ -41,8 +41,11 @@ data class OAuthProvider(val name: String, val displayName: String, val authURL:
     }
 }
 
-/** [saved]: the token kept from the last launch; [save] keeps a new one. [base]: another server, for the tests. */
-class Account(saved: String?, private val base: String = FMC, private val save: (String?) -> Unit) {
+/**
+ * [saved]: the token kept from the last launch; [save] keeps a new one. [base]: another server, for the tests.
+ * [onAccountChanged]: the signed-in account or its role changed, as ios Account.swift's setUser/signOut.
+ */
+class Account(saved: String?, private val base: String = FMC, private val onAccountChanged: () -> Unit = {}, private val save: (String?) -> Unit) {
     var token: String? = saved
         private set(value) {
             field = value
@@ -81,7 +84,7 @@ class Account(saved: String?, private val base: String = FMC, private val save: 
             headers = listOf("Authorization" to token.orEmpty(), "Content-Type" to "application/json"))
         if (status !in 200..299) throw serverError(status, String(body))
         val record = User.from(JSONObject(String(body)))
-        if (user?.id == id) user = record
+        if (user?.id == id) updateUser(record)
     }
 
     suspend fun providers(): List<OAuthProvider> = runCatching {
@@ -151,6 +154,7 @@ class Account(saved: String?, private val base: String = FMC, private val save: 
     fun signOut() {
         token = null
         user = null
+        onAccountChanged()
     }
 
     private fun api(path: String) = "$base/api/collections/users/$path"
@@ -159,7 +163,14 @@ class Account(saved: String?, private val base: String = FMC, private val save: 
 
     private fun signedIn(r: JSONObject) {
         token = r.getString("token")
-        user = User.from(r.getJSONObject("record"))
+        updateUser(User.from(r.getJSONObject("record")))
+    }
+
+    /** The cached firmwares depend on who is signed in and their role: drop drafts as soon as either changes. */
+    private fun updateUser(new: User?) {
+        val changed = user?.id != new?.id || user?.role != new?.role
+        user = new
+        if (changed) onAccountChanged()
     }
 
     companion object {

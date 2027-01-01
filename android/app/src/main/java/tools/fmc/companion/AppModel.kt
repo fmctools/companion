@@ -26,7 +26,7 @@ sealed interface Phase {
 /** The app's state, for Compose. Features that need the App Loader show only when `loader` is set. */
 class AppModel(app: Application) : AndroidViewModel(app) {
     val store = SecureStore(app)
-    val account = Account(store["token"]) { store["token"] = it }
+    val account = Account(store["token"], onAccountChanged = { FirmwareModel.accountChanged() }) { store["token"] = it }
     private val prefs = app.getSharedPreferences("app", 0)
 
     val user get() = account.user

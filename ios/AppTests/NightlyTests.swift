@@ -64,6 +64,43 @@ import Testing
         }
     }
 
+    /// Signing out drops the account's drafts at once, without waiting for a check or a reconnect.
+    @Test func signOutClearsDraftsImmediately() async throws {
+        try await signedIn(role: "tester") { account in
+            await model.refresh(account)
+            #expect(names == ["Patched firmware (draft)"])
+            account.signOut()
+            #expect(names == [])
+        }
+    }
+
+    /// After signing out, a check sends no token and lists only published releases.
+    @Test func aSignedOutRefreshListsOnlyPublished() async throws {
+        try await signedIn(role: "tester") { account in
+            await model.refresh(account)
+            #expect(names == ["Patched firmware (draft)"])
+            account.signOut()
+            await model.refresh(account)
+            #expect(names == ["Patched firmware"])
+        }
+    }
+
+    /// A check begun while signed in must not put drafts back after signing out.
+    @Test func aSignedInCheckUnderWayDoesNotRestoreDraftsAfterSignOut() async throws {
+        try await signedIn(role: "tester") { account in
+            await model.refresh(account)
+            #expect(names == ["Patched firmware (draft)"])
+            FakeFMC.state.slowList = true
+            let old = Task { await model.refresh(account) }
+            while FakeFMC.state.lists < 2 { try await Task.sleep(for: .milliseconds(5)) }
+            account.signOut()
+            #expect(names == [])
+            await old.value
+            #expect(names == [])
+            #expect(!model.checking)
+        }
+    }
+
     private var model: FirmwareModel { .shared }
     private var names: [String]? { model.check?.firmwares.map(\.name) }
 

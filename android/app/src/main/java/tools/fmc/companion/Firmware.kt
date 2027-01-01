@@ -97,9 +97,11 @@ import tools.fmc.companion.wire.parseHeader
 object FirmwareModel {
     /**
      * [kind]: `patched` (FMC), `custom` (Cinder and the like), `stock` or `loader`; [line]: `firmwareLine`, which a draft
-     * and its live record share; [stub]: STUB_VERSION for the patched firmware.
+     * and its live record share; [stub]: STUB_VERSION for the patched firmware; [draft]: listed only for accounts whose
+     * role may see nightly builds.
      */
-    class Release(val kind: String, val line: String, val name: String, val version: String, val stub: Long, val file: String, val changelog: List<Note> = emptyList())
+    class Release(val kind: String, val line: String, val name: String, val version: String, val stub: Long, val file: String,
+                  val changelog: List<Note> = emptyList(), val draft: Boolean = false)
 
     /** One release's notes (`firmwares.changelog`, newest first); [stub] for the patched firmware, none for the App Loader. */
     class Note(val version: String, val stub: Long?, val notes: String)
@@ -167,10 +169,11 @@ object FirmwareModel {
      * only the stub number goes over BLE. None yet: the patched line, FMC, as before the choice.
      * ponytail: one for every watch; per watch id if someone keeps two watches on different lines
      */
-    var installedLine by mutableStateOf(prefs.getString("firmware-line", null))
+    private fun prefString(key: String) = runCatching { prefs.getString(key, null) }.getOrNull()
+    var installedLine by mutableStateOf(prefString("firmware-line"))
         private set
     /** The version last installed from here: a custom line's builds share a stub, so only this tells them apart. */
-    var installedVersion by mutableStateOf(prefs.getString("firmware-version", null))
+    var installedVersion by mutableStateOf(prefString("firmware-version"))
         private set
     val line: String? get() = installedLine ?: check?.firmwares?.firstOrNull { it.kind == "patched" }?.line
     /** The newest release of that line: the only one Update offers. */
@@ -252,26 +255,38 @@ object FirmwareModel {
      * the account is read again first, since its role can change on the site. [force]: over a check under way, which
      * asked with the old role.
      */
-    suspend fun refresh(model: AppModel, force: Boolean = false) {
+    suspend fun refresh(model: AppModel, force: Boolean = false) =
+        refresh({ model.restore() }, { model.account.token }, force)
+
+    /** [restore]: the account read before the list; [token]: the signed-in token after it; [base]: the server. A test seam. */
+    internal suspend fun refresh(restore: suspend () -> Unit, token: () -> String?, force: Boolean = false, base: String = FMC) {
         if (checking && !force) return
-        val mine = ++generation
         checking = true
+        var mine = generation
         try {
-            model.restore()
+            restore()
+            mine = ++generation
+            checking = true
             fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+            val auth = token()
+            // signed out: no token, and only published records even if a server or proxy returned more
+            val publishedOnly = if (auth == null) " && published = true" else ""
             // the watch's own records: a Watch 3 Pro build is never offered to a Watch Pro 2, and the other way round
-            val filter = enc("device = '$lastWatchDevice' && (kind = 'patched' || kind = 'custom' || kind = 'stock' || kind = 'loader')")
+            val filter = enc("device = '$lastWatchDevice' && (kind = 'patched' || kind = 'custom' || kind = 'stock' || kind = 'loader')$publishedOnly")
             // newest first by creation: a download bumps the live record's `updated`, which hid a draft
-            val items = JSONObject(http("GET", "$FMC/api/collections/firmwares/records?filter=$filter&sort=-created" +
-                "&fields=id,collectionId,name,kind,version,image,stub,published,changelog", token = model.account.token)).getJSONArray("items")
-            val records = (0 until items.length()).map(items::getJSONObject)
+            val items = JSONObject(http("GET", "$base/api/collections/firmwares/records?filter=$filter&sort=-created" +
+                "&fields=id,collectionId,name,kind,version,image,stub,published,changelog", token = auth)).getJSONArray("items")
+            val records = (0 until items.length()).map(items::getJSONObject).filter { auth != null || it.optBoolean("published") }
             fun release(it: JSONObject) = it.optString("kind").let { kind ->
+                val published = it.optBoolean("published")
                 Release(kind, firmwareLine(kind, it.optString("name"), it.optString("version")),
-                    it.optString("name").let { n -> if (it.optBoolean("published") || n.contains("draft", true)) n else str(R.string.fw_draft, n) }, it.optString("version"), it.optLong("stub"),
-                    "$FMC/api/files/${it.getString("collectionId")}/${it.getString("id")}/${it.getString("image")}",
+                    it.optString("name").let { n -> if (published || n.contains("draft", true)) n else str(R.string.fw_draft, n) },
+                    it.optString("version"), it.optLong("stub"),
+                    "$base/api/files/${it.getString("collectionId")}/${it.getString("id")}/${it.getString("image")}",
                     it.optJSONArray("changelog")?.let { a -> (0 until a.length()).map(a::getJSONObject).map { n ->
                         Note(n.optString("version"), if (n.isNull("stub")) null else n.optLong("stub"), n.optString("notes"))
-                    } }.orEmpty())
+                    } }.orEmpty(),
+                    draft = !published)
             }
             // a record without an image (Cinder's live record before its first release) offers nothing
             val firmwares = listOf("patched", "custom", "stock").flatMap { kind ->
@@ -292,6 +307,35 @@ object FirmwareModel {
         } finally {
             if (mine == generation) checking = false
         }
+    }
+
+    /**
+     * The signed-in account or its role changed: drop drafts from the cached list at once and ignore any check that
+     * was already under way with the old account's role. Public releases stay until the next check.
+     */
+    fun accountChanged() {
+        generation++
+        checking = false
+        val c = check ?: return
+        val draftLoader = c.loader?.draft == true
+        check = Check(
+            c.firmwares.filterNot { it.draft },
+            if (draftLoader) null else c.loader,
+            if (draftLoader) null else c.loaderPackage,
+            if (draftLoader) null else c.loaderHeader,
+        )
+    }
+
+    internal fun resetForTest() {
+        generation++
+        checking = false
+        check = null
+        checked = null
+        checkError = null
+        update = null
+        updating = null
+        loaderProgress = null
+        loaderError = null
     }
 
     /**

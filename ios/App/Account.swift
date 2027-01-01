@@ -87,7 +87,7 @@ struct OAuthProvider: Decodable, Identifiable {
         let (data, response) = try await URLSession.shared.data(for: r)
         try check(response, data)
         let record = try JSONDecoder().decode(User.self, from: data)
-        if user?.id == id { user = record }
+        if user?.id == id { setUser(record) }
     }
 
     /// OAuth2 providers on the server. App Store 4.8: no third-party login without Sign in with Apple,
@@ -175,6 +175,7 @@ struct OAuthProvider: Decodable, Identifiable {
     func signOut() {
         token = nil
         user = nil
+        FirmwareModel.shared.accountChanged()
     }
 
     private func api(_ path: String) -> URL {
@@ -203,7 +204,14 @@ struct OAuthProvider: Decodable, Identifiable {
 
     private func signedIn(_ reply: AuthReply) {
         token = reply.token
-        user = reply.record
+        setUser(reply.record)
+    }
+
+    /// The cached firmwares depend on who is signed in and their role: drop drafts as soon as either changes.
+    private func setUser(_ new: User?) {
+        let changed = user?.id != new?.id || user?.role != new?.role
+        user = new
+        if changed { FirmwareModel.shared.accountChanged() }
     }
 
     private func check(_ response: URLResponse, _ data: Data) throws {

@@ -40,6 +40,8 @@ struct AppRemoval: Sendable {
         let file: URL
         /// release notes, newest first (`firmwares.changelog`)
         var changelog: [Note] = []
+        /// listed only for accounts whose role may see drafts (nightly builds)
+        var draft = false
         var id: String { "\(line) \(version)" }
         /// "1.0.0.73-wp2.9 · stub 9"; stock has no stub
         var label: String { stub > 0 ? String(localized: "\(version) · stub \(stub)") : version }
@@ -194,11 +196,12 @@ struct AppRemoval: Sendable {
     func refresh(_ account: Account? = nil, force: Bool = false) async {
         if Self.demo != nil { return }
         guard force || !checking else { return }
+        checking = true
+        await account?.restore()
         generation += 1
         let mine = generation
         checking = true
         defer { if mine == generation { checking = false } }
-        await account?.restore()
         do {
             struct Page: Decodable { var items: [Record] }
             struct Record: Decodable { var id, collectionId, name, kind, version, image: String; var stub: Int; var published: Bool; var changelog: [Note]? }
@@ -218,7 +221,7 @@ struct AppRemoval: Sendable {
                 Release(kind: r.kind, line: firmwareLine(kind: r.kind, name: r.name, version: r.version),
                         name: r.published || r.name.localizedCaseInsensitiveContains("draft") ? r.name : "\(r.name) (draft)", version: r.version, stub: r.stub,
                         file: Account.base.appending(path: "api/files/\(r.collectionId)/\(r.id)/\(r.image)"),
-                        changelog: r.changelog ?? [])
+                        changelog: r.changelog ?? [], draft: !r.published)
             }
             // a record without an image (Cinder's live record before its first release) offers nothing
             var firmwares: [Release] = []
@@ -247,6 +250,21 @@ struct AppRemoval: Sendable {
             guard mine == generation else { return }
             checkError = String(localized: "Couldn't check for updates: \(error.localizedDescription)")
         }
+    }
+
+    /// The signed-in account or its role changed: drop drafts from the cached list at once and ignore any check that
+    /// was already under way with the old account's role. Public releases stay until the next check.
+    func accountChanged() {
+        generation += 1
+        checking = false
+        guard var c = check else { return }
+        c.firmwares.removeAll(where: \.draft)
+        if c.loader?.draft == true {
+            c.loader = nil
+            c.loaderPackage = nil
+            c.loaderHeader = nil
+        }
+        check = c
     }
 
     /// Nightly builds on or off for the account, then the check again: its drafts come and go at once. Only the list
