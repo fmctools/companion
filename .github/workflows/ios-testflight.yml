@@ -16,7 +16,7 @@ permissions:
 jobs:
   release:
     runs-on: macos-15
-    timeout-minutes: 180
+    timeout-minutes: 240
     defaults:
       run:
         shell: bash
