@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.LinearProgressIndicator
@@ -101,6 +100,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1282,32 +1282,48 @@ fun InstallErrorDialog(model: AppModel) {
     }
 }
 
+private data class InfoFact(val title: String, val value: String, val caption: String? = null)
+
 /** The App Store's row of facts under the header. */
 @Composable
 private fun ColumnScope.InfoStrip(app: WatchApp, listing: StoreApps.Listing) {
-    @Composable
-    fun cell(title: String, value: String, caption: String? = null) =
-        Column(Modifier.width(104.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.labelSmall, color = Fmc.secondary, fontWeight = FontWeight.SemiBold)
-            Text(value, Modifier.height(30.dp), style = MaterialTheme.typography.titleLarge, color = Fmc.secondary, fontWeight = FontWeight.Bold, maxLines = 1)
-            caption?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Fmc.secondary, maxLines = 1) }
-        }
+    val facts = buildList {
+        add(InfoFact(stringResource(R.string.info_downloads), compact(listing.downloads)))
+        if (listing.version.isNotEmpty()) add(InfoFact(stringResource(R.string.info_version), listing.version))
+        if (listing.author.isNotEmpty()) add(InfoFact(stringResource(R.string.info_developer), "👤", listing.author))
+        app.slot?.takeIf { !app.figos }?.let { add(InfoFact(stringResource(R.string.info_slot), "$it", stringResource(R.string.info_on_watch))) }
+        if (listing.abi.isNotEmpty() && !listing.figos) add(InfoFact("ABI", listing.abi))
+    }
     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 8.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.Top) {
-        val cells = buildList<@Composable () -> Unit> {
-            add { cell(stringResource(R.string.info_downloads), compact(listing.downloads)) }
-            if (listing.version.isNotEmpty()) add { cell(stringResource(R.string.info_version), listing.version) }
-            if (listing.author.isNotEmpty()) add { cell(stringResource(R.string.info_developer), "👤", listing.author) }
-            app.slot?.takeIf { !app.figos }?.let { add { cell(stringResource(R.string.info_slot), "$it", stringResource(R.string.info_on_watch)) } }
-            if (listing.abi.isNotEmpty() && !listing.figos) add { cell("ABI", listing.abi) }
-        }
-        cells.forEachIndexed { i, c ->
-            if (i > 0) androidx.compose.material3.VerticalDivider(Modifier.padding(top = 10.dp).height(36.dp))
-            c()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
+        if (facts.size <= 4) {
+            infoRow(facts)
+        } else {
+            infoRow(facts.take(3))
+            HorizontalDivider(Modifier.padding(horizontal = 8.dp).padding(vertical = 8.dp))
+            infoRow(facts.drop(3))
         }
     }
     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+}
+
+@Composable
+private fun infoRow(facts: List<InfoFact>) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        facts.forEachIndexed { i, fact ->
+            if (i > 0) androidx.compose.material3.VerticalDivider(Modifier.padding(top = 10.dp).height(36.dp))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(fact.title, style = MaterialTheme.typography.labelSmall, color = Fmc.secondary, fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(fact.value, Modifier.height(30.dp), style = MaterialTheme.typography.titleLarge, color = Fmc.secondary,
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                fact.caption?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = Fmc.secondary,
+                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
 }
 
 /** The Hosted API key and transcription priority of audio.transcribe: encrypted on the phone, never sent to the watch. */

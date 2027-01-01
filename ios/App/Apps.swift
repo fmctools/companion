@@ -857,7 +857,7 @@ struct AppsView: View {
                 }
                 Group {
                     if case .checked(nil) = watch.phase {
-                        NavigationLink(value: "firmware") { Text("Open Firmware") }.buttonStyle(.primary)
+                        Button { push("firmware") } label: { Text("Open Firmware") }.buttonStyle(.primary)
                     } else if loader == nil {
                         Button { Task { await watch.check() } } label: {
                             if watch.isChecking { ProgressView().tint(Color.fmcOnAccent) } else { Text("Connect") }
@@ -1372,21 +1372,45 @@ struct AppView: View {
 private struct InfoStrip: View {
     let app: WatchApp
     let listing: StoreApps.Listing
+    @Environment(\.displayScale) private var displayScale
+
+    private struct Fact {
+        let title: LocalizedStringKey
+        let value: String?
+        let symbol: String?
+        var caption: String? = nil
+    }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 0) {
-                cell("DOWNLOADS", listing.downloads.formatted(.number.notation(.compactName)), "arrow.down.circle")
-                if !listing.version.isEmpty { cell("VERSION", listing.version, nil) }
-                if !listing.author.isEmpty { cell("DEVELOPER", nil, "person.crop.square", caption: listing.author) }
-                if let slot = app.slot, !app.figos { cell("SLOT", "\(slot)", nil, caption: String(localized: "on the watch")) }
-                if let date = updated { cell("UPDATED", nil, "calendar", caption: date.formatted(.relative(presentation: .named))) }
+        let facts = facts
+        VStack(spacing: 0) {
+            if facts.count <= 4 {
+                row(facts)
+            } else {
+                row(Array(facts.prefix(3)))
+                Divider().padding(.horizontal, 20).padding(.vertical, 8)
+                row(Array(facts.dropFirst(3)))
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .overlay(alignment: .top) { Divider().padding(.horizontal, 20) }
         .overlay(alignment: .bottom) { Divider().padding(.horizontal, 20) }
+    }
+
+    private var facts: [Fact] {
+        var facts = [Fact(title: "DOWNLOADS", value: listing.downloads.formatted(.number.notation(.compactName)), symbol: "arrow.down.circle")]
+        if !listing.version.isEmpty { facts.append(Fact(title: "VERSION", value: listing.version, symbol: nil)) }
+        if !listing.author.isEmpty {
+            facts.append(Fact(title: "DEVELOPER", value: nil, symbol: "person.crop.square", caption: listing.author))
+        }
+        if let slot = app.slot, !app.figos {
+            facts.append(Fact(title: "SLOT", value: "\(slot)", symbol: nil, caption: String(localized: "on the watch")))
+        }
+        if let date = updated {
+            facts.append(Fact(title: "UPDATED", value: nil, symbol: "calendar", caption: date.formatted(.relative(presentation: .named))))
+        }
+        return facts
     }
 
     private var updated: Date? {
@@ -1397,18 +1421,34 @@ private struct InfoStrip: View {
         return f.date(from: listing.updated)
     }
 
-    private func cell(_ title: LocalizedStringKey, _ value: String?, _ symbol: String?, caption: String? = nil) -> some View {
+    private func row(_ facts: [Fact]) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(facts.indices, id: \.self) { i in
+                cell(facts[i])
+                    .overlay(alignment: .trailing) {
+                        if i < facts.count - 1 {
+                            Rectangle().fill(Color(.separator))
+                                .frame(width: 1 / displayScale, height: 36)
+                        }
+                    }
+            }
+        }
+    }
+
+    private func cell(_ fact: Fact) -> some View {
         VStack(spacing: 4) {
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text(fact.title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.8)
             Group {
-                if let value { Text(value).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.6) }
-                else if let symbol { Image(systemName: symbol).font(.title3) }
+                if let value = fact.value { Text(value).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.6) }
+                else if let symbol = fact.symbol { Image(systemName: symbol).font(.title3) }
             }
             .foregroundStyle(.secondary).frame(height: 26)
-            if let caption { Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            if let caption = fact.caption {
+                Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
+            }
         }
-        .frame(width: 104, alignment: .top)
-        .overlay(alignment: .trailing) { Divider().frame(height: 36).frame(maxHeight: .infinity) }
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 }
 
