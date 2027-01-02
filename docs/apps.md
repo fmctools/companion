@@ -226,11 +226,12 @@ watch asks, and Reset permissions finds the header.
 ### A key in the address
 
 ```html
-<input id="key" type="password"> <button id="save">Save</button>
+<input id="key" type="password"> <button id="save">Save</button> <p id="note"></p>
 <script>
   save.onclick = async () => {
-    if (!fmc.setQuery) return alert("Update FMC Companion")
+    if (!fmc.setQuery) return note.textContent = "Update FMC Companion"
     await fmc.setQuery("api.example.com", "key", key.value)
+    note.textContent = "Saved"
   }
 </script>
 ```
