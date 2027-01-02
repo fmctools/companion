@@ -81,7 +81,8 @@ let header = hex(pkg.info_reply_hex).dropFirst()
 
 @Test func stubEightHasSixteenSlots() async throws {
     #expect([1, 7, 8, 28, 29].map { appSlots(stub: $0, model: modelWp2) } == [8, 8, 16, 16, 24])
-    #expect([7, 8, 25, 26].map { appSlots(stub: $0, model: modelWp3) } == [8, 16, 16, 24])
+    #expect([7, 8, 25, 26, 70, 71, 72].map { appSlots(stub: $0, model: modelWp3) } == [8, 16, 16, 24, 24, 128, 128])
+    #expect([70, 71, 72].map { appSlots(stub: $0, model: modelWp2) } == [24, 24, 24])
     let f = FakeInstaller()
     f.stub = Data([0, 8, 0, 0, 0, 4])
     for i in 0..<8 {
@@ -112,6 +113,19 @@ let header = hex(pkg.info_reply_hex).dropFirst()
     #expect(try await install(f, package: hex(pkg.hex)) { _ in } == 16, "the first free slot past 15")
     fill(16..<24)
     await #expect(throws: InstallError.noFreeSlot(slots: 24)) { try await install(f, package: hex(pkg.hex)) { _ in } }
+}
+
+/// slots-vectors.json: tools/slots-vectors.py, from the SDK's own install.slots.
+private struct SlotsVectors: Decodable {
+    struct Case: Decodable { let model: UInt8; let stub: UInt32; let slots: Int }
+    let cases: [Case]
+}
+
+@Test func slotsMatchSDK() throws {
+    let url = try #require(Bundle.module.url(forResource: "slots-vectors", withExtension: "json"))
+    let v = try JSONDecoder().decode(SlotsVectors.self, from: Data(contentsOf: url))
+    #expect(!v.cases.isEmpty)
+    for c in v.cases { #expect(appSlots(stub: c.stub, model: c.model) == c.slots, "model \(c.model) stub \(c.stub)") }
 }
 
 /// order-vectors.json: tools/order-vectors.py, from the SDK's own package.set_order.

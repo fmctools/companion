@@ -93,7 +93,8 @@ class InstallTest {
 
     @Test fun stubEightHasSixteenSlots() = runBlocking {
         assertEquals(listOf(8, 8, 16, 16, 24), listOf(1L, 7L, 8L, 28L, 29L).map { appSlots(it, MODEL_WP2) })
-        assertEquals(listOf(8, 16, 16, 24), listOf(7L, 8L, 25L, 26L).map { appSlots(it, MODEL_WP3) })
+        assertEquals(listOf(8, 16, 16, 24, 24, 128, 128), listOf(7L, 8L, 25L, 26L, 70L, 71L, 72L).map { appSlots(it, MODEL_WP3) })
+        assertEquals(listOf(24, 24, 24), listOf(70L, 71L, 72L).map { appSlots(it, MODEL_WP2) })
         val f = FakeInstaller().apply { stub = bytes(0, 8, 0, 0, 0, 4) }
         for (i in 0 until 8) f.used[i] = namedHeader('a' + i)
         assertEquals(8, install(f, pkgHex) {}, "the first free slot past 7")
@@ -107,6 +108,16 @@ class InstallTest {
         assertEquals(16, install(f, pkgHex) {}, "the first free slot past 15")
         for (i in 16 until 24) f.used[i] = namedHeader('A' + i)
         assertEquals(24, assertFailsWith<InstallError.NoFreeSlot> { install(f, pkgHex) {} }.slots)
+    }
+
+    /** slots-vectors.json: tools/slots-vectors.py, from the SDK's own install.slots. */
+    @Test fun slotsMatchSdk() {
+        val cases = org.json.JSONObject(java.io.File(System.getProperty("vectors"), "slots-vectors.json").readText()).getJSONArray("cases")
+        assertTrue(cases.length() > 0)
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            assertEquals(c.getInt("slots"), appSlots(c.getLong("stub"), c.getInt("model")), "model ${c.getInt("model")} stub ${c.getLong("stub")}")
+        }
     }
 
     /** order-vectors.json: tools/order-vectors.py, from the SDK's own package.set_order. */
