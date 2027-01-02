@@ -171,6 +171,7 @@
     <string name="cap_notifications">सूचनाएँ</string>
     <string name="cap_notify">सूचनाएँ भेजना</string>
     <string name="cap_media">मीडिया</string>
+    <string name="cap_saved">सहेजे गए अनुरोध: %1$s</string>
     <string name="app_other_watch">%1$s दूसरे मॉडल की घड़ी के लिए बना है और इस घड़ी पर नहीं चलेगा।</string>
     <string name="app_busy">घड़ी पर %1$s या ऐप्स मेन्यू खुला है। वॉच फ़ेस पर लौटें, फिर से कोशिश करें।</string>
     <string name="preview_settings">सेटिंग की झलक</string>
@@ -229,6 +230,7 @@
     <string name="ask_media">%1$s देखना चाहता है कि आपके फ़ोन पर क्या चल रहा है, और उसे कंट्रोल करना चाहता है</string>
     <string name="ask_http">%1$s %2$s से डेटा चाहता है</string>
     <string name="ask_http_write">%1$s %2$s पर डेटा पढ़ना और बदलना चाहता है</string>
+    <string name="ask_saved">%1$s अपने सेटिंग पेज के अनुरोध %2$s पर भेजना चाहता है</string>
     <string name="ask_text">FMC Companion में इसे अनुमति दें या मना करें।</string>
     <string name="find_phone">मेरा फ़ोन ढूँढें</string>
     <string name="find_phone_text">आपकी घड़ी पर %1$s इस फ़ोन को ढूँढ रहा है।</string>

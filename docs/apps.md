@@ -194,13 +194,17 @@ What a store page has, on both platforms, each call a Promise:
 | `fmc.set(key, value)` | Saves it; `""` deletes the key. 1–512 bytes of UTF-8, no control characters but `\n` (a list, one item a line) |
 | `fmc.setHeader(host, name, value)` | A header for the app's requests to that host, a token say; `""` removes it. Kept in the Keychain / SecureStore, never sent to the watch |
 | `fmc.headers(host)` | The names of the headers set for the host, `Authorization` for a sign-in too. No call reads a value back |
-| `fmc.request(method, url, body)` | A web request from the phone, with the host's headers, sign-in and cookies: `{status, body}`, the body as text, at most 256 KiB. For a Test button or a list to pick from |
+| `fmc.request(method, url, body, {keep})` | A web request from the phone, with the host's headers, sign-in and cookies: `{status, body}`, the body as text, at most 256 KiB. `keep`: the reply cut to these fields, from up to 4 MiB (below). For a Test button or a list to pick from |
+| `fmc.saveRequests({name: request})` | Writes down web requests for the watch to send by name (below); null deletes one. All of them or, when one is refused, none |
+| `fmc.savedRequests()` | The names of the saved requests. No call reads one back |
+| `fmc.allow(host)` | Asks the user to allow the saved requests to the host, if they haven't answered yet |
 | `fmc.login(host, {authorize, token, client, scope})` | Signs the user in (below); from then on the app's requests to that host carry the access token |
 | `fmc.logout(host)` | Forgets the sign-in on the phone. The service isn't told |
 | `fmc.haptic(kind)` | A touch felt under the finger, unless the user has them off: `tap` (something is picked up), `tick` (a step passed, a switch flipped), `error` (refused). Newer than the rest: call it as `fmc.haptic?.("tick")` |
 
 A refusal is an Error whose message is `invalid`, `token` (a token given to `set`, it belongs in `setHeader`), `full`,
 `denied` (the user said no, or closed the sign-in) or `failed` (no answer, or the service refused the sign-in).
+`saveRequests` is `invalid` for a request the phone won't keep and `full` past 64 requests or 64 KiB.
 `request` and `login` ask the user to allow the host if they haven't answered yet, the same answer the watch's
 requests need; one they denied before stays denied until they change it on the app's page. Setting a header puts the host on the app's page as waiting for an answer, so the user can allow it before the
 watch asks, and Reset permissions finds the header.
@@ -216,6 +220,39 @@ watch asks, and Reset permissions finds the header.
   }
 </script>
 ```
+
+### Saved requests
+
+What the watch asks of a service is usually a few fixed requests with a number or two in them. Write those down here,
+and the watch sends only a name and the numbers (`http.saved`, [miniapp-rpc.md](miniapp-rpc.md)). The address, the ids and
+a key in the address never cross Bluetooth, and the user allows these requests instead of any request to the host.
+
+```html
+<script>
+  async function save(url, token, light) {
+    const host = new URL(url).hostname
+    await fmc.saveRequests({
+      get1: { method: "GET", url: url + "/api/states/" + light, keep: ["state", "attributes.brightness"] },
+      dim1: {
+        method: "POST", url: url + "/api/services/light/turn_on",
+        body: { entity_id: light, brightness_pct: "$1" }, params: [{ type: "number", min: 1, max: 100 }], keep: [],
+      },
+    })
+    await fmc.setHeader(host, "Authorization", "Bearer " + token)
+    await fmc.allow(host)
+  }
+</script>
+```
+
+The watch sends `dim1`, `40`, and the phone sends `{"entity_id":"light.desk","brightness_pct":40}`. `$1` to `$9` are the
+watch's values, each with a param that limits it. `keep` cuts a long JSON reply to the fields the watch draws; `[]` is no
+reply body, only the status.
+
+- Save the requests before the headers: the app's page then shows the host once, as "Saved requests".
+- A page that deletes a device deletes its requests: `fmc.saveRequests({ get1: null, dim1: null })`.
+- A companion from before this has no `fmc.saveRequests`: check for it and say what to update. The watch gets
+  `BAD_REQUEST` there.
+- A key whose request the watch builds itself (stops near you, say) doesn't fit: that's `http.request`.
 
 ### Signing in
 
@@ -236,7 +273,7 @@ and `token` are the service's two addresses, both https, `client` the client id,
 
 ### Telling the watch
 
-After `set`, `setHeader`, `login` or `logout` the phone sends `R1C` ([miniapp-rpc.md](miniapp-rpc.md), "Settings
+After `set`, `setHeader`, `saveRequests`, `login` or `logout` the phone sends `R1C` ([miniapp-rpc.md](miniapp-rpc.md), "Settings
 changed") to the watch app if it's the one on the screen, half a second after the last call, so one Save is one message.
 
 - The page itself gets no network (a content security policy ahead of its first byte, images from `data:` only), can't

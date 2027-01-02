@@ -1239,8 +1239,8 @@ struct AppView: View {
                                 }
                             }
                         }
-                        if cap.hasPrefix("http:") {
-                            let host = String(cap.dropFirst(5))
+                        if cap.hasPrefix("http:") || cap.hasPrefix("saved:") {
+                            let host = String(cap.drop { $0 != ":" }.dropFirst())
                             NavigationLink(value: "headers:\(name)|\(host)") {
                                 LabeledContent("Headers") {
                                     let n = perms.headers(name, host).count
@@ -1337,7 +1337,8 @@ struct AppView: View {
         case "transcription": String(localized: "Speech transcription")
         case "hosted": String(localized: "Allow audio uploads to your speech provider")
         case "documents": String(localized: "Documents folder")
-        default: cap.hasPrefix("http:") ? String(cap.dropFirst(5)) : cap
+        default: cap.hasPrefix("saved:") ? String(localized: "Saved requests: \(String(cap.dropFirst(6)))")
+            : cap.hasPrefix("http:") ? String(cap.dropFirst(5)) : cap
         }
     }
 

@@ -16,6 +16,8 @@ import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import org.json.JSONArray
 import tools.fmc.companion.wire.RefreshJob
+import tools.fmc.companion.wire.savedHosts
+import tools.fmc.companion.wire.savedMerge
 
 // Who may call which miniapp service (docs/miniapp-rpc.md, "Permissions"). Keyed by the package name in the slot's
 // header. SharedPreferences "grants": "g|pkg|cap" = allowed, "p|pkg|cap" = asked at (ms, pending until answered),
@@ -58,12 +60,13 @@ class Grants(context: Context) {
 
     fun pendingCount(pkg: String) = caps(pkg).count { isPending(pkg, it) }
 
-    /** Forgets every answer, the headers, the sign-ins, the Hosted key and the cookies: the next calls ask again. */
+    /** Forgets every answer, the headers, the saved requests, the sign-ins, the Hosted key and the cookies: the next calls ask again. */
     fun reset(pkg: String) {
-        caps(pkg).filter { it.startsWith("http:") }.map { it.removePrefix("http:") }.forEach {
+        caps(pkg).filter { it.startsWith("http:") || it.startsWith("saved:") }.map { it.substringAfter(':') }.forEach {
             secure["h|$pkg|$it"] = null
             secure["o|$pkg|$it"] = null // Logins
         }
+        secure["q|$pkg"] = null
         secure["g|$pkg"] = null
         secure["speech|$pkg"] = null
         Cookies.clear(pkg)
@@ -103,8 +106,21 @@ class Grants(context: Context) {
     fun setHeader(pkg: String, host: String, header: Pair<String, String>) {
         val others = headers(pkg, host).filter { !it.first.equals(header.first, ignoreCase = true) }
         setHeaders(pkg, host, if (header.second.isEmpty()) others else others + header)
-        if (header.second.isNotEmpty() && "http:$host" !in caps(pkg))
+        if (header.second.isNotEmpty() && "http:$host" !in caps(pkg) && "saved:$host" !in caps(pkg))
             prefs.edit().putLong("p|$pkg|http:$host", System.currentTimeMillis()).apply()
+    }
+
+    /** The requests the app's settings page saved (wire/SavedRequests.kt): they can hold keys and ids. */
+    fun saved(pkg: String): String? = secure["q|$pkg"]
+
+    /** All of the page's patch or, with an RpcError, nothing. Its hosts then wait for an answer on the app's page, as
+     *  [setHeader]'s does. */
+    fun saveRequests(pkg: String, patch: String) {
+        secure["q|$pkg"] = savedMerge(saved(pkg), patch)
+        val e = prefs.edit()
+        for (host in savedHosts(patch)) if ("saved:$host" !in caps(pkg) && of(pkg)["http:$host"] != true)
+            e.putLong("p|$pkg|saved:$host", System.currentTimeMillis())
+        e.apply()
     }
 
     internal fun endpoint(pkg: String): SpeechEndpoint? {
@@ -134,6 +150,7 @@ class Grants(context: Context) {
 /** The ask notification's title: "‹package› wants ‹cap›". */
 fun askTitle(context: Context, pkg: String, cap: String, write: Boolean) = when {
     write -> context.getString(R.string.ask_http_write, pkg, cap.removePrefix("http:"))
+    cap.startsWith("saved:") -> context.getString(R.string.ask_saved, pkg, cap.removePrefix("saved:"))
     cap == "calendar" -> context.getString(R.string.ask_calendar, pkg)
     cap == "location" -> context.getString(R.string.ask_location, pkg)
     cap == "weather" -> context.getString(R.string.ask_weather, pkg)

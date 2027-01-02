@@ -69,6 +69,7 @@ class PhoneServices(private val context: Context, private val grants: Grants) : 
     }
 
     override val state = RpcState(appStorage(context))
+    override fun saved(pkg: String) = grants.saved(pkg)
     override fun saveJob(pkg: String, job: RefreshJob) = Jobs(context).save(pkg, job)
     override fun deleteJob(pkg: String, id: Int) = Jobs(context).delete(pkg, id)
 
@@ -80,8 +81,8 @@ class PhoneServices(private val context: Context, private val grants: Grants) : 
                 listOf(locationRecord(l.latitude, l.longitude, ageMin(l), place))
             }
             Method.WEATHER -> weatherArgs(args)!!.let { (days, hours) -> weather(days.coerceAtMost(7), hours) }
-            Method.HTTP -> http(pkg, HttpCall("GET", String(args), httpHost(args)!!))
-            Method.HTTP_REQUEST -> http(pkg, parseHttpCall(args)!!)
+            Method.HTTP -> watchHttp(pkg, HttpCall("GET", String(args), httpHost(args)!!))
+            Method.HTTP_REQUEST -> watchHttp(pkg, parseHttpCall(args)!!)
             Method.NOTIFICATIONS -> NotificationWatcher.records(context, args.u8(0).coerceIn(1, 10), show)
             Method.MEDIA -> nowPlaying()?.let { listOf(mediaRecord(it)) } ?: emptyList()
             Method.MEDIA_CONTROL -> emptyList<ByteArray>().also { control(args.u8(0)) }
@@ -141,17 +142,17 @@ class PhoneServices(private val context: Context, private val grants: Grants) : 
 
     override suspend fun transcribe(pkg: String, wav: ByteArray) = speech.transcribe(pkg, wav)
 
-    /** With the user's headers for (pkg, host) and its cookie jar; neither goes to the watch or the log. */
-    private suspend fun http(pkg: String, c: HttpCall): List<ByteArray> =
-        fetch(pkg, c, HTTP_BODY_MAX).let { (code, body) -> httpRecords(code, body) }
+    private suspend fun watchHttp(pkg: String, c: HttpCall): List<ByteArray> =
+        http(pkg, c, HTTP_BODY_MAX).let { (code, body) -> httpRecords(code, body) }
 
-    /** (status, body); a body longer than `max` is cut one byte after it. */
-    suspend fun fetch(pkg: String, c: HttpCall, max: Int): Pair<Int, ByteArray> {
+    /** With the user's headers for (pkg, host) and its cookie jar; neither goes to the watch or the log. */
+    override suspend fun http(pkg: String, c: HttpCall, max: Int): Pair<Int, ByteArray> {
         val logins = Logins(context)
         val bearer = logins.bearer(pkg, c.host)
         val r = fetch(c.url, max = max, method = c.method, body = c.body, cookies = Cookies.of(pkg, c.host),
             headers = requestHeaders(grants.headers(pkg, c.host), c.body) + listOfNotNull(bearer?.let { "Authorization" to "Bearer $it" }))
         if (r.first == 401 && bearer != null) logins.refused(pkg, c.host, bearer)
+        if (r.second.size > max) throw RpcError(RpcStatus.TOO_LARGE)
         return r
     }
 

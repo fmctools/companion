@@ -6387,6 +6387,34 @@
         }
       }
     },
+    "Saved requests: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранённые запросы: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збережені запити: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitudes guardadas: %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सहेजे गए अनुरोध: %@"
+          }
+        }
+      }
+    },
     "Screen %lld" : {
       "localizations" : {
         "ru" : {
@@ -9158,6 +9186,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "वेब: %@"
+          }
+        }
+      }
+    },
+    "to send the requests from its settings page to %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "право отправлять запросы со своей страницы настроек на %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "дозвіл надсилати запити зі своєї сторінки налаштувань на %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "enviar las solicitudes de su página de ajustes a %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने सेटिंग पेज के अनुरोध %@ पर भेजने की अनुमति"
           }
         }
       }

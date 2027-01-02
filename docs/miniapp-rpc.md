@@ -57,7 +57,8 @@ Capabilities:
 | `reminders` | `reminders`, `reminders.complete`, `reminders.lists` | iOS: EventKit full access to reminders (`requestFullAccessToReminders`). Android: none, the methods answer `UNAVAILABLE` |
 | `location` | `location` | When In Use, reduced accuracy is enough; `ACCESS_COARSE_LOCATION` |
 | `weather` | `weather` | the same as `location` (the phone needs it; the watch gets no position) |
-| `http:<host>` | `http.get` and `http.request` to that host | — |
+| `http:<host>` | `http.get` and `http.request` to that host, and its saved requests | — |
+| `saved:<host>` | `http.saved` to that host: only what the app's settings page wrote | — |
 | `notifications` | `notifications` | Android: notification listener access. iOS: none possible, the method answers `UNAVAILABLE` |
 | `media` | `media.now_playing`, `media.control` | Android: notification listener access (the same switch as `notifications`). iOS: none possible, the methods answer `UNAVAILABLE` |
 | `notify` | `notify` | iOS: notification authorization (a turned-off one drops it silently); Android: `POST_NOTIFICATIONS` |
@@ -181,6 +182,7 @@ Characters the watch has no glyph for stay as they are (they draw as `?`).
 | `0x40` | `http.get` | `http:<host>` |
 | `0x41` | `http.request` | `http:<host>` |
 | `0x42` | `audio.transcribe` | `transcription` |
+| `0x43` | `http.saved` | `saved:<host>` or `http:<host>` |
 | `0x50` | `notifications` | `notifications` |
 | `0x51` | `notify` | `notify` |
 | `0x60` | `storage.get` | — |
@@ -195,7 +197,7 @@ Characters the watch has no glyph for stay as they are (they draw as `?`).
 ### `0x01 caps`
 
 Args: none. One record: the method ids this package may call now (granted and OS permission on), one byte each,
-without `0x01` itself; `0x40` and `0x41` when any host is granted; the methods without a cap of their own (`0x60`–`0x62`, `0x70`, `0x90`, `0x91`) always,
+without `0x01` itself; `0x40` and `0x41` when any `http:<host>` is granted, `0x43` when any `http:<host>` or `saved:<host>` is; the methods without a cap of their own (`0x60`–`0x62`, `0x70`, `0x90`, `0x91`) always,
 after the others.
 `0x42` is listed when `transcription` is granted. A miniapp calls it at start to tell "allow on your phone" from an empty result.
 
@@ -343,11 +345,11 @@ GET without the body, as browsers do.
 
 #### Headers and cookies
 
-Kept on the phone per (package, host) and put on `http.get` and `http.request` to that host. They never go to the
-watch, and the phone never logs them.
+Kept on the phone per (package, host) and put on `http.get`, `http.request` and `http.saved` to that host. They
+never go to the watch, and the phone never logs them.
 
 - **Headers.** The user types name/value pairs (`Authorization: Bearer …`) on the app's page, under its
-  `http:<host>` row, "Headers". iOS keeps them in the Keychain, Android in SecureStore (AES-GCM under a Keystore
+  `http:<host>` or `saved:<host>` row, "Headers". iOS keeps them in the Keychain, Android in SecureStore (AES-GCM under a Keystore
   key). `User-Agent: FMC-Companion` unless the user sets their own. `Content-Type: application/json` when the body
   starts with `{` or `[` and the user set no `Content-Type`.
 - **Cookies.** A jar per (package, host): what the host sets comes back on the next request. In memory, so a login
@@ -420,6 +422,56 @@ them.
   `SPEECH_EMPTY` (`audio.transcript` vectors). `401`/`403` is `DENIED`; `413` `TOO_LARGE`; `429`, another status, no
   network or timeout is `UNAVAILABLE`. After the permitted providers have failed, the final error is terminal for that operation. Start a new recording to retry. On success the open stream is dropped and the transcript cached per package and `op` for `result`
   polling.
+
+### `0x43 http.saved`
+
+A web request the app's settings page wrote down on the phone (`fmc.saveRequests`, [apps.md](apps.md), "Saved
+requests"). The watch names it and gives its values: the address, the ids and any key in it stay on the phone, and
+with only `saved:<host>` allowed, nothing the watch sends, or anyone who speaks for it, reaches that host except
+those requests. Args, one message (`saved` vectors, `calls`):
+
+| Field | Meaning |
+|---|---|
+| `name_len:u8 ‖ name` | the request's name, as a `storage` key: 1–16 bytes |
+| `len:u8 ‖ value`, once per param | the values for `$1`, `$2` …, as UTF-8 text: `40`, `21.5`, `milk` |
+
+The reply is `http.get`'s: `code:u16 ‖ length:u16`, then the body in 121-byte chunks; a body over 3751 bytes is
+`TOO_LARGE`. A request with `keep` has its reply cut on the phone first, from up to 1 MiB.
+
+| Status | When |
+|---|---|
+| 7 `NOT_FOUND` | the page saved no request of that name: the app's settings aren't filled in on this phone |
+| 1 `BAD_REQUEST` | a value is missing, extra, out of its range or too long, or would go up in the path (`..`); also a companion from before this method |
+| 4 `ASK`, 2 `DENIED` | as for any method, for `saved:<host>` |
+
+They're checked in that order, so a wrong value asks the user nothing.
+
+**What the page saves**, per package, as one JSON object of up to 64 requests and 64 KiB, in the Keychain or
+SecureStore:
+
+| Field | Meaning |
+|---|---|
+| `method` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| `url` | `https://`, ≤ 2048 bytes of printable ASCII, no fragment. A place for a value only after the host: a value can't change where the request goes |
+| `body` | text, ≤ 4096 bytes; none on a GET |
+| `params` | up to 9: `{"type":"number","min":1,"max":100}` or `{"type":"text","max":20}` (bytes, ≤ 100) |
+| `keep` | up to 16 fields of a JSON reply, a dot goes into an object: `["state","attributes.brightness"]`. `[]`: only the status. Missing: the whole reply |
+
+- **Values.** `$1`–`$9` in `url` and `body` are replaced in one pass, so a value with `$2` in it stays text. A number is
+  JSON's own, with at most 9 digits and 3 decimals, and goes in as it is. A text is percent-encoded in the address
+  and in a body that isn't JSON; in a JSON body (it starts with `{` or `[`) it's escaped, and its place has to be inside
+  a string. `"$1"` as a whole string with a number param becomes the bare number: `"brightness_pct":"$1"` is sent as
+  `"brightness_pct":40`.
+- **`keep`.** An object becomes a flat one of the fields it has, in `keep`'s order:
+  `{"state":"on","attributes.brightness":128}`. An array becomes an array of those, for its objects. A reply that isn't
+  JSON becomes an empty body.
+- **Permission.** `saved:<host>` is narrower than `http:<host>`, and the app's page shows it as "Saved requests". The ask
+  says the app wants to send the requests from its settings page. `http:<host>` covers it when it has no answer of its
+  own. The other way round, once the user answered for `saved:<host>` and not for `http:<host>`, an `http.get`,
+  `http.request` or job of the watch's to that host is `DENIED` with no ask. So an app uses one or the other per host.
+- The host's headers, sign-in and cookies go along ("Headers and cookies" above). Reset permissions and Delete from the Watch clear the
+  requests too.
+- Long text a user dictates doesn't fit one message: that stays with `http.request`. Jobs take no saved requests.
 
 ### `0x60 storage.get`, `0x61 storage.put`, `0x62 storage.delete`
 

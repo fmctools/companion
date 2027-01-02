@@ -338,9 +338,15 @@ private let rv = RPCVectors.shared
          noHours ? nil : WeatherHours(hour: 22, hours: (0..<48).map { WeatherHour(temp: Double($0), code: 3, precip: 10, night: $0 < 9) }),
          (0..<10).map { WeatherDay(day: $0, min: 0, max: 1, code: 0, precip: 0) })
     }
-    func http(_ call: HTTPCall, package: String) async throws -> (code: Int, body: Data) {
+    var limits: [Int] = []
+    var saved: String?
+    func savedRequests(_ package: String) -> String? { saved }
+    var reply = Data("ok".utf8)
+    func http(_ call: HTTPCall, package: String, limit: Int) async throws -> (code: Int, body: Data) {
         calls.append(call)
-        return (200, Data("ok".utf8))
+        limits.append(limit)
+        if reply.count > limit { throw RPCStatus.tooLarge }
+        return (200, reply)
     }
     var wavs: [Data] = []
     var transcript = "hello"
@@ -408,7 +414,7 @@ private func ask(_ host: FakeHost, _ m: Data, package: String? = "weather.app",
     h.given["weather.app"] = ["calendar": true, "http:example.com": true]
     h.osOff = ["calendar"]
     #expect(await ask(h, cal)?.0 == .denied, "OS permission off")
-    #expect(await ask(h, call(RPCMethod.caps))?.1 == [Data([RPCMethod.http, RPCMethod.httpRequest]) + storageIDs])
+    #expect(await ask(h, call(RPCMethod.caps))?.1 == [Data([RPCMethod.http, RPCMethod.httpRequest, RPCMethod.httpSaved]) + storageIDs])
 
     h.osOff = []
     h.events = [
@@ -420,7 +426,7 @@ private func ask(_ host: FakeHost, _ m: Data, package: String? = "weather.app",
     #expect(s == .ok)
     #expect(records.map { $0[0] } == [0, 1], "sorted, all-day first in a day, cut to limit")
     #expect(records.allSatisfy { $0[5] & 4 != 0 && $0.count == 8 }, "text hidden by default")
-    #expect(await ask(h, call(RPCMethod.caps))?.1 == [Data([RPCMethod.calendar, RPCMethod.http, RPCMethod.httpRequest]) + storageIDs])
+    #expect(await ask(h, call(RPCMethod.caps))?.1 == [Data([RPCMethod.calendar, RPCMethod.http, RPCMethod.httpRequest, RPCMethod.httpSaved]) + storageIDs])
 }
 
 @Test @MainActor func rpcBadRequests() async {

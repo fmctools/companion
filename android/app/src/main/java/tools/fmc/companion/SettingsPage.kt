@@ -27,13 +27,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import tools.fmc.companion.wire.KEEP_PAGE_DOWNLOAD_MAX
 import tools.fmc.companion.wire.OAuthRequest
 import tools.fmc.companion.wire.KeyValueStore
 import tools.fmc.companion.wire.RpcError
+import tools.fmc.companion.wire.RpcStatus
+import tools.fmc.companion.wire.capGrant
 import tools.fmc.companion.wire.headerHost
 import tools.fmc.companion.wire.looksSecret
+import tools.fmc.companion.wire.SETTINGS_REPLY_MAX
+import tools.fmc.companion.wire.keepFields
+import tools.fmc.companion.wire.savedNames
 import tools.fmc.companion.wire.settingValue
 import tools.fmc.companion.wire.settingsCall
 import tools.fmc.companion.wire.settingsDocument
@@ -43,10 +50,10 @@ import tools.fmc.companion.wire.storageKey
 /** A watch app's own settings page (docs/apps.md, "Settings pages"). */
 @Composable
 fun SettingsPageScreen(pkg: String, html: String, back: () -> Unit, bundled: Boolean = false, preview: Boolean = false) = key(pkg, html, bundled, preview) {
-    var asking by remember { mutableStateOf<Pair<String, CompletableDeferred<Boolean>>?>(null) }
-    asking?.let { (host, answer) ->
+    var asking by remember { mutableStateOf<Triple<String, Boolean, CompletableDeferred<Boolean>>?>(null) }
+    asking?.let { (host, saved, answer) ->
         val done = { yes: Boolean -> asking = null; answer.complete(yes); Unit }
-        AlertDialog(onDismissRequest = { done(false) }, title = { Text(stringResource(R.string.ask_http_write, pkg, host)) },
+        AlertDialog(onDismissRequest = { done(false) }, title = { Text(stringResource(if (saved) R.string.ask_saved else R.string.ask_http_write, pkg, host)) },
             confirmButton = { TextButton({ done(true) }) { Text(stringResource(R.string.allow)) } },
             dismissButton = { TextButton({ done(false) }) { Text(stringResource(R.string.dont_allow)) } })
     }
@@ -64,8 +71,8 @@ fun SettingsPageScreen(pkg: String, html: String, back: () -> Unit, bundled: Boo
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
                 }
-                addJavascriptInterface(SettingsBridge(context, pkg, this, bundled, preview) { host ->
-                    CompletableDeferred<Boolean>().also { asking = host to it }.await()
+                addJavascriptInterface(SettingsBridge(context, pkg, this, bundled, preview) { host, saved ->
+                    CompletableDeferred<Boolean>().also { asking = Triple(host, saved, it) }.await()
                 }, "fmcNative")
                 loadDataWithBaseURL(null, settingsDocument(html), "text/html", "utf-8", null)
             }
@@ -108,7 +115,7 @@ internal class PageValues(private val pkg: String, private val store: KeyValueSt
  *  send requests with them to hosts the user allows (`confirm` asks), and make the phone tick. Refusals reach the page as an Error with
  *  [Refused]'s message. */
 class SettingsBridge(private val context: Context, private val pkg: String, private val view: WebView,
-                     bundled: Boolean, preview: Boolean, private val confirm: suspend (String) -> Boolean) {
+                     bundled: Boolean, preview: Boolean, private val confirm: suspend (String, Boolean) -> Boolean) {
     private val values = PageValues(pkg, appStorage(context), bundled, preview)
     private val grants by lazy { Grants(context) }
     private val logins by lazy { Logins(context) }
@@ -121,7 +128,7 @@ class SettingsBridge(private val context: Context, private val pkg: String, priv
         val a = JSONArray(json).let { j -> List(j.length()) { j.getString(it) } }
         if (!values.allows(a.firstOrNull()))
             return JSONObject().put("error", "denied").toString()
-        if (a.first() != "request" && a.first() != "login") return answer(a) { run(a) }
+        if (a.first() !in listOf("request", "login", "allow")) return answer(a) { run(a) }
         // not the screen's scope: a sign-in ends well even when the screen is gone
         CoroutineScope(Dispatchers.Main).launch {
             val r = answer(a) { runLater(a) }
@@ -131,7 +138,7 @@ class SettingsBridge(private val context: Context, private val pkg: String, priv
     }
 
     private inline fun answer(a: List<String>, run: () -> Any?): String = runCatching { JSONObject().put("value", run()) }
-        .onSuccess { if (!values.preview && a.first() in listOf("set", "setHeader", "login", "logout")) RpcService.changed(context, pkg) }
+        .onSuccess { if (!values.preview && a.first() in listOf("set", "setHeader", "saveRequests", "login", "logout")) RpcService.changed(context, pkg) }
         .getOrElse { JSONObject().put("error", (it as? Refused)?.message ?: "invalid") }.toString()
 
     private fun host(text: String) = headerHost(text) ?: throw Refused("invalid")
@@ -145,6 +152,11 @@ class SettingsBridge(private val context: Context, private val pkg: String, priv
             grants.setHeader(pkg, host(a[1]), settingsHeader(a[2], a[3]) ?: throw Refused("invalid"))
             null
         }
+        "saveRequests" to 2 -> {
+            try { grants.saveRequests(pkg, a[1]) } catch (e: RpcError) { throw Refused(if (e.status == RpcStatus.TOO_LARGE) "full" else "invalid") }
+            null
+        }
+        "savedRequests" to 1 -> JSONArray(savedNames(grants.saved(pkg)))
         "logout" to 2 -> {
             logins.set(pkg, host(a[1]), null)
             null
@@ -163,17 +175,19 @@ class SettingsBridge(private val context: Context, private val pkg: String, priv
     }
 
     private suspend fun runLater(a: List<String>): Any? = when (a.first() to a.size) {
-        "request" to 4 -> {
-            val c = settingsCall(a[1], a[2], a[3]) ?: throw Refused("invalid")
+        "request" to 5 -> {
+            val (c, keep) = settingsCall(a[1], a[2], a[3], a[4]) ?: throw Refused("invalid")
             allow(host(c.host))
-            val (code, body) = try {
-                PhoneServices(context, grants).fetch(pkg, c, 256 shl 10)
+            val (code, got) = try {
+                PhoneServices(context, grants).http(pkg, c, if (keep == null) SETTINGS_REPLY_MAX else KEEP_PAGE_DOWNLOAD_MAX)
             } catch (_: Exception) {
                 throw Refused("failed")
             }
-            if (body.size > 256 shl 10) throw Refused("failed")
+            val body = keep?.let { withContext(Dispatchers.Default) { keepFields(got, it) } } ?: got // up to 4 MiB of JSON
+            if (body.size > SETTINGS_REPLY_MAX) throw Refused("failed")
             JSONObject().put("status", code).put("body", String(body))
         }
+        "allow" to 2 -> { allow(host(a[1]), saved = true); null }
         "login" to 6 -> {
             val r = OAuthRequest(a[2], a[3], a[4], a[5])
             val host = host(a[1])
@@ -185,9 +199,11 @@ class SettingsBridge(private val context: Context, private val pkg: String, priv
         else -> throw Refused("invalid")
     }
 
-    /** The user's answer for `host`, asked here when there is none; Don't Allow only says no to this once. */
-    private suspend fun allow(host: String) = asking.withLock {
-        val answer = grants.of(pkg)["http:$host"] ?: confirm(host).also { if (it) grants.set(pkg, "http:$host", true) }
+    /** The user's answer for `host`, asked here when there is none; Don't Allow only says no to this once. `saved`: asks
+     *  for the saved requests only, which is enough for the page's own too. */
+    private suspend fun allow(host: String, saved: Boolean = false) = asking.withLock {
+        val answer = capGrant(grants.of(pkg), "saved:$host")
+            ?: confirm(host, saved).also { if (it) grants.set(pkg, if (saved) "saved:$host" else "http:$host", true) }
         if (!answer) throw Refused("denied")
     }
 }

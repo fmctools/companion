@@ -58,26 +58,28 @@ struct SettingsPage: UIViewRepresentable {
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard message.frameInfo.isMainFrame, let a = message.body as? [String] else { return (nil, "invalid") }
         let r = await call(a)
-        if !preview, r.1 == nil, ["set", "setHeader", "login", "logout"].contains(a.first) { RPCListener.shared.changed(package) }
+        if !preview, r.1 == nil, ["set", "setHeader", "saveRequests", "login", "logout"].contains(a.first) { RPCListener.shared.changed(package) }
         return r
     }
 
-    /// The user's answer for `host`, asked here when there is none; Don't Allow only says no to this once.
-    private func allowed(_ host: String) async -> Bool {
+    /// The user's answer for `host`, asked here when there is none; Don't Allow only says no to this once. `saved`:
+    /// asks for the saved requests only, which is enough for the page's own too.
+    private func allowed(_ host: String, saved: Bool = false) async -> Bool {
         let before = asking
         let t = Task {
             _ = await before?.value
-            if let answer = Permissions.shared.grants(package)["http:\(host)"] { return answer }
+            if let answer = capGrant(Permissions.shared.grants(package), "saved:\(host)") { return answer }
             guard var top = view?.window?.rootViewController else { return false }
             while let next = top.presentedViewController { top = next }
             let yes = await withCheckedContinuation { c in
-                let a = UIAlertController(title: String(localized: "\(package) wants to read and change data on \(host)"),
+                let a = UIAlertController(title: saved ? String(localized: "\(package) wants \(Permissions.label("saved:\(host)"))")
+                                              : String(localized: "\(package) wants to read and change data on \(host)"),
                                           message: nil, preferredStyle: .alert)
                 a.addAction(UIAlertAction(title: String(localized: "Don't Allow"), style: .cancel) { _ in c.resume(returning: false) })
                 a.addAction(UIAlertAction(title: String(localized: "Allow"), style: .default) { _ in c.resume(returning: true) })
                 top.present(a, animated: true)
             }
-            if yes { Permissions.shared.set(package, "http:\(host)", true) }
+            if yes { Permissions.shared.set(package, saved ? "saved:\(host)" : "http:\(host)", true) }
             return yes
         }
         asking = t
@@ -112,11 +114,25 @@ struct SettingsPage: UIViewRepresentable {
             guard let host = headerHost(a[1]), let h = settingsHeader(a[2], a[3]) else { return (nil, "invalid") }
             Permissions.shared.setHeader(package, host, h)
             return (NSNull(), nil)
-        case ("request", 4):
-            guard let c = settingsCall(a[1], a[2], a[3]), headerHost(c.host) != nil else { return (nil, "invalid") }
+        case ("saveRequests", 2):
+            do { try Permissions.shared.saveRequests(package, a[1]) } catch {
+                return (nil, error is Permissions.NotSaved ? "failed" : error as? RPCStatus == .tooLarge ? "full" : "invalid")
+            }
+            return (NSNull(), nil)
+        case ("savedRequests", 1):
+            return (savedNames(Permissions.shared.saved(package)), nil)
+        case ("allow", 2):
+            guard let host = headerHost(a[1]) else { return (nil, "invalid") }
+            return await allowed(host, saved: true) ? (NSNull(), nil) : (nil, "denied")
+        case ("request", 5):
+            guard let (c, keep) = settingsCall(a[1], a[2], a[3], a[4]), headerHost(c.host) != nil else { return (nil, "invalid") }
             guard await allowed(c.host) else { return (nil, "denied") }
-            guard let r = try? await PhoneServices.shared.http(c, package: package, limit: 256 << 10) else { return (nil, "failed") }
-            return (["status": r.code, "body": String(decoding: r.body, as: UTF8.self)] as [String: Any], nil)
+            guard let r = try? await PhoneServices.shared.http(c, package: package, limit: keep == nil ? settingsReplyMax : keepPageDownloadMax)
+            else { return (nil, "failed") }
+            // off the main actor: up to 4 MiB of JSON
+            let body = if let keep { await Task.detached { keepFields(r.body, keep) }.value } else { r.body }
+            guard body.count <= settingsReplyMax else { return (nil, "failed") }
+            return (["status": r.code, "body": String(decoding: body, as: UTF8.self)] as [String: Any], nil)
         case ("login", 6):
             guard let host = headerHost(a[1]), let r = OAuthRequest(authorize: a[2], token: a[3], client: a[4], scope: a[5])
             else { return (nil, "invalid") }

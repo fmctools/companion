@@ -977,8 +977,8 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                                     if (on) askOs(cap)
                                 })
                             }
-                            if (cap.startsWith("http:")) {
-                                val host = cap.removePrefix("http:")
+                            if (cap.startsWith("http:") || cap.startsWith("saved:")) {
+                                val host = cap.substringAfter(':')
                                 val n = grants.headers(name, host).size
                                 Row(Modifier.fillMaxWidth().padding(start = 50.dp).clickable { open("headers:$name|$host") },
                                     verticalAlignment = Alignment.CenterVertically) {
@@ -1073,7 +1073,7 @@ fun capTitle(cap: String) = when (cap) {
     "transcription" -> str(R.string.cap_transcription)
     "hosted" -> str(R.string.cap_hosted)
     "documents" -> str(R.string.cap_documents)
-    else -> cap.removePrefix("http:")
+    else -> if (cap.startsWith("saved:")) str(R.string.cap_saved, cap.removePrefix("saved:")) else cap.removePrefix("http:")
 }
 
 @Composable
