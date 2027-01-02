@@ -101,7 +101,8 @@ struct SettingsPage: UIViewRepresentable {
             guard await allowed(c.host) else { return (nil, "denied") }
             guard let r = try? await PhoneServices.shared.http(c, package: package, limit: keep == nil ? settingsReplyMax : keepPageDownloadMax)
             else { return (nil, "failed") }
-            let body = keep.map { keepFields(r.body, $0) } ?? r.body
+            // off the main actor: up to 4 MiB of JSON
+            let body = if let keep { await Task.detached { keepFields(r.body, keep) }.value } else { r.body }
             guard body.count <= settingsReplyMax else { return (nil, "failed") }
             return (["status": r.code, "body": String(decoding: body, as: UTF8.self)] as [String: Any], nil)
         case ("login", 6):

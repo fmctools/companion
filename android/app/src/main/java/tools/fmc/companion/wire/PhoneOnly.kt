@@ -41,13 +41,23 @@ class PhoneOnlyCall(val call: HttpCall, val keep: List<String>?, val values: Map
     /** The longest body to read before the cut. */
     val downloadMax get() = if (keep == null) HTTP_BODY_MAX else KEEP_DOWNLOAD_MAX
 
-    /** The reply as the watch gets it: cut to `keep`, then every value put in replaced by its `$_key$`. */
+    /** The reply as the watch gets it: cut to `keep`, then every value put in (3 bytes or more) replaced by its
+     *  `$_key$`: inside the strings of a JSON reply, however they are escaped, and anywhere in another one. */
     fun reply(body: ByteArray): ByteArray {
-        var out = keep?.let { keepFields(body, it) } ?: body
-        for ((name, value) in values.entries.sortedByDescending { it.value.size }) {
-            if (value.size >= 3) out = replacing(out, value, "\$$name\$".toByteArray())
+        val d = keep?.let { keepFields(body, it) } ?: body
+        val marks = values.entries.filter { it.value.size >= 3 }.sortedWith(compareBy({ -it.value.size }, { it.key }))
+            .map { it.value to "\$${it.key}\$".toByteArray() }
+        if (marks.isEmpty()) return d
+        val strings = jsonStrings(d) ?: return replacing(d, marks)
+        val out = java.io.ByteArrayOutputStream(d.size)
+        var from = 0
+        for (r in strings) {
+            out.write(d, from, r.first - from)
+            out.write(scrubString(d.copyOfRange(r.first, r.last + 1), marks) ?: return replacing(d, marks))
+            from = r.last + 1
         }
-        return out
+        out.write(d, from, d.size - from)
+        return out.toByteArray()
     }
 }
 
@@ -57,7 +67,7 @@ private fun utf8(b: ByteArray): String? =
 /** A watch app's request with each `$_key$` put in from the app's storage (`value`). Only a request whose address
  *  starts with one may name others: then that value is the whole start of the address, a saved `https://host`, and
  *  the rest go only to that host (percent-encoded in the address, as is in the body). BAD_REQUEST: a value that isn't
- *  there, a `$_key$` anywhere else, or an address that isn't https after it. */
+ *  there, a `$_key$` anywhere else, a start that isn't an https address, or anything but `/`, `?` or `#` after it. */
 fun phoneOnlyCall(method: String, url: ByteArray, body: ByteArray, value: (String) -> ByteArray?): PhoneOnlyCall {
     val bad = RpcError(RpcStatus.BAD_REQUEST)
     val text = utf8(url) ?: throw bad
@@ -73,7 +83,10 @@ fun phoneOnlyCall(method: String, url: ByteArray, body: ByteArray, value: (Strin
     val first = mark(filled)
     if (first != null && first.second.first == 0) {
         val start = take(first.first)
-        filled = start + fill(filled.substring(first.second.last + 1)) { percentEncode(take(it)) }
+        val rest = filled.substring(first.second.last + 1)
+        // the value ends the host: `$_ha$.evil.com` and `$_ha$@evil.com` would be another one
+        if (httpHost(start.toByteArray(), max = Int.MAX_VALUE) == null || (rest.isNotEmpty() && rest[0] !in "/?#")) throw bad
+        filled = start + fill(rest) { percentEncode(take(it)) }
         bodyText = bodyText?.let { b -> fill(b) { take(it) } }
     } else if (first != null || bodyText?.let(::mark) != null) {
         throw bad
@@ -156,15 +169,47 @@ fun keepFields(body: ByteArray, fields: List<String>): ByteArray {
     }.toByteArray()
 }
 
-private fun replacing(d: ByteArray, what: ByteArray, with: ByteArray): ByteArray {
-    val out = java.io.ByteArrayOutputStream()
+private const val JSON_MARKS = "{}[],: \t\r\n"
+private val JSON_WORD = Regex("-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?|true|false|null")
+
+/** Where the strings of a JSON text are, quotes included; null: not JSON (a word it doesn't have, an open string). */
+private fun jsonStrings(d: ByteArray): List<IntRange>? {
+    val out = mutableListOf<IntRange>()
     var i = 0
     while (i < d.size) {
-        if (i + what.size <= d.size && (what.indices).all { d[i + it] == what[it] }) {
-            out.write(with); i += what.size
-        } else {
-            out.write(d[i].toInt()); i++
+        val start = i
+        when (d[i].toInt().toChar()) {
+            '"' -> {
+                i++
+                while (i < d.size && d[i] != '"'.code.toByte()) i += if (d[i] == '\\'.code.toByte()) 2 else 1
+                if (i >= d.size) return null
+                out += start..i++
+            }
+            in JSON_MARKS -> i++
+            else -> {
+                while (i < d.size && d[i].toInt().toChar().let { it != '"' && it !in JSON_MARKS }) i++
+                if (!JSON_WORD.matches(String(d, start, i - start))) return null
+            }
         }
+    }
+    return out
+}
+
+/** A JSON string (with its quotes) without the values; one with escapes is read first. null: not a string after all. */
+private fun scrubString(s: ByteArray, marks: List<Pair<ByteArray, ByteArray>>): ByteArray? {
+    if ('\\'.code.toByte() !in s) return replacing(s, marks)
+    val text = runCatching { JSONTokener(utf8(s)!!).nextValue() as String }.getOrNull()?.toByteArray() ?: return null
+    val out = replacing(text, marks)
+    return if (out.contentEquals(text)) s else json(String(out)).toByteArray()
+}
+
+/** `d` with each value (longest first) replaced by its mark, in one pass: a mark is never searched again. */
+private fun replacing(d: ByteArray, marks: List<Pair<ByteArray, ByteArray>>): ByteArray {
+    val out = java.io.ByteArrayOutputStream(d.size)
+    var i = 0
+    while (i < d.size) {
+        val m = marks.firstOrNull { (what, _) -> i + what.size <= d.size && what.indices.all { d[i + it] == what[it] } }
+        if (m == null) out.write(d[i++].toInt()) else { out.write(m.second); i += m.first.size }
     }
     return out.toByteArray()
 }

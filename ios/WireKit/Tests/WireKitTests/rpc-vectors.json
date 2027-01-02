@@ -1131,7 +1131,8 @@
    "_e0": "light.reading_lamp",
    "_e1": "switch.kettle",
    "_x": "a b/c?d",
-   "score": "7"
+   "score": "7",
+   "_s": "https:"
   },
   "watch_storage": {
    "read": [
@@ -1242,6 +1243,46 @@
      "5231510a40245f6861242f61236b6565703d73746174652c2c78"
     ],
     "bad": true
+   },
+   {
+    "note": "a query right after the saved address",
+    "messages": [
+     "5231510b40245f6861243f69643d245f653024"
+    ],
+    "request": {
+     "method": "GET",
+     "url": "https://ha.example.net?id=light.reading_lamp",
+     "body": ""
+    },
+    "keep": null
+   },
+   {
+    "note": "more of a name after the saved address: another host",
+    "messages": [
+     "5231510c40245f6861242e6578616d706c652e636f6d2f245f653024"
+    ],
+    "bad": true
+   },
+   {
+    "note": "the saved address as a user name: another host",
+    "messages": [
+     "5231510d40245f686124406578616d706c652e636f6d2f245f653024"
+    ],
+    "bad": true
+   },
+   {
+    "note": "a port after the saved address: another service",
+    "messages": [
+     "5231510e40245f6861243a383434332f245f653024"
+    ],
+    "bad": true
+   },
+   {
+    "note": "a saved value without a host",
+    "messages": [
+     "5231510f40245f73242f2f6578616d706c652e636f6d2f245f653024"
+    ],
+    "bad": true
    }
   ],
   "keep": [
@@ -1313,6 +1354,41 @@
     },
     "body": "{\"state\":\"on\"}",
     "out": "{\"state\":\"on\"}"
+   },
+   {
+    "note": "an escaped string is read first, the others stay as they were",
+    "values": {
+     "_ha": "https://ha.example.net"
+    },
+    "body": "{\"u\":\"https:\\/\\/ha.example.net\\/x\",\"v\":\"a\\/b\"}",
+    "out": "{\"u\":\"$_ha$/x\",\"v\":\"a\\/b\"}"
+   },
+   {
+    "note": "a JSON number stays, the same in a string goes",
+    "values": {
+     "_n": "128"
+    },
+    "body": "{\"brightness\":128,\"id\":\"128\"}",
+    "out": "{\"brightness\":128,\"id\":\"$_n$\"}"
+   },
+   {
+    "note": "a reply that isn't JSON: anywhere",
+    "values": {
+     "_ha": "https://ha.example.net",
+     "_ip": "192.168.1.5"
+    },
+    "body": "192.168.1.5 is not \"https://ha.example.net",
+    "out": "$_ip$ is not \"$_ha$"
+   },
+   {
+    "note": "the longest value first, and a mark is not searched again",
+    "values": {
+     "_a": "lamp",
+     "_b": "light.lamp",
+     "_c": "_b$"
+    },
+    "body": "[\"light.lamp\",\"lamp\"]",
+    "out": "[\"$_b$\",\"$_a$\"]"
    }
   ]
  }

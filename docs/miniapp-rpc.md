@@ -367,16 +367,21 @@ and what the server says about them beyond what the watch shows (`phone_only` ve
   (`https://host:port`, a path if any), and the others are put in after it, percent-encoded in the address and as is
   in the body. `$_ha$/api/states/$_e3$` with `_ha` = `https://ha.example.net:8123` and `_e3` = `light.desk` goes
   out as `https://ha.example.net:8123/api/states/light.desk`. The cap, the ask, the headers and the cookies are the
-  filled host's. A name with no value saved, a `$_key$` in a request whose address doesn't start with one, or an
-  address that isn't https once filled is `BAD_REQUEST`. So a value only ever goes to the host the page saved.
+  filled host's. What follows the first value must be nothing or start with `/`, `?` or `#`, so the watch can't make
+  it another host (`$_ha$.example.com`, `$_ha$@example.com`) or port. That, a name with no value saved, a `$_key$` in a
+  request whose address doesn't start with one, or a first value that isn't an https address is `BAD_REQUEST`. So a
+  value only ever goes to an address the page saved.
 - **Cut by the phone.** `#keep=` at the end of the address (the fragment, which no server sees) names the fields of
   a JSON reply the watch gets, at most 16, each 1–64 bytes of `A–Z a–z 0–9 _ - .`, a dot going into an object:
   `#keep=state,attributes.brightness`. An object comes back flat, with only the fields it has, in that order:
   `{"state":"on","attributes.brightness":128}`; `null` stays. An array comes back as an array of such objects (its
   other items dropped). `#keep=` with no fields: no body. A reply that isn't JSON: no body. With `#keep=` the phone
   reads up to 1 MiB before the cut; the 3751-byte limit applies to what is left. Any https address may carry it.
-- **Never back.** Every value put in (3 bytes or more) is replaced by its `$_key$` in the reply before it goes to the
-  watch, so a server that echoes the request can't send it there.
+- **Not echoed.** Every value put in (3 bytes or more) is replaced by its `$_key$` in the reply before it goes to the
+  watch: in a JSON reply inside its strings, however they are escaped (a number stays a number), in any other reply
+  anywhere. This is for a server that repeats the request, not a filter for what it knows: part of a value (the host
+  without `https://`), another spelling or other ids still go through, so cut the reply with `#keep=` to what the watch
+  shows.
 - A job (`job.set`) runs its request as written: no values, no cut.
 - A companion from before this has no `_` keys for the watch to miss, but it sends `$_key$` as is and refuses the
   address as not https: `BAD_REQUEST`. A settings page knows by `fmc.phoneOnly` (true) and says to update instead of

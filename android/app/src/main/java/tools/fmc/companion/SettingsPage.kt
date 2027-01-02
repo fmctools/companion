@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import tools.fmc.companion.wire.KEEP_PAGE_DOWNLOAD_MAX
@@ -152,7 +153,7 @@ class SettingsBridge(private val context: Context, private val pkg: String, priv
             } catch (_: Exception) {
                 throw Refused("failed")
             }
-            val body = keep?.let { keepFields(got, it) } ?: got
+            val body = keep?.let { withContext(Dispatchers.Default) { keepFields(got, it) } } ?: got // up to 4 MiB of JSON
             if (body.size > SETTINGS_REPLY_MAX) throw Refused("failed")
             JSONObject().put("status", code).put("body", String(body))
         }

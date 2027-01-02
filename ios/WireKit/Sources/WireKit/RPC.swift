@@ -591,7 +591,8 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
         let p = try phoneOnlyCall(method: sent.method, url: sent.url, body: sent.body) { host.state.storage.get(package, $0) }
         try permit("http:\(p.call.host)")
         let r = try await host.http(p.call, package: package, limit: p.downloadMax)
-        return try httpRecords(code: r.code, body: p.reply(r.body))
+        // off the main actor: up to 1 MiB of JSON
+        return try httpRecords(code: r.code, body: await Task.detached { p.reply(r.body) }.value)
     case RPCMethod.audio:
         let audio = host.state.audio
         guard let step = a.first else { throw RPCStatus.badRequest }

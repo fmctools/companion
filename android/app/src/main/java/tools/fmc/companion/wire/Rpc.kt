@@ -473,10 +473,11 @@ private suspend fun answerHttp(pkg: String, method: Int, args: ByteArray, phone:
         true -> if (!phone.osAllows(cap)) throw RpcError(RpcStatus.DENIED)
     }
     // not a child of the caller: a service stuck in blocking I/O must not hold the reply past the budget
-    val run = CoroutineScope(Dispatchers.IO).async { runCatching { phone.http(pkg, p.call, p.downloadMax) } }
+    val run = CoroutineScope(Dispatchers.IO).async {
+        runCatching { phone.http(pkg, p.call, p.downloadMax).let { (code, body) -> httpRecords(code, p.reply(body)) } }
+    }
     val result = withTimeoutOrNull(budgetMs) { run.await() } ?: run { run.cancel(); throw RpcError(RpcStatus.UNAVAILABLE) }
-    val (code, body) = result.getOrElse { throw it as? RpcError ?: RpcError(RpcStatus.UNAVAILABLE) }
-    return httpRecords(code, p.reply(body))
+    return result.getOrElse { throw it as? RpcError ?: RpcError(RpcStatus.UNAVAILABLE) }
 }
 
 private fun speechRecords(r: SpeechResult): List<ByteArray> {

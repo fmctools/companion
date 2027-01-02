@@ -46,20 +46,31 @@ public struct PhoneOnlyCall: Equatable, Sendable {
     /// The longest body to read before the cut.
     public var downloadMax: Int { keep == nil ? httpBodyMax : keepDownloadMax }
 
-    /// The reply as the watch gets it: cut to `keep`, then every value put in replaced by its `$_key$`.
+    /// The reply as the watch gets it: cut to `keep`, then every value put in (3 bytes or more) replaced by its
+    /// `$_key$`: inside the strings of a JSON reply, however they are escaped, and anywhere in another one.
     public func reply(_ body: Data) -> Data {
-        var out = keep.map { keepFields(body, $0) } ?? body
-        for (name, value) in values.sorted(by: { $0.value.count > $1.value.count }) where value.count >= 3 {
-            out = replacing(out, value, with: Data("$\(name)$".utf8))
+        let d = [UInt8](keep.map { keepFields(body, $0) } ?? body)
+        let marks = values.filter { $0.value.count >= 3 }
+            .sorted { ($1.value.count, $0.key) < ($0.value.count, $1.key) }
+            .map { (what: [UInt8]($0.value), with: Array("$\($0.key)$".utf8)) }
+        if marks.isEmpty { return Data(d) }
+        guard let strings = jsonStrings(d) else { return Data(replacing(d[...], marks)) }
+        var out: [UInt8] = [], from = 0
+        out.reserveCapacity(d.count)
+        for r in strings {
+            out += d[from..<r.lowerBound]
+            guard let s = scrubString(d[r], marks) else { return Data(replacing(d[...], marks)) }
+            out += s
+            from = r.upperBound
         }
-        return out
+        return Data(out + d[from...])
     }
 }
 
 /// A watch app's request with each `$_key$` put in from the app's storage (`value`). Only a request whose address
 /// starts with one may name others: then that value is the whole start of the address, a saved `https://host`, and
 /// the rest go only to that host (percent-encoded in the address, as is in the body). BAD_REQUEST: a value that isn't
-/// there, a `$_key$` anywhere else, or an address that isn't https after it.
+/// there, a `$_key$` anywhere else, a start that isn't an https address, or anything but `/`, `?` or `#` after it.
 public func phoneOnlyCall(method: String, url raw: Data, body: Data, value: (String) -> Data?) throws -> PhoneOnlyCall {
     guard let text = String(data: raw, encoding: .utf8) else { throw RPCStatus.badRequest }
     let (address, keep) = try splitKeep(text)
@@ -73,6 +84,9 @@ public func phoneOnlyCall(method: String, url raw: Data, body: Data, value: (Str
     if let first = mark(in: url), first.range.lowerBound == url.startIndex {
         let start = try take(first.name)
         var rest = String(url[first.range.upperBound...])
+        // the value ends the host: `$_ha$.evil.com` and `$_ha$@evil.com` would be another one
+        guard httpsURL(Data(start.utf8)) != nil, rest.utf8.first.map({ "/?#".utf8.contains($0) }) ?? true
+        else { throw RPCStatus.badRequest }
         rest = try fill(rest) { try take($0).addingPercentEncoding(withAllowedCharacters: unreservedURL) ?? "" }
         url = start + rest
         bodyText = try bodyText.map { b in try fill(b) { try take($0) } }
@@ -133,11 +147,55 @@ public func keepFields(_ body: Data, _ fields: [String]) -> Data {
     return Data()
 }
 
-private func replacing(_ d: Data, _ what: Data, with: Data) -> Data {
-    var out = Data(), from = d.startIndex
-    while let r = d.range(of: what, in: from..<d.endIndex) {
-        out += d[from..<r.lowerBound] + with
-        from = r.upperBound
+private let quote = UInt8(ascii: "\""), backslash = UInt8(ascii: "\\"), jsonMarks = Set("{}[],: \t\r\n".utf8)
+
+/// Where the strings of a JSON text are, quotes included; nil: not JSON (a word it doesn't have, an open string).
+private func jsonStrings(_ d: [UInt8]) -> [Range<Int>]? {
+    var out: [Range<Int>] = [], i = 0
+    while i < d.count {
+        let start = i
+        if d[i] == quote {
+            i += 1
+            while i < d.count, d[i] != quote { i += d[i] == backslash ? 2 : 1 }
+            guard i < d.count else { return nil }
+            i += 1
+            out.append(start..<i)
+        } else if jsonMarks.contains(d[i]) {
+            i += 1
+        } else {
+            while i < d.count, d[i] != quote, !jsonMarks.contains(d[i]) { i += 1 }
+            let word = String(decoding: d[start..<i], as: UTF8.self)
+            guard word.range(of: #"^(-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?|true|false|null)\z"#, options: .regularExpression) != nil
+            else { return nil }
+        }
     }
-    return out + d[from...]
+    return out
+}
+
+private typealias Mark = (what: [UInt8], with: [UInt8])
+
+/// A JSON string (with its quotes) without the values; one with escapes is read first. nil: not a string after all.
+private func scrubString(_ s: ArraySlice<UInt8>, _ marks: [Mark]) -> [UInt8]? {
+    guard s.contains(backslash) else { return replacing(s, marks) }
+    guard let text = (try? JSONSerialization.jsonObject(with: Data(s), options: [.fragmentsAllowed])) as? String else { return nil }
+    let was = Array(text.utf8), out = replacing(was[...], marks)
+    if out == was { return Array(s) }
+    return (try? JSONSerialization.data(withJSONObject: String(decoding: out, as: UTF8.self),
+                                        options: [.fragmentsAllowed, .withoutEscapingSlashes])).map { [UInt8]($0) }
+}
+
+/// `d` with each value (longest first) replaced by its mark, in one pass: a mark is never searched again.
+private func replacing(_ d: ArraySlice<UInt8>, _ marks: [Mark]) -> [UInt8] {
+    var out: [UInt8] = [], i = d.startIndex
+    out.reserveCapacity(d.count)
+    while i < d.endIndex {
+        if let m = marks.first(where: { $0.what[0] == d[i] && d[i...].starts(with: $0.what) }) {
+            out += m.with
+            i += m.what.count
+        } else {
+            out.append(d[i])
+            i += 1
+        }
+    }
+    return out
 }
