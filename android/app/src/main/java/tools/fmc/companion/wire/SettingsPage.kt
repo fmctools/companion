@@ -26,10 +26,14 @@ fun settingsDocument(html: String) = """
     const r = fmcNative.call(id, JSON.stringify(a.map(String)));
     if (r) fmcDone(id, JSON.parse(r));
   });
+  const text = b => b && typeof b == "object" ? JSON.stringify(b) : b ?? "";
   window.fmc = Object.freeze({
     get: k => call("get", k), set: (k, v) => call("set", k, v ?? ""),
     headers: h => call("headers", h), setHeader: (h, n, v) => call("setHeader", h, n, v ?? ""),
-    request: (m, u, b) => call("request", m, u, b ?? ""),
+    queries: h => call("queries", h), setQuery: (h, n, v) => call("setQuery", h, n, v ?? ""),
+    request: (m, u, b, o) => call("request", m, u, text(b), o?.keep ? JSON.stringify(o.keep) : ""),
+    saveRequests: o => call("saveRequests", JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, r]) => [k, r && { ...r, body: text(r.body) }])))),
+    savedRequests: () => call("savedRequests"), allow: h => call("allow", h),
     login: (h, o) => call("login", h, o.authorize, o.token, o.client, o.scope ?? ""), logout: h => call("logout", h),
     haptic: kind => call("haptic", kind),
   });
@@ -53,13 +57,26 @@ fun settingValue(text: String): ByteArray? = text.toByteArray().takeIf {
     it.size in 1..SETTING_MAX && text.none { it.isISOControl() && it != '\n' } && !looksSecret(text)
 }
 
-/** A host as `http:<host>` caps have it: lowercase, no scheme, port or path. null for anything else. */
-fun headerHost(text: String): String? = text.lowercase().takeIf { Regex("[a-z0-9.-]{1,253}").matches(it) }
+/** A host as `http:<host>` caps have it: lowercase, no scheme, port or path; a name (`_` allowed, as in some local
+ *  names) or an IPv6 address, with or without its brackets. null for anything else. */
+fun headerHost(text: String): String? {
+    var h = text.lowercase()
+    if (h.startsWith("[") && h.endsWith("]") && ':' in h) h = h.substring(1, h.length - 1)
+    // IPv6: two or more colons, hex digits and the dots of an IPv4 tail; one colon would be a port
+    if (':' in h) return h.takeIf { it.count { c -> c == ':' } >= 2 && Regex("[0-9a-f:.]{2,45}").matches(it) }
+    return h.takeIf { Regex("[a-z0-9._-]{1,253}").matches(it) }
+}
 
-/** `fmc.request`: a method http.request has, an https address, no body on a GET. null: refused. */
-fun settingsCall(method: String, url: String, body: String): HttpCall? {
+/** The longest reply a settings page gets, after a `keep` cut. */
+const val SETTINGS_REPLY_MAX = 256 shl 10
+
+/** `fmc.request`: a method http.request has, an https address, no body on a GET, and the fields the
+ *  reply is cut to ([keepFields]), a JSON array or "". null: refused. */
+fun settingsCall(method: String, url: String, body: String, keep: String = ""): Pair<HttpCall, List<String>?>? {
+    val fields = if (keep.isEmpty()) null else runCatching { keepList(org.json.JSONArray(keep)) }.getOrNull() ?: return null
     val host = httpHost(url.toByteArray(), max = 4096) ?: return null
-    return HttpCall(method, url, host, body.toByteArray()).takeIf { method in HttpCall.METHODS && (method != "GET" || body.isEmpty()) }
+    if (method !in HttpCall.METHODS || (method == "GET" && body.isNotEmpty())) return null
+    return HttpCall(method, url, host, body.toByteArray()) to fields
 }
 
 /** A header a page may set: a plain name, and a value of printable ASCII ("" removes the header). null: refused. */

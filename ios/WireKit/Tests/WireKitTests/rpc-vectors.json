@@ -1124,5 +1124,716 @@
     ]
    }
   ]
- }
+ },
+ "saved": {
+  "store": {
+   "dim": {
+    "method": "POST",
+    "url": "https://ha.example.net/api/services/light/turn_on",
+    "body": "{\"entity_id\":\"light.desk\",\"brightness_pct\":\"$1\"}",
+    "keep": [],
+    "params": [
+     {
+      "type": "number",
+      "min": 1,
+      "max": 100
+     }
+    ]
+   },
+   "desk": {
+    "method": "GET",
+    "url": "https://ha.example.net/api/states/light.desk",
+    "body": "",
+    "keep": [
+     "state",
+     "attributes.brightness"
+    ]
+   },
+   "find": {
+    "method": "GET",
+    "url": "https://ha.example.net/s/$1?q=$2&key=abc",
+    "params": [
+     {
+      "type": "text",
+      "max": 20
+     },
+     {
+      "type": "text",
+      "max": 20
+     }
+    ]
+   },
+   "say": {
+    "method": "POST",
+    "url": "https://ha.example.net/say",
+    "body": "{\"text\":\"<$1>\",\"to\":[\"$2\"]}",
+    "params": [
+     {
+      "type": "text",
+      "max": 20
+     },
+     {
+      "type": "text",
+      "max": 20
+     }
+    ]
+   },
+   "form": {
+    "method": "POST",
+    "url": "https://ha.example.net/form",
+    "body": "v=$1&t=$2",
+    "params": [
+     {
+      "type": "text",
+      "max": 20
+     },
+     {
+      "type": "number",
+      "min": -5,
+      "max": 5.5
+     }
+    ]
+   }
+  },
+  "calls": [
+   {
+    "note": "a number loses the quotes around its place",
+    "message": "52315101430364696d023430",
+    "method": "POST",
+    "url": "https://ha.example.net/api/services/light/turn_on",
+    "body": "{\"entity_id\":\"light.desk\",\"brightness_pct\":40}",
+    "keep": []
+   },
+   {
+    "note": "no values, a reply cut to two fields",
+    "message": "5231510143046465736b",
+    "method": "GET",
+    "url": "https://ha.example.net/api/states/light.desk",
+    "body": "",
+    "keep": [
+     "state",
+     "attributes.brightness"
+    ]
+   },
+   {
+    "note": "a text is percent-encoded in the address",
+    "message": "52315101430466696e64056120622f6308c3a926783d31233f",
+    "method": "GET",
+    "url": "https://ha.example.net/s/a%20b%2Fc?q=%C3%A9%26x%3D1%23%3F&key=abc",
+    "body": "",
+    "keep": null
+   },
+   {
+    "note": "a value is never read as a place",
+    "message": "52315101430466696e6402243203253265",
+    "method": "GET",
+    "url": "https://ha.example.net/s/%242?q=%252e&key=abc",
+    "body": "",
+    "keep": null
+   },
+   {
+    "note": "a text is escaped in JSON",
+    "message": "5231510143037361790461227d5c0324310a",
+    "method": "POST",
+    "url": "https://ha.example.net/say",
+    "body": "{\"text\":\"<a\\\"}\\\\>\",\"to\":[\"$1\\n\"]}",
+    "keep": null
+   },
+   {
+    "note": "another body is a form",
+    "message": "523151014304666f726d056126623d63022d35",
+    "method": "POST",
+    "url": "https://ha.example.net/form",
+    "body": "v=a%26b%3Dc&t=-5",
+    "keep": null
+   },
+   {
+    "note": "a number with decimals",
+    "message": "523151014304666f726d017803352e35",
+    "method": "POST",
+    "url": "https://ha.example.net/form",
+    "body": "v=x&t=5.5",
+    "keep": null
+   },
+   {
+    "note": "no request of that name",
+    "message": "5231510143046c6f636b",
+    "status": 7
+   },
+   {
+    "note": "no name",
+    "message": "5231510143",
+    "status": 1
+   },
+   {
+    "note": "an empty name",
+    "message": "523151014300",
+    "status": 1
+   },
+   {
+    "note": "a value cut short",
+    "message": "52315101430364696d0234",
+    "status": 1
+   },
+   {
+    "note": "too few values",
+    "message": "52315101430364696d",
+    "status": 1
+   },
+   {
+    "note": "too many values",
+    "message": "5231510143046465736b0131",
+    "status": 1
+   },
+   {
+    "note": "under min",
+    "message": "52315101430364696d0130",
+    "status": 1
+   },
+   {
+    "note": "over max",
+    "message": "52315101430364696d03313031",
+    "status": 1
+   },
+   {
+    "note": "not a number",
+    "message": "52315101430364696d023478",
+    "status": 1
+   },
+   {
+    "note": "a number JSON doesn't write",
+    "message": "52315101430364696d03303430",
+    "status": 1
+   },
+   {
+    "note": "an exponent",
+    "message": "52315101430364696d03316531",
+    "status": 1
+   },
+   {
+    "note": "a line break after the number",
+    "message": "52315101430364696d0334300a",
+    "status": 1
+   },
+   {
+    "note": "an empty text",
+    "message": "52315101430466696e64000178",
+    "status": 1
+   },
+   {
+    "note": "a text too long",
+    "message": "52315101430466696e64157878787878787878787878787878787878787878780178",
+    "status": 1
+   },
+   {
+    "note": "not UTF-8",
+    "message": "52315101430466696e6401ff0178",
+    "status": 1
+   },
+   {
+    "note": "up in the path",
+    "message": "52315101430466696e64022e2e0178",
+    "status": 1
+   },
+   {
+    "note": "the same path",
+    "message": "52315101430466696e64012e0178",
+    "status": 1
+   }
+  ],
+  "bad": [
+   {
+    "note": "a name too long",
+    "patch": {
+     "xxxxxxxxxxxxxxxxx": {
+      "method": "GET",
+      "url": "https://ha.example.net/"
+     }
+    }
+   },
+   {
+    "note": "an unknown method",
+    "patch": {
+     "a": {
+      "method": "HEAD",
+      "url": "https://ha.example.net/"
+     }
+    }
+   },
+   {
+    "note": "no address",
+    "patch": {
+     "a": {
+      "method": "GET"
+     }
+    }
+   },
+   {
+    "note": "not https",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "http://a.b/"
+     }
+    }
+   },
+   {
+    "note": "a place in the host",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://$1.b/",
+      "params": [
+       {
+        "type": "text",
+        "max": 9
+       }
+      ]
+     }
+    }
+   },
+   {
+    "note": "a place in the port",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://a.b:$1/",
+      "params": [
+       {
+        "type": "number",
+        "min": 1,
+        "max": 9
+       }
+      ]
+     }
+    }
+   },
+   {
+    "note": "a user in the address",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://a.b@evil.com/"
+     }
+    }
+   },
+   {
+    "note": "a backslash",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://a.b\\@evil.com/"
+     }
+    }
+   },
+   {
+    "note": "a fragment",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/#x"
+     }
+    }
+   },
+   {
+    "note": "a space",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/a b"
+     }
+    }
+   },
+   {
+    "note": "a body on a GET",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/",
+      "body": "x"
+     }
+    }
+   },
+   {
+    "note": "a place without a param",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/$1"
+     }
+    }
+   },
+   {
+    "note": "min over max",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/$1",
+      "params": [
+       {
+        "type": "number",
+        "min": 2,
+        "max": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "note": "a number without min",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/$1",
+      "params": [
+       {
+        "type": "number",
+        "max": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "note": "an unknown type",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/$1",
+      "params": [
+       {
+        "type": "bool",
+        "max": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "note": "a text over 100",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/$1",
+      "params": [
+       {
+        "type": "text",
+        "max": 101
+       }
+      ]
+     }
+    }
+   },
+   {
+    "note": "ten params",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/",
+      "params": [
+       {
+        "type": "text",
+        "max": 9
+       },
+       {
+        "type": "text",
+        "max": 9
+       },
+       {
+        "type": "text",
+        "max": 9
+       },
+       {
+        "type": "text",
+        "max": 9
+       },
+       {
+        "type": "text",
+        "max": 9
+       },
+       {
+        "type": "text",
+        "max": 9
+       },
+       {
+        "type": "text",
+        "max": 9
+       },
+       {
+        "type": "text",
+        "max": 9
+       },
+       {
+        "type": "text",
+        "max": 9
+       },
+       {
+        "type": "text",
+        "max": 9
+       }
+      ]
+     }
+    }
+   },
+   {
+    "note": "a field with an empty part",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/",
+      "keep": [
+       "a..b"
+      ]
+     }
+    }
+   },
+   {
+    "note": "17 fields",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/",
+      "keep": [
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a",
+       "a"
+      ]
+     }
+    }
+   },
+   {
+    "note": "a text outside JSON's strings",
+    "patch": {
+     "a": {
+      "method": "POST",
+      "url": "https://ha.example.net/",
+      "body": "{\"a\":$1}",
+      "params": [
+       {
+        "type": "text",
+        "max": 9
+       }
+      ]
+     }
+    }
+   },
+   {
+    "note": "not JSON",
+    "patch": {
+     "a": {
+      "method": "POST",
+      "url": "https://ha.example.net/",
+      "body": "{\"a\":\"b"
+     }
+    }
+   },
+   {
+    "note": "one good, one bad",
+    "patch": {
+     "a": {
+      "method": "GET",
+      "url": "https://ha.example.net/"
+     },
+     "b": {
+      "method": "x",
+      "url": "https://ha.example.net/"
+     }
+    }
+   },
+   {
+    "note": "a request that isn't one",
+    "patch": {
+     "a": "x"
+    }
+   }
+  ],
+  "keep": [
+   {
+    "note": "dotted names, in order, none for a field it lacks",
+    "fields": [
+     "attributes.brightness",
+     "state",
+     "attributes.nope"
+    ],
+    "reply": "{\"state\":\"on\",\"attributes\":{\"brightness\":128,\"x\":1}}",
+    "cut": "{\"attributes.brightness\":128,\"state\":\"on\"}"
+   },
+   {
+    "note": "an array: its objects",
+    "fields": [
+     "id"
+    ],
+    "reply": "[{\"id\":\"a/b\",\"x\":1},2,{\"id\":null},{}]",
+    "cut": "[{\"id\":\"a/b\"},{\"id\":null},{}]"
+   },
+   {
+    "note": "a whole value",
+    "fields": [
+     "a"
+    ],
+    "reply": "{\"a\":[1,true,{\"b\":\"é\"}]}",
+    "cut": "{\"a\":[1,true,{\"b\":\"é\"}]}"
+   },
+   {
+    "note": "not JSON",
+    "fields": [
+     "a"
+    ],
+    "reply": "<html>",
+    "cut": ""
+   },
+   {
+    "note": "no fields",
+    "fields": [],
+    "reply": "{\"a\":1}",
+    "cut": ""
+   }
+  ],
+  "grants": [
+   {
+    "given": {},
+    "cap": "saved:a.b",
+    "answer": null
+   },
+   {
+    "given": {
+     "saved:a.b": true
+    },
+    "cap": "saved:a.b",
+    "answer": true
+   },
+   {
+    "given": {
+     "http:a.b": true
+    },
+    "cap": "saved:a.b",
+    "answer": true
+   },
+   {
+    "given": {
+     "http:a.b": true,
+     "saved:a.b": false
+    },
+    "cap": "saved:a.b",
+    "answer": false
+   },
+   {
+    "given": {
+     "saved:a.b": true
+    },
+    "cap": "http:a.b",
+    "answer": false
+   },
+   {
+    "given": {
+     "saved:a.b": false
+    },
+    "cap": "http:a.b",
+    "answer": false
+   },
+   {
+    "given": {
+     "saved:a.b": true,
+     "http:a.b": true
+    },
+    "cap": "http:a.b",
+    "answer": true
+   },
+   {
+    "given": {
+     "saved:x.y": true
+    },
+    "cap": "http:a.b",
+    "answer": null
+   },
+   {
+    "given": {
+     "saved:a.b": true
+    },
+    "cap": "calendar",
+    "answer": null
+   }
+  ]
+ },
+ "query": [
+  {
+   "note": "a new query",
+   "url": "https://a.b/x",
+   "keys": [
+    [
+     "key",
+     "k"
+    ]
+   ],
+   "to": "https://a.b/x?key=k"
+  },
+  {
+   "note": "after the app's own",
+   "url": "https://a.b/x?a=1&b",
+   "keys": [
+    [
+     "key",
+     "a+b/c="
+    ]
+   ],
+   "to": "https://a.b/x?a=1&b&key=a%2Bb%2Fc%3D"
+  },
+  {
+   "note": "in place of one of that name",
+   "url": "https://a.b/x?key=mine&a=1&keys=2",
+   "keys": [
+    [
+     "key",
+     "k"
+    ]
+   ],
+   "to": "https://a.b/x?a=1&keys=2&key=k"
+  },
+  {
+   "note": "two keys, no path",
+   "url": "https://a.b",
+   "keys": [
+    [
+     "id",
+     "1"
+    ],
+    [
+     "key",
+     "k"
+    ]
+   ],
+   "to": "https://a.b?id=1&key=k"
+  },
+  {
+   "note": "before a fragment",
+   "url": "https://a.b/x?a=1#f?key=2",
+   "keys": [
+    [
+     "key",
+     "k"
+    ]
+   ],
+   "to": "https://a.b/x?a=1&key=k#f?key=2"
+  },
+  {
+   "note": "none",
+   "url": "https://a.b/x?key=mine",
+   "keys": [],
+   "to": "https://a.b/x?key=mine"
+  }
+ ]
 }

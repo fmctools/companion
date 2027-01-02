@@ -186,6 +186,11 @@ class RpcTest {
         assertEquals(emptyList(), requestHeaders(listOf(" " to "x"), ByteArray(0)))
     }
 
+    @Test fun query() = each("query") { t ->
+        val keys = t.getJSONArray("keys").let { a -> List(a.length()) { a.getJSONArray(it).getString(0) to a.getJSONArray(it).getString(1) } }
+        assertEquals(t.getString("to"), withQuery(t.getString("url"), keys), t.getString("note"))
+    }
+
     @Test fun notifications() = each("notifications") { t ->
         val i = t.getJSONObject("in")
         assertEquals(t.getString("hex"),
@@ -200,7 +205,7 @@ class RpcTest {
     @Test fun color() = assertEquals(0xF800, rgb565(0xFFFF0000.toInt()))
 
     /** Grants as the dispatcher reads them; `slow` makes the service miss the budget. */
-    private open class FakePhone(val grants: MutableMap<String, Boolean> = mutableMapOf(), var os: Boolean = true) : Phone {
+    internal open class FakePhone(val grants: MutableMap<String, Boolean> = mutableMapOf(), var os: Boolean = true) : Phone {
         val asked = mutableListOf<String>()
         val writes = mutableListOf<Boolean>()
         val calls = mutableListOf<Pair<Int, ByteArray>>()
@@ -217,6 +222,8 @@ class RpcTest {
             calls += method to args
             return listOf(bytes(method))
         }
+        override fun saved(pkg: String): String? = null
+        override suspend fun http(pkg: String, c: HttpCall, max: Int): Pair<Int, ByteArray> = throw RpcError(RpcStatus.UNAVAILABLE)
         val wavs = mutableListOf<ByteArray>()
         var transcript = "hello"
         var transcribeError: Int? = null
@@ -247,7 +254,7 @@ class RpcTest {
         assertEquals(RpcStatus.BAD_REQUEST, status(answer("a", hex("5231510110"), p)), "calendar without args")
         assertNull(answer("a", hex("5231500100"), p))
         p.grants["http:example.com"] = true
-        assertEquals("52314107000001104041606162709091", answer("a", hex("5231510701"), p)!!.single().hex(), "caps")
+        assertEquals("5231410700000110404143606162709091", answer("a", hex("5231510701"), p)!!.single().hex(), "caps")
         p.slow = true
         val t0 = System.currentTimeMillis()
         assertEquals(RpcStatus.UNAVAILABLE, status(answer("a", cal, p, budgetMs = 300)))

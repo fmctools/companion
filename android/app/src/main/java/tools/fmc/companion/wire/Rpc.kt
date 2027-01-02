@@ -30,6 +30,8 @@ object Method {
     const val HTTP_REQUEST = 0x41
     /** Speech to text through the phone's speech service (docs/miniapp-rpc.md, `audio.transcribe`): a stream of chunks. */
     const val AUDIO = 0x42
+    /** A request the app's settings page saved on the phone (SavedRequests.kt). */
+    const val HTTP_SAVED = 0x43
     const val NOTIFICATIONS = 0x50
     const val STORAGE_GET = 0x60
     const val STORAGE_PUT = 0x61
@@ -259,12 +261,16 @@ fun notificationRecord(ageMin: Long, app: String, text: String, show: Boolean): 
     }
 }
 
-/** The lowercased host of an `https://` URL of at most `max` bytes; null for anything else. */
+/** The lowercased host of an `https://` URL of at most `max` bytes, an IPv6 address without its brackets (as iOS gives
+ *  it); null for anything else. A name with `_` (some local names) is a host too, though URI leaves it out. */
 fun httpHost(args: ByteArray, max: Int = 123): String? {
     if (args.isEmpty() || args.size > max) return null
     val uri = runCatching { URI(String(args)) }.getOrNull() ?: return null
     if (uri.scheme?.lowercase() != "https") return null
-    return uri.host?.lowercase()?.takeIf { it.isNotEmpty() }
+    uri.host?.let { return it.lowercase().removeSurrounding("[", "]").takeIf { h -> h.isNotEmpty() } }
+    val authority = uri.rawAuthority?.takeIf { '@' !in it && '[' !in it } ?: return null
+    if (!authority.substringAfter(':', "").all { it.isDigit() }) return null
+    return headerHost(authority.substringBefore(':'))
 }
 
 /** One `http.request` (0x41), or `http.get` as GET with no body. `host` lowercased: the cap is `http:<host>`. */
@@ -296,6 +302,16 @@ fun requestHeaders(user: List<Pair<String, String>>, body: ByteArray): List<Pair
     val json = body.firstOrNull()?.let { it == '{'.code.toByte() || it == '['.code.toByte() } == true
     if (!json || named.any { it.first.equals("content-type", ignoreCase = true) }) return named
     return named + ("Content-Type" to "application/json")
+}
+
+/** The address with the host's query keys (`fmc.setQuery`) at the end of its query, each in place of one of that name:
+ *  the watch never has them, and only the page says where they go. */
+fun withQuery(url: String, keys: List<Pair<String, String>>): String {
+    if (keys.isEmpty()) return url
+    val base = url.substringBefore('#')
+    val names = keys.map { it.first }
+    val own = base.substringAfter('?', "").split("&").filter { it.isNotEmpty() && it.substringBefore('=') !in names }
+    return base.substringBefore('?') + "?" + (own + keys.map { (k, v) -> "$k=${percentEncode(v)}" }).joinToString("&") + url.substring(base.length)
 }
 
 /** Joins the parts of `http.request` (`index ‖ total ‖ chunk`), one open request per package. */
@@ -372,6 +388,13 @@ interface Phone {
      *  payload. */
     suspend fun call(pkg: String, method: Int, args: ByteArray): List<ByteArray>
 
+    /** The requests the app's settings page saved, as [savedMerge] wrote them; null: none. */
+    fun saved(pkg: String): String?
+
+    /** A granted web request with the user's headers and the cookie jar of (pkg, host): (status, body); TOO_LARGE for a
+     *  body over `max`. */
+    suspend fun http(pkg: String, c: HttpCall, max: Int): Pair<Int, ByteArray>
+
     /** audio.transcribe finalization: on-device recognition first, Hosted only when enabled and allowed; DENIED
      *  without a usable provider. The WAV stays in memory and is never written to disk. */
     suspend fun transcribe(pkg: String, wav: ByteArray): String
@@ -393,7 +416,8 @@ suspend fun answer(pkg: String, msg: ByteArray, phone: Phone, budgetMs: Long = 7
             Method.MEDIA to "media", Method.MEDIA_CONTROL to "media").filter { ok(it.second) }.map { it.first }
         val docs = if (ok("documents")) (Method.DOC_LIST..Method.DOC_DELETE).toList() else emptyList()
         val http = if (grants.any { it.key.startsWith("http:") && it.value }) listOf(Method.HTTP, Method.HTTP_REQUEST) else emptyList()
-        return replies(r.id, RpcStatus.OK, listOf(((fixed + docs + http).sorted() + Method.FREE).map { it.toByte() }.toByteArray()))
+        val saved = if (grants.any { (it.key.startsWith("http:") || it.key.startsWith("saved:")) && it.value }) listOf(Method.HTTP_SAVED) else emptyList()
+        return replies(r.id, RpcStatus.OK, listOf(((fixed + docs + http + saved).sorted() + Method.FREE).map { it.toByte() }.toByteArray()))
     }
     // audio.transcribe: chunks before finish get no reply, so it has its own branch
     if (method == Method.AUDIO) {
@@ -427,8 +451,13 @@ suspend fun answer(pkg: String, msg: ByteArray, phone: Phone, budgetMs: Long = 7
     }
     // iOS only: Android has no reminders API for other apps (docs/miniapp-rpc.md)
     if (method in Method.REMINDERS..Method.REMINDER_LISTS) return replies(r.id, RpcStatus.UNAVAILABLE)
-    val cap = capOf(method, args) ?: return replies(r.id, RpcStatus.BAD_REQUEST)
-    if (cap.isNotEmpty()) when (grants[cap]) {
+    val saved = if (method != Method.HTTP_SAVED) null else try {
+        savedCall(phone.saved(pkg), args)
+    } catch (e: RpcError) {
+        return replies(r.id, e.status)
+    }
+    val cap = saved?.let { "saved:${it.first.host}" } ?: capOf(method, args) ?: return replies(r.id, RpcStatus.BAD_REQUEST)
+    if (cap.isNotEmpty()) when (capGrant(grants, cap)) {
         null -> { phone.ask(pkg, cap, method == Method.HTTP_REQUEST); return replies(r.id, RpcStatus.ASK) }
         false -> return replies(r.id, RpcStatus.DENIED)
         true -> if (!phone.osAllows(cap)) return replies(r.id, RpcStatus.DENIED)
@@ -436,7 +465,13 @@ suspend fun answer(pkg: String, msg: ByteArray, phone: Phone, budgetMs: Long = 7
     if (method == Method.JOB_SET) { phone.saveJob(pkg, parseJob(args)!!); return replies(r.id, RpcStatus.OK) }
     if (method == Method.NOTIFY && !phone.state.mayNotify(pkg)) return replies(r.id, RpcStatus.UNAVAILABLE)
     // not a child of the caller: a service stuck in blocking I/O must not hold the reply past the budget
-    val run = CoroutineScope(Dispatchers.IO).async { runCatching { phone.call(pkg, method, args) } }
+    val run = CoroutineScope(Dispatchers.IO).async {
+        runCatching {
+            val (c, keep) = saved ?: return@runCatching phone.call(pkg, method, args)
+            val (code, body) = phone.http(pkg, c, if (keep == null) HTTP_BODY_MAX else KEEP_DOWNLOAD_MAX)
+            httpRecords(code, if (keep == null) body else keepFields(body, keep))
+        }
+    }
     val result = withTimeoutOrNull(budgetMs) { run.await() }
         ?: return replies(r.id, RpcStatus.UNAVAILABLE).also { run.cancel() }
     return result.fold({ replies(r.id, RpcStatus.OK, it) }, { replies(r.id, (it as? RpcError)?.status ?: RpcStatus.UNAVAILABLE) })

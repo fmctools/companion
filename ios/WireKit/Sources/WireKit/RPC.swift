@@ -14,6 +14,8 @@ public enum RPCMethod {
     public static let http: UInt8 = 0x40, httpRequest: UInt8 = 0x41, notifications: UInt8 = 0x50
     /// Speech to text through the phone's speech service (docs/miniapp-rpc.md, `audio.transcribe`): a stream of chunks.
     public static let audio: UInt8 = 0x42
+    /// A request the app's settings page saved on the phone (SavedRequests.swift).
+    public static let httpSaved: UInt8 = 0x43
     public static let storageGet: UInt8 = 0x60, storagePut: UInt8 = 0x61, storageDelete: UInt8 = 0x62
     public static let battery: UInt8 = 0x70, notify: UInt8 = 0x51
     public static let media: UInt8 = 0x80, mediaControl: UInt8 = 0x81
@@ -345,6 +347,16 @@ public func requestHeaders(_ user: [HTTPHeader], body: Data) -> [HTTPHeader] {
     return named + [HTTPHeader(name: "Content-Type", value: "application/json")]
 }
 
+/// The address with the host's query keys (`fmc.setQuery`) at the end of its query, each in place of one of that name:
+/// the watch never has them, and only the page says where they go.
+public func withQuery(_ url: URL, _ keys: [HTTPHeader]) -> URL {
+    if keys.isEmpty { return url }
+    let s = url.absoluteString, base = s.prefix { $0 != "#" }, path = base.prefix { $0 != "?" }
+    let own = base.dropFirst(path.count + 1).split(separator: "&").filter { p in !keys.contains { $0.name == p.prefix { $0 != "=" } } }
+    let added = keys.map { "\($0.name)=\($0.value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "")" }
+    return URL(string: path + "?" + (own.map(String.init) + added).joined(separator: "&") + s.dropFirst(base.count)) ?? url
+}
+
 /// Joins the parts of `http.request` (`index:u8 ‖ total:u8 ‖ chunk`), one open request per package.
 @MainActor public final class RequestParts {
     private var open: [String: (id: UInt8, method: UInt8, total: Int, next: Int, data: Data)] = [:]
@@ -446,8 +458,10 @@ public func notificationRecord(_ n: PhoneNotification, show: Bool) -> Data {
     func calendar(fromDay: Int, days: Int) async throws -> [CalendarEvent]
     func location() async throws -> LocationFix
     func weather() async throws -> (now: WeatherNow, hours: WeatherHours?, days: [WeatherDay])
-    /// http.get and http.request, with the user's headers and the cookie jar of (package, host).
-    func http(_ call: HTTPCall, package: String) async throws -> (code: Int, body: Data)
+    /// The requests the app's settings page saved, as `savedMerge` wrote them; nil: none.
+    func savedRequests(_ package: String) -> String?
+    /// A web request with the user's headers and the cookie jar of (package, host); TOO_LARGE for a body over `limit`.
+    func http(_ call: HTTPCall, package: String, limit: Int) async throws -> (code: Int, body: Data)
     /// audio.transcribe finalization: on-device recognition first, Hosted only when enabled and allowed; DENIED
     /// without a usable provider. The WAV stays in memory and is never written to disk.
     func transcribe(_ package: String, wav: Data) async throws -> String
@@ -510,7 +524,7 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
     let a = [UInt8](args)
     guard let package else { throw RPCStatus.unavailable }
     func permit(_ cap: String) throws {
-        switch host.grants(package)[cap] {
+        switch capGrant(host.grants(package), cap) {
         case nil:
             host.ask(package, cap, write: method == RPCMethod.httpRequest)
             throw RPCStatus.ask
@@ -528,6 +542,7 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
         if on("location") { ids.append(RPCMethod.location) }
         if on("weather") { ids.append(RPCMethod.weather) }
         if g.contains(where: { $0.key.hasPrefix("http:") && $0.value }) { ids += [RPCMethod.http, RPCMethod.httpRequest] }
+        if g.contains(where: { ($0.key.hasPrefix("http:") || $0.key.hasPrefix("saved:")) && $0.value }) { ids.append(RPCMethod.httpSaved) }
         if host.notificationsAvailable, on("notifications") { ids.append(RPCMethod.notifications) }
         if on("notify") { ids.append(RPCMethod.notify) }
         if on("transcription") { ids.append(RPCMethod.audio) }
@@ -576,14 +591,21 @@ public func answer(_ message: Data, package: String?, host: any RPCHost,
         guard args.count <= 123, let url = httpsURL(args) else { throw RPCStatus.badRequest }
         let call = HTTPCall(method: "GET", url: url)
         try permit("http:\(call.host)")
-        let r = try await host.http(call, package: package)
+        let r = try await host.http(call, package: package, limit: httpBodyMax)
         return try httpRecords(code: r.code, body: r.body)
     case RPCMethod.httpRequest:
         guard let joined = try host.state.parts.add(package, id: id, method: method, args: args) else { return nil }
         guard let call = parseHTTPCall(joined) else { throw RPCStatus.badRequest }
         try permit("http:\(call.host)")
-        let r = try await host.http(call, package: package)
+        let r = try await host.http(call, package: package, limit: httpBodyMax)
         return try httpRecords(code: r.code, body: r.body)
+    case RPCMethod.httpSaved:
+        let (call, keep) = try savedCall(host.savedRequests(package), args)
+        try permit("saved:\(call.host)")
+        let r = try await host.http(call, package: package, limit: keep == nil ? httpBodyMax : keepDownloadMax)
+        // off the main actor: up to 1 MiB of JSON
+        let body = if let keep { await Task.detached { keepFields(r.body, keep) }.value } else { r.body }
+        return try httpRecords(code: r.code, body: body)
     case RPCMethod.audio:
         let audio = host.state.audio
         guard let step = a.first else { throw RPCStatus.badRequest }
@@ -756,7 +778,7 @@ public func parseJob(_ d: Data) -> RefreshJob? {
     switch job.kind {
     case .http:
         guard let call = parseHTTPCall(job.spec) else { throw RPCStatus.badRequest }
-        let r = try await host.http(call, package: package)
+        let r = try await host.http(call, package: package, limit: httpBodyMax)
         return try httpRecords(code: r.code, body: r.body)
     case .weather: return try await run(0, RPCMethod.weather, job.spec, package: package, host: host) ?? []
     case .calendar: return try await run(0, RPCMethod.calendar, job.spec, package: package, host: host) ?? []

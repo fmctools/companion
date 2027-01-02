@@ -83,12 +83,15 @@ import WireKit
 
     func pendingCount(_ package: String) -> Int { caps(package).filter { isPending(package, $0) }.count }
 
-    /// Forgets every answer, the headers, the sign-ins, the Hosted key and the cookies: the next calls ask again.
+    /// Forgets every answer, the headers, the query keys, the saved requests, the sign-ins, the Hosted key and the cookies: the next calls ask again.
     func reset(_ package: String) {
-        for cap in caps(package) where cap.hasPrefix("http:") {
-            setHeaders(package, String(cap.dropFirst(5)), [])
-            Logins.shared.set(package, String(cap.dropFirst(5)), nil)
+        for cap in caps(package) where cap.hasPrefix("http:") || cap.hasPrefix("saved:") {
+            let host = String(cap.drop { $0 != ":" }.dropFirst())
+            setHeaders(package, host, [])
+            Keychain.set("s|\(package)|\(host)", nil)
+            Logins.shared.set(package, host, nil)
         }
+        Keychain.set("q|\(package)", nil)
         setEndpoint(package, nil)
         PhoneServices.shared.clearCookies(package)
         Jobs.shared.clear(package)
@@ -138,8 +141,45 @@ import WireKit
     func setHeader(_ package: String, _ host: String, _ h: HTTPHeader) {
         let others = headers(package, host).filter { $0.name.caseInsensitiveCompare(h.name) != .orderedSame }
         setHeaders(package, host, h.value.isEmpty ? others : others + [h])
-        guard !h.value.isEmpty, !caps(package).contains("http:\(host)") else { return }
+        if !h.value.isEmpty { waiting(package, host) }
+    }
+
+    private func waiting(_ package: String, _ host: String) {
+        guard !caps(package).contains("http:\(host)"), !caps(package).contains("saved:\(host)") else { return }
         store.asked[package, default: [:]]["http:\(host)"] = .now
+        save()
+    }
+
+    /// The keys the app's settings page puts in the address of every request to `host` (WireKit `withQuery`); the values
+    /// are never shown, logged or sent to the watch.
+    func queries(_ package: String, _ host: String) -> [HTTPHeader] {
+        Keychain.get("s|\(package)|\(host)").flatMap { try? JSONDecoder().decode([HTTPHeader].self, from: Data($0.utf8)) } ?? []
+    }
+
+    /// An empty value removes the key. The host waits for an answer as with `setHeader`. `NotSaved` when the Keychain
+    /// didn't take it.
+    func setQuery(_ package: String, _ host: String, _ key: HTTPHeader) throws {
+        let list = queries(package, host).filter { $0.name != key.name } + (key.value.isEmpty ? [] : [key])
+        let json = try JSONEncoder().encode(list)
+        Keychain.set("s|\(package)|\(host)", list.isEmpty ? nil : String(decoding: json, as: UTF8.self))
+        guard queries(package, host) == list else { throw NotSaved() }
+        if !key.value.isEmpty { waiting(package, host) }
+    }
+
+    /// The requests the app's settings page saved (WireKit SavedRequests): they can hold keys and ids.
+    func saved(_ package: String) -> String? { Keychain.get("q|\(package)") }
+
+    struct NotSaved: Error {}
+
+    /// All of the page's patch or, with an error, nothing: RPCStatus for one the phone wouldn't keep, `NotSaved` when the
+    /// Keychain didn't take it. Its hosts then wait for an answer on the app's page, as `setHeader`'s does.
+    func saveRequests(_ package: String, _ patch: String) throws {
+        let all = try savedMerge(saved(package), patch)
+        Keychain.set("q|\(package)", all)
+        guard saved(package) == all else { throw NotSaved() }
+        for host in try savedHosts(patch) where !caps(package).contains("saved:\(host)") && grants(package)["http:\(host)"] != true {
+            store.asked[package, default: [:]]["saved:\(host)"] = .now
+        }
         save()
     }
 
@@ -196,7 +236,9 @@ import WireKit
         case "transcription": String(localized: "to transcribe watch recordings on this phone")
         case "hosted": String(localized: "to send your voice to your speech provider for transcription")
         case "documents": String(localized: "to read and write files in a folder you choose")
-        default: cap.hasPrefix("http:") ? String(localized: "the web: \(String(cap.dropFirst(5)))") : cap
+        default: cap.hasPrefix("saved:")
+            ? String(localized: "to send the requests from its settings page to \(String(cap.dropFirst(6)))")
+            : cap.hasPrefix("http:") ? String(localized: "the web: \(String(cap.dropFirst(5)))") : cap
         }
     }
 }

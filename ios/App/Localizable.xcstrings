@@ -3920,6 +3920,62 @@
         }
       }
     },
+    "Keys in the address" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключи в адресе"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключі в адресі"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claves en la dirección"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पते में कुंजियाँ"
+          }
+        }
+      }
+    },
+    "Set on %@'s settings page. The phone adds them to each request. Their values aren't shown and never go to the watch." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заданы на странице настроек %@. Телефон добавляет их к каждому запросу. Значения не показываются и никогда не уходят на часы."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задані на сторінці налаштувань %@. Телефон додає їх до кожного запиту. Значення не показуються й ніколи не йдуть на годинник."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Definidas en la página de ajustes de %@. El teléfono las añade a cada solicitud. Sus valores no se muestran y nunca van al reloj."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के सेटिंग पेज पर सेट की गई हैं। फ़ोन इन्हें हर अनुरोध में जोड़ता है। इनके मान दिखाए नहीं जाते और कभी घड़ी पर नहीं जाते।"
+          }
+        }
+      }
+    },
     "Headers" : {
       "localizations" : {
         "ru" : {
@@ -6383,6 +6439,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घड़ी पर सहेजें"
+          }
+        }
+      }
+    },
+    "Saved requests: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранённые запросы: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збережені запити: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitudes guardadas: %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सहेजे गए अनुरोध: %@"
           }
         }
       }
@@ -9158,6 +9242,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "वेब: %@"
+          }
+        }
+      }
+    },
+    "to send the requests from its settings page to %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "право отправлять запросы со своей страницы настроек на %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "дозвіл надсилати запити зі своєї сторінки налаштувань на %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "enviar las solicitudes de su página de ajustes a %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने सेटिंग पेज के अनुरोध %@ पर भेजने की अनुमति"
           }
         }
       }

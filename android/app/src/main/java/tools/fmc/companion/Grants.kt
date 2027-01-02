@@ -16,6 +16,8 @@ import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import org.json.JSONArray
 import tools.fmc.companion.wire.RefreshJob
+import tools.fmc.companion.wire.savedHosts
+import tools.fmc.companion.wire.savedMerge
 
 // Who may call which miniapp service (docs/miniapp-rpc.md, "Permissions"). Keyed by the package name in the slot's
 // header. SharedPreferences "grants": "g|pkg|cap" = allowed, "p|pkg|cap" = asked at (ms, pending until answered),
@@ -58,12 +60,14 @@ class Grants(context: Context) {
 
     fun pendingCount(pkg: String) = caps(pkg).count { isPending(pkg, it) }
 
-    /** Forgets every answer, the headers, the sign-ins, the Hosted key and the cookies: the next calls ask again. */
+    /** Forgets every answer, the headers, the query keys, the saved requests, the sign-ins, the Hosted key and the cookies: the next calls ask again. */
     fun reset(pkg: String) {
-        caps(pkg).filter { it.startsWith("http:") }.map { it.removePrefix("http:") }.forEach {
+        caps(pkg).filter { it.startsWith("http:") || it.startsWith("saved:") }.map { it.substringAfter(':') }.forEach {
             secure["h|$pkg|$it"] = null
+            secure["s|$pkg|$it"] = null
             secure["o|$pkg|$it"] = null // Logins
         }
+        secure["q|$pkg"] = null
         secure["g|$pkg"] = null
         secure["speech|$pkg"] = null
         Cookies.clear(pkg)
@@ -88,14 +92,20 @@ class Grants(context: Context) {
     }
 
     /** The headers the user set for the app's requests to `host`; never logged, never sent to the watch. */
-    fun headers(pkg: String, host: String): List<Pair<String, String>> = secure["h|$pkg|$host"]?.let { s ->
+    fun headers(pkg: String, host: String): List<Pair<String, String>> = pairs("h|$pkg|$host")
+
+    private fun pairs(name: String): List<Pair<String, String>> = secure[name]?.let { s ->
         runCatching { JSONArray(s).let { a -> (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } } } }.getOrNull()
     } ?: emptyList()
 
     fun setHeaders(pkg: String, host: String, list: List<Pair<String, String>>) {
         // a token set by hand takes over from a sign-in
         if (list.any { it.first.equals("authorization", ignoreCase = true) }) secure["o|$pkg|$host"] = null
-        secure["h|$pkg|$host"] = if (list.isEmpty()) null else JSONArray(list.map { JSONArray(listOf(it.first, it.second)) }).toString()
+        setPairs("h|$pkg|$host", list)
+    }
+
+    private fun setPairs(name: String, list: List<Pair<String, String>>) {
+        secure[name] = if (list.isEmpty()) null else JSONArray(list.map { JSONArray(listOf(it.first, it.second)) }).toString()
     }
 
     /** One header from the app's settings page; an empty value removes it. The host then shows on the app's page as
@@ -103,8 +113,36 @@ class Grants(context: Context) {
     fun setHeader(pkg: String, host: String, header: Pair<String, String>) {
         val others = headers(pkg, host).filter { !it.first.equals(header.first, ignoreCase = true) }
         setHeaders(pkg, host, if (header.second.isEmpty()) others else others + header)
-        if (header.second.isNotEmpty() && "http:$host" !in caps(pkg))
+        if (header.second.isNotEmpty()) waiting(pkg, host)
+    }
+
+    private fun waiting(pkg: String, host: String) {
+        if ("http:$host" !in caps(pkg) && "saved:$host" !in caps(pkg))
             prefs.edit().putLong("p|$pkg|http:$host", System.currentTimeMillis()).apply()
+    }
+
+    /** The keys the app's settings page puts in the address of every request to `host` (wire `withQuery`), name to
+     *  value; the values are never shown, logged or sent to the watch. */
+    fun queries(pkg: String, host: String): List<Pair<String, String>> = pairs("s|$pkg|$host")
+
+    /** An empty value removes the key. The host waits for an answer as with [setHeader]. */
+    fun setQuery(pkg: String, host: String, key: Pair<String, String>) {
+        val others = queries(pkg, host).filter { it.first != key.first }
+        setPairs("s|$pkg|$host", if (key.second.isEmpty()) others else others + key)
+        if (key.second.isNotEmpty()) waiting(pkg, host)
+    }
+
+    /** The requests the app's settings page saved (wire/SavedRequests.kt): they can hold keys and ids. */
+    fun saved(pkg: String): String? = secure["q|$pkg"]
+
+    /** All of the page's patch or, with an RpcError, nothing. Its hosts then wait for an answer on the app's page, as
+     *  [setHeader]'s does. */
+    fun saveRequests(pkg: String, patch: String) {
+        secure["q|$pkg"] = savedMerge(saved(pkg), patch)
+        val e = prefs.edit()
+        for (host in savedHosts(patch)) if ("saved:$host" !in caps(pkg) && of(pkg)["http:$host"] != true)
+            e.putLong("p|$pkg|saved:$host", System.currentTimeMillis())
+        e.apply()
     }
 
     internal fun endpoint(pkg: String): SpeechEndpoint? {
@@ -134,6 +172,7 @@ class Grants(context: Context) {
 /** The ask notification's title: "‹package› wants ‹cap›". */
 fun askTitle(context: Context, pkg: String, cap: String, write: Boolean) = when {
     write -> context.getString(R.string.ask_http_write, pkg, cap.removePrefix("http:"))
+    cap.startsWith("saved:") -> context.getString(R.string.ask_saved, pkg, cap.removePrefix("saved:"))
     cap == "calendar" -> context.getString(R.string.ask_calendar, pkg)
     cap == "location" -> context.getString(R.string.ask_location, pkg)
     cap == "weather" -> context.getString(R.string.ask_weather, pkg)
