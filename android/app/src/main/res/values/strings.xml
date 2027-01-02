@@ -206,6 +206,8 @@
     <string name="info_slot">SLOT</string>
     <string name="info_on_watch">on the watch</string>
     <string name="headers_footer">Sent with every request %1$s makes to %2$s. They stay on this phone, encrypted, and never go to the watch.</string>
+    <string name="query_keys">Keys in the address</string>
+    <string name="query_keys_footer">Set on %1$s\'s settings page. The phone adds them to each request. Their values aren\'t shown and never go to the watch.</string>
     <string name="hosted_key">Speech settings</string>
     <string name="hosted_key_label">API key</string>
     <string name="hosted_key_set">Set</string>

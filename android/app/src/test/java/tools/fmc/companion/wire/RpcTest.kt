@@ -186,6 +186,11 @@ class RpcTest {
         assertEquals(emptyList(), requestHeaders(listOf(" " to "x"), ByteArray(0)))
     }
 
+    @Test fun query() = each("query") { t ->
+        val keys = t.getJSONArray("keys").let { a -> List(a.length()) { a.getJSONArray(it).getString(0) to a.getJSONArray(it).getString(1) } }
+        assertEquals(t.getString("to"), withQuery(t.getString("url"), keys), t.getString("note"))
+    }
+
     @Test fun notifications() = each("notifications") { t ->
         val i = t.getJSONObject("in")
         assertEquals(t.getString("hex"),

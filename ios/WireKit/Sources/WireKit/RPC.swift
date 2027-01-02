@@ -347,6 +347,16 @@ public func requestHeaders(_ user: [HTTPHeader], body: Data) -> [HTTPHeader] {
     return named + [HTTPHeader(name: "Content-Type", value: "application/json")]
 }
 
+/// The address with the host's query keys (`fmc.setQuery`) at the end of its query, each in place of one of that name:
+/// the watch never has them, and only the page says where they go.
+public func withQuery(_ url: URL, _ keys: [HTTPHeader]) -> URL {
+    if keys.isEmpty { return url }
+    let s = url.absoluteString, base = s.prefix { $0 != "#" }, path = base.prefix { $0 != "?" }
+    let own = base.dropFirst(path.count + 1).split(separator: "&").filter { p in !keys.contains { $0.name == p.prefix { $0 != "=" } } }
+    let added = keys.map { "\($0.name)=\($0.value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "")" }
+    return URL(string: path + "?" + (own.map(String.init) + added).joined(separator: "&") + s.dropFirst(base.count)) ?? url
+}
+
 /// Joins the parts of `http.request` (`index:u8 ‖ total:u8 ‖ chunk`), one open request per package.
 @MainActor public final class RequestParts {
     private var open: [String: (id: UInt8, method: UInt8, total: Int, next: Int, data: Data)] = [:]

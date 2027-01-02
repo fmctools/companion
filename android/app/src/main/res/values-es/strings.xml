@@ -188,6 +188,8 @@
     <string name="info_slot">RANURA</string>
     <string name="info_on_watch">en el reloj</string>
     <string name="headers_footer">Se envían con cada solicitud que %1$s hace a %2$s. Se quedan cifrados en este teléfono y nunca van al reloj.</string>
+    <string name="query_keys">Claves en la dirección</string>
+    <string name="query_keys_footer">Definidas en la página de ajustes de %1$s. El teléfono las añade a cada solicitud. Sus valores no se muestran y nunca van al reloj.</string>
     <string name="header_name">Nombre</string>
     <string name="header_value">Valor</string>
     <string name="add_header">Añadir encabezado</string>

@@ -1243,7 +1243,7 @@ struct AppView: View {
                             let host = String(cap.drop { $0 != ":" }.dropFirst())
                             NavigationLink(value: "headers:\(name)|\(host)") {
                                 LabeledContent("Headers") {
-                                    let n = perms.headers(name, host).count
+                                    let n = perms.headers(name, host).count + perms.queries(name, host).count
                                     Text(n == 0 ? String(localized: "None") : "\(n)")
                                 }
                                 .padding(.leading, 41)
@@ -1577,6 +1577,7 @@ struct HeadersView: View {
     @State private var rows: [Row] = []
     @State private var token = ""
     @State private var askingToken = false
+    @State private var keys: [String] = []
 
     var body: some View {
         List {
@@ -1603,6 +1604,19 @@ struct HeadersView: View {
             } footer: {
                 Text("Sent with every request \(package) makes to \(host). They stay on this iPhone, in the Keychain, and never go to the watch.")
             }
+            if !keys.isEmpty {
+                Section {
+                    ForEach(keys, id: \.self) { Text($0) }
+                        .onDelete { at in
+                            for i in at { try? Permissions.shared.setQuery(package, host, HTTPHeader(name: keys[i], value: "")) }
+                            keys = Permissions.shared.queries(package, host).map(\.name)
+                        }
+                } header: {
+                    Text("Keys in the address")
+                } footer: {
+                    Text("Set on \(package)'s settings page. The phone adds them to each request. Their values aren't shown and never go to the watch.")
+                }
+            }
         }
         .navigationTitle("Headers")
         .navigationBarTitleDisplayMode(.inline)
@@ -1613,9 +1627,10 @@ struct HeadersView: View {
         } message: {
             Text("Sent as \"Authorization: Bearer …\" with every request to \(host). It replaces an Authorization header already here.")
         }
-        .toolbar { if !rows.isEmpty { EditButton() } }
+        .toolbar { if !rows.isEmpty || !keys.isEmpty { EditButton() } }
         .onAppear {
             rows = Permissions.shared.headers(package, host).map { Row(name: $0.name, value: $0.value) }
+            keys = Permissions.shared.queries(package, host).map(\.name)
         }
         .onChange(of: rows) {
             Permissions.shared.setHeaders(package, host, rows.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }

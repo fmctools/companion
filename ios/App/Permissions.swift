@@ -83,11 +83,12 @@ import WireKit
 
     func pendingCount(_ package: String) -> Int { caps(package).filter { isPending(package, $0) }.count }
 
-    /// Forgets every answer, the headers, the saved requests, the sign-ins, the Hosted key and the cookies: the next calls ask again.
+    /// Forgets every answer, the headers, the query keys, the saved requests, the sign-ins, the Hosted key and the cookies: the next calls ask again.
     func reset(_ package: String) {
         for cap in caps(package) where cap.hasPrefix("http:") || cap.hasPrefix("saved:") {
             let host = String(cap.drop { $0 != ":" }.dropFirst())
             setHeaders(package, host, [])
+            Keychain.set("s|\(package)|\(host)", nil)
             Logins.shared.set(package, host, nil)
         }
         Keychain.set("q|\(package)", nil)
@@ -140,9 +141,29 @@ import WireKit
     func setHeader(_ package: String, _ host: String, _ h: HTTPHeader) {
         let others = headers(package, host).filter { $0.name.caseInsensitiveCompare(h.name) != .orderedSame }
         setHeaders(package, host, h.value.isEmpty ? others : others + [h])
-        guard !h.value.isEmpty, !caps(package).contains("http:\(host)"), !caps(package).contains("saved:\(host)") else { return }
+        if !h.value.isEmpty { waiting(package, host) }
+    }
+
+    private func waiting(_ package: String, _ host: String) {
+        guard !caps(package).contains("http:\(host)"), !caps(package).contains("saved:\(host)") else { return }
         store.asked[package, default: [:]]["http:\(host)"] = .now
         save()
+    }
+
+    /// The keys the app's settings page puts in the address of every request to `host` (WireKit `withQuery`); the values
+    /// are never shown, logged or sent to the watch.
+    func queries(_ package: String, _ host: String) -> [HTTPHeader] {
+        Keychain.get("s|\(package)|\(host)").flatMap { try? JSONDecoder().decode([HTTPHeader].self, from: Data($0.utf8)) } ?? []
+    }
+
+    /// An empty value removes the key. The host waits for an answer as with `setHeader`. `NotSaved` when the Keychain
+    /// didn't take it.
+    func setQuery(_ package: String, _ host: String, _ key: HTTPHeader) throws {
+        let list = queries(package, host).filter { $0.name != key.name } + (key.value.isEmpty ? [] : [key])
+        let json = try JSONEncoder().encode(list)
+        Keychain.set("s|\(package)|\(host)", list.isEmpty ? nil : String(decoding: json, as: UTF8.self))
+        guard queries(package, host) == list else { throw NotSaved() }
+        if !key.value.isEmpty { waiting(package, host) }
     }
 
     /// The requests the app's settings page saved (WireKit SavedRequests): they can hold keys and ids.

@@ -4,6 +4,8 @@ import Testing
 
 /// rpc-vectors.json: the byte layouts of docs/miniapp-rpc.md, shared with Android and the watch apps.
 struct RPCVectors: Decodable {
+    struct Query: Decodable { let note: String, url: String, keys: [[String]], to: String }
+    let query: [Query]
     struct Req: Decodable { let hex: String; let id: UInt8?; let method: UInt8?; let args: String?; let rpc: Bool?; let bad: Bool? }
     struct Cut: Decodable { let text: String; let max: Int; let hex: String }
     struct Cal: Decodable {
@@ -299,6 +301,13 @@ private let rv = RPCVectors.shared
     let mine = HTTPHeader(name: "content-type", value: "text/plain")
     #expect(requestHeaders([mine], body: Data("{}".utf8)) == [mine], "the user's own Content-Type wins")
     #expect(requestHeaders([HTTPHeader(name: " ", value: "x")], body: Data()) == [], "unnamed rows dropped")
+}
+
+@Test func rpcQuery() {
+    for t in rv.query {
+        let keys = t.keys.map { HTTPHeader(name: $0[0], value: $0[1]) }
+        #expect(withQuery(URL(string: t.url)!, keys).absoluteString == t.to, "\(t.note)")
+    }
 }
 
 @Test func rpcReplies() {

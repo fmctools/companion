@@ -138,7 +138,7 @@ class SettingsBridge(private val context: Context, private val pkg: String, priv
     }
 
     private inline fun answer(a: List<String>, run: () -> Any?): String = runCatching { JSONObject().put("value", run()) }
-        .onSuccess { if (!values.preview && a.first() in listOf("set", "setHeader", "saveRequests", "login", "logout")) RpcService.changed(context, pkg) }
+        .onSuccess { if (!values.preview && a.first() in listOf("set", "setHeader", "setQuery", "saveRequests", "login", "logout")) RpcService.changed(context, pkg) }
         .getOrElse { JSONObject().put("error", (it as? Refused)?.message ?: "invalid") }.toString()
 
     private fun host(text: String) = headerHost(text) ?: throw Refused("invalid")
@@ -153,7 +153,14 @@ class SettingsBridge(private val context: Context, private val pkg: String, priv
             null
         }
         "saveRequests" to 2 -> {
-            try { grants.saveRequests(pkg, a[1]) } catch (e: RpcError) { throw Refused(if (e.status == RpcStatus.TOO_LARGE) "full" else "invalid") }
+            kept { grants.saveRequests(pkg, a[1]) }
+            null
+        }
+        "queries" to 2 -> JSONArray(grants.queries(pkg, host(a[1])).map { it.first })
+        "setQuery" to 4 -> {
+            val host = host(a[1])
+            val key = settingsHeader(a[2], a[3]) ?: throw Refused("invalid") // the same names and values
+            kept { grants.setQuery(pkg, host, key) }
             null
         }
         "savedRequests" to 1 -> JSONArray(savedNames(grants.saved(pkg)))
@@ -172,6 +179,13 @@ class SettingsBridge(private val context: Context, private val pkg: String, priv
             null
         }
         else -> throw Refused("invalid")
+    }
+
+    /** A page drops its own copy of what it saved here: `failed` when SecureStore didn't take it. */
+    private fun kept(save: () -> Unit) = try { save() } catch (e: RpcError) {
+        throw Refused(if (e.status == RpcStatus.TOO_LARGE) "full" else "invalid")
+    } catch (_: Exception) {
+        throw Refused("failed")
     }
 
     private suspend fun runLater(a: List<String>): Any? = when (a.first() to a.size) {

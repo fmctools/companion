@@ -30,6 +30,7 @@ fun settingsDocument(html: String) = """
   window.fmc = Object.freeze({
     get: k => call("get", k), set: (k, v) => call("set", k, v ?? ""),
     headers: h => call("headers", h), setHeader: (h, n, v) => call("setHeader", h, n, v ?? ""),
+    queries: h => call("queries", h), setQuery: (h, n, v) => call("setQuery", h, n, v ?? ""),
     request: (m, u, b, o) => call("request", m, u, text(b), o?.keep ? JSON.stringify(o.keep) : ""),
     saveRequests: o => call("saveRequests", JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, r]) => [k, r && { ...r, body: text(r.body) }])))),
     savedRequests: () => call("savedRequests"), allow: h => call("allow", h),

@@ -979,7 +979,7 @@ fun AppScreen(model: AppModel, value: String, open: (String) -> Unit, back: () -
                             }
                             if (cap.startsWith("http:") || cap.startsWith("saved:")) {
                                 val host = cap.substringAfter(':')
-                                val n = grants.headers(name, host).size
+                                val n = grants.headers(name, host).size + grants.queries(name, host).size
                                 Row(Modifier.fillMaxWidth().padding(start = 50.dp).clickable { open("headers:$name|$host") },
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Text(stringResource(R.string.headers), Modifier.weight(1f))
@@ -1393,6 +1393,7 @@ fun HeadersScreen(pkg: String, host: String, back: () -> Unit) {
     val context = LocalContext.current
     val grants = remember { Grants(context) }
     val rows = remember { androidx.compose.runtime.mutableStateListOf(*grants.headers(pkg, host).toTypedArray()) }
+    var keys by remember { mutableStateOf(grants.queries(pkg, host).map { it.first }) }
     fun save() = grants.setHeaders(pkg, host, rows.filter { it.first.isNotBlank() })
     Column {
         Bar(stringResource(R.string.headers), back)
@@ -1413,6 +1414,14 @@ fun HeadersScreen(pkg: String, host: String, back: () -> Unit) {
                     }
                     if (rows.isNotEmpty()) HorizontalDivider()
                     Text(stringResource(R.string.add_header), Modifier.fillMaxWidth().clickable { rows.add("" to "") }, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            if (keys.isNotEmpty()) item {
+                Section(stringResource(R.string.query_keys), footer = stringResource(R.string.query_keys_footer, pkg)) {
+                    for (k in keys) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(k, Modifier.weight(1f))
+                        TextButton({ grants.setQuery(pkg, host, k to ""); keys = keys - k }) { Text(stringResource(R.string.delete), color = Fmc.danger) }
+                    }
                 }
             }
         }

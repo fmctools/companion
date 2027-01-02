@@ -188,6 +188,8 @@
     <string name="info_slot">СЛОТ</string>
     <string name="info_on_watch">на годиннику</string>
     <string name="headers_footer">Надсилаються з кожним запитом %1$s до %2$s. Зберігаються на цьому телефоні в зашифрованому вигляді й ніколи не йдуть на годинник.</string>
+    <string name="query_keys">Ключі в адресі</string>
+    <string name="query_keys_footer">Задані на сторінці налаштувань %1$s. Телефон додає їх до кожного запиту. Значення не показуються й ніколи не йдуть на годинник.</string>
     <string name="header_name">Назва</string>
     <string name="header_value">Значення</string>
     <string name="add_header">Додати заголовок</string>

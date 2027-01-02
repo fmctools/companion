@@ -188,6 +188,8 @@
     <string name="info_slot">स्लॉट</string>
     <string name="info_on_watch">घड़ी पर</string>
     <string name="headers_footer">%1$s के %2$s को भेजे गए हर अनुरोध के साथ जाते हैं। ये इसी फ़ोन पर एन्क्रिप्ट होकर रहते हैं और कभी घड़ी पर नहीं जाते।</string>
+    <string name="query_keys">पते में कुंजियाँ</string>
+    <string name="query_keys_footer">%1$s के सेटिंग पेज पर सेट की गई हैं। फ़ोन इन्हें हर अनुरोध में जोड़ता है। इनके मान दिखाए नहीं जाते और कभी घड़ी पर नहीं जाते।</string>
     <string name="header_name">नाम</string>
     <string name="header_value">वैल्यू</string>
     <string name="add_header">हेडर जोड़ें</string>

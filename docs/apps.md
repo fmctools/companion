@@ -194,6 +194,8 @@ What a store page has, on both platforms, each call a Promise:
 | `fmc.set(key, value)` | Saves it; `""` deletes the key. 1–512 bytes of UTF-8, no control characters but `\n` (a list, one item a line) |
 | `fmc.setHeader(host, name, value)` | A header for the app's requests to that host, a token say; `""` removes it. Kept in the Keychain / SecureStore, never sent to the watch |
 | `fmc.headers(host)` | The names of the headers set for the host, `Authorization` for a sign-in too. No call reads a value back |
+| `fmc.setQuery(host, name, value)` | A key the phone adds to the address of every request to that host (`?name=value`), for a service that takes it only there; `""` removes it. Names and values as a header's. Kept like one, never sent to the watch |
+| `fmc.queries(host)` | The names of those keys. No call reads a value back |
 | `fmc.request(method, url, body, {keep})` | A web request from the phone, with the host's headers, sign-in and cookies: `{status, body}`, the body as text, at most 256 KiB. `keep`: the reply cut to these fields, from up to 4 MiB (below). For a Test button or a list to pick from |
 | `fmc.saveRequests({name: request})` | Writes down web requests for the watch to send by name (below); null deletes one. All of them or, when one is refused, none |
 | `fmc.savedRequests()` | The names of the saved requests. No call reads one back |
@@ -220,6 +222,21 @@ watch asks, and Reset permissions finds the header.
   }
 </script>
 ```
+
+### A key in the address
+
+```html
+<input id="key" type="password"> <button id="save">Save</button>
+<script>
+  save.onclick = async () => {
+    if (!fmc.setQuery) return alert("Update FMC Companion")
+    await fmc.setQuery("api.example.com", "key", key.value)
+  }
+</script>
+```
+
+The watch asks for `https://api.example.com/v1/x?stop=12`, and the phone sends `…?stop=12&key=…`. If the phone
+couldn't keep the key, `setQuery` fails with `failed`; drop another copy of it only after the call succeeds.
 
 ### Saved requests
 
@@ -252,7 +269,8 @@ reply body, only the status.
 - A page that deletes a device deletes its requests: `fmc.saveRequests({ get1: null, dim1: null })`.
 - A companion from before this has no `fmc.saveRequests`: check for it and say what to update. The watch gets
   `BAD_REQUEST` there.
-- A key whose request the watch builds itself (stops near you, say) doesn't fit: that's `http.request`.
+- A request the watch builds itself (stops near you, say) doesn't fit: that's `http.request`, its key set with `fmc.setHeader`
+  or `fmc.setQuery`.
 
 ### Signing in
 
@@ -273,7 +291,7 @@ and `token` are the service's two addresses, both https, `client` the client id,
 
 ### Telling the watch
 
-After `set`, `setHeader`, `saveRequests`, `login` or `logout` the phone sends `R1C` ([miniapp-rpc.md](miniapp-rpc.md), "Settings
+After `set`, `setHeader`, `setQuery`, `saveRequests`, `login` or `logout` the phone sends `R1C` ([miniapp-rpc.md](miniapp-rpc.md), "Settings
 changed") to the watch app if it's the one on the screen, half a second after the last call, so one Save is one message.
 
 - The page itself gets no network (a content security policy ahead of its first byte, images from `data:` only), can't

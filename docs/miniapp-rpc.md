@@ -352,9 +352,14 @@ never go to the watch, and the phone never logs them.
   `http:<host>` or `saved:<host>` row, "Headers". iOS keeps them in the Keychain, Android in SecureStore (AES-GCM under a Keystore
   key). `User-Agent: FMC-Companion` unless the user sets their own. `Content-Type: application/json` when the body
   starts with `{` or `[` and the user set no `Content-Type`.
+- **Keys in the address.** For a service that takes its key only there (`?key=…`). The app's settings page saves it
+  (`fmc.setQuery`, [apps.md](apps.md)), and the phone adds it to the query of every request to that host, in place of
+  one of that name from the watch (`query` vectors). The watch sends the address without it and has no say in where
+  it goes. It comes back to the watch only if the service repeats the address in its reply. Kept like the headers; the
+  user sees the name on the "Headers" page, not the value, and can delete it there.
 - **Cookies.** A jar per (package, host): what the host sets comes back on the next request. In memory, so a login
   by cookie lasts while the companion runs. On iOS, cookies set on a redirect's own response are not kept.
-- Reset permissions and Delete from the Watch clear both.
+- Reset permissions and Delete from the Watch clear them all.
 
 ### `0x42 audio.transcribe`
 
@@ -469,7 +474,7 @@ SecureStore:
   says the app wants to send the requests from its settings page. `http:<host>` covers it when it has no answer of its
   own. The other way round, once the user answered for `saved:<host>` and not for `http:<host>`, an `http.get`,
   `http.request` or job of the watch's to that host is `DENIED` with no ask. So an app uses one or the other per host.
-- The host's headers, sign-in and cookies go along ("Headers and cookies" above). Reset permissions and Delete from the Watch clear the
+- The host's headers, query keys, sign-in and cookies go along ("Headers and cookies" above). Reset permissions and Delete from the Watch clear the
   requests too.
 - Long text a user dictates doesn't fit one message: that stays with `http.request`. Jobs take no saved requests.
 

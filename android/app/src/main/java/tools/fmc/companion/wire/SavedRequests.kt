@@ -177,7 +177,7 @@ private fun utf8(b: ByteArray): String? =
     runCatching { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(b)).toString() }.getOrNull()
 
 /** Unreserved characters as they are, the rest `%XX`. */
-private fun percentEncode(v: String) = v.toByteArray().joinToString("") { b ->
+internal fun percentEncode(v: String) = v.toByteArray().joinToString("") { b ->
     val ch = (b.toInt() and 0xFF).toChar()
     if (ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch in "-._~") ch.toString() else "%%%02X".format(b.toInt() and 0xFF)
 }

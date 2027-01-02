@@ -58,7 +58,7 @@ struct SettingsPage: UIViewRepresentable {
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard message.frameInfo.isMainFrame, let a = message.body as? [String] else { return (nil, "invalid") }
         let r = await call(a)
-        if !preview, r.1 == nil, ["set", "setHeader", "saveRequests", "login", "logout"].contains(a.first) { RPCListener.shared.changed(package) }
+        if !preview, r.1 == nil, ["set", "setHeader", "setQuery", "saveRequests", "login", "logout"].contains(a.first) { RPCListener.shared.changed(package) }
         return r
     }
 
@@ -113,6 +113,13 @@ struct SettingsPage: UIViewRepresentable {
         case ("setHeader", 4):
             guard let host = headerHost(a[1]), let h = settingsHeader(a[2], a[3]) else { return (nil, "invalid") }
             Permissions.shared.setHeader(package, host, h)
+            return (NSNull(), nil)
+        case ("queries", 2):
+            guard let host = headerHost(a[1]) else { return (nil, "invalid") }
+            return (Permissions.shared.queries(package, host).map(\.name), nil)
+        case ("setQuery", 4): // the same names and values as a header
+            guard let host = headerHost(a[1]), let key = settingsHeader(a[2], a[3]) else { return (nil, "invalid") }
+            do { try Permissions.shared.setQuery(package, host, key) } catch { return (nil, "failed") }
             return (NSNull(), nil)
         case ("saveRequests", 2):
             do { try Permissions.shared.saveRequests(package, a[1]) } catch {

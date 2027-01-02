@@ -304,6 +304,16 @@ fun requestHeaders(user: List<Pair<String, String>>, body: ByteArray): List<Pair
     return named + ("Content-Type" to "application/json")
 }
 
+/** The address with the host's query keys (`fmc.setQuery`) at the end of its query, each in place of one of that name:
+ *  the watch never has them, and only the page says where they go. */
+fun withQuery(url: String, keys: List<Pair<String, String>>): String {
+    if (keys.isEmpty()) return url
+    val base = url.substringBefore('#')
+    val names = keys.map { it.first }
+    val own = base.substringAfter('?', "").split("&").filter { it.isNotEmpty() && it.substringBefore('=') !in names }
+    return base.substringBefore('?') + "?" + (own + keys.map { (k, v) -> "$k=${percentEncode(v)}" }).joinToString("&") + url.substring(base.length)
+}
+
 /** Joins the parts of `http.request` (`index ‖ total ‖ chunk`), one open request per package. */
 class RequestParts {
     private class Open(val id: Int, val method: Int, val total: Int, val next: Int, val data: ByteArray)

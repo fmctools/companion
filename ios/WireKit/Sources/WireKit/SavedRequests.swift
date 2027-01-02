@@ -92,7 +92,7 @@ public struct SavedRequest: Codable, Equatable, Sendable {
     }
 }
 
-private let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 
 private func decode(_ stored: String?) -> [String: SavedRequest] {
     stored.flatMap { try? JSONDecoder().decode([String: SavedRequest].self, from: Data($0.utf8)) } ?? [:]

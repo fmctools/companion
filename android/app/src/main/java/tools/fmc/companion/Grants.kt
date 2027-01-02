@@ -60,10 +60,11 @@ class Grants(context: Context) {
 
     fun pendingCount(pkg: String) = caps(pkg).count { isPending(pkg, it) }
 
-    /** Forgets every answer, the headers, the saved requests, the sign-ins, the Hosted key and the cookies: the next calls ask again. */
+    /** Forgets every answer, the headers, the query keys, the saved requests, the sign-ins, the Hosted key and the cookies: the next calls ask again. */
     fun reset(pkg: String) {
         caps(pkg).filter { it.startsWith("http:") || it.startsWith("saved:") }.map { it.substringAfter(':') }.forEach {
             secure["h|$pkg|$it"] = null
+            secure["s|$pkg|$it"] = null
             secure["o|$pkg|$it"] = null // Logins
         }
         secure["q|$pkg"] = null
@@ -91,14 +92,20 @@ class Grants(context: Context) {
     }
 
     /** The headers the user set for the app's requests to `host`; never logged, never sent to the watch. */
-    fun headers(pkg: String, host: String): List<Pair<String, String>> = secure["h|$pkg|$host"]?.let { s ->
+    fun headers(pkg: String, host: String): List<Pair<String, String>> = pairs("h|$pkg|$host")
+
+    private fun pairs(name: String): List<Pair<String, String>> = secure[name]?.let { s ->
         runCatching { JSONArray(s).let { a -> (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } } } }.getOrNull()
     } ?: emptyList()
 
     fun setHeaders(pkg: String, host: String, list: List<Pair<String, String>>) {
         // a token set by hand takes over from a sign-in
         if (list.any { it.first.equals("authorization", ignoreCase = true) }) secure["o|$pkg|$host"] = null
-        secure["h|$pkg|$host"] = if (list.isEmpty()) null else JSONArray(list.map { JSONArray(listOf(it.first, it.second)) }).toString()
+        setPairs("h|$pkg|$host", list)
+    }
+
+    private fun setPairs(name: String, list: List<Pair<String, String>>) {
+        secure[name] = if (list.isEmpty()) null else JSONArray(list.map { JSONArray(listOf(it.first, it.second)) }).toString()
     }
 
     /** One header from the app's settings page; an empty value removes it. The host then shows on the app's page as
@@ -106,8 +113,23 @@ class Grants(context: Context) {
     fun setHeader(pkg: String, host: String, header: Pair<String, String>) {
         val others = headers(pkg, host).filter { !it.first.equals(header.first, ignoreCase = true) }
         setHeaders(pkg, host, if (header.second.isEmpty()) others else others + header)
-        if (header.second.isNotEmpty() && "http:$host" !in caps(pkg) && "saved:$host" !in caps(pkg))
+        if (header.second.isNotEmpty()) waiting(pkg, host)
+    }
+
+    private fun waiting(pkg: String, host: String) {
+        if ("http:$host" !in caps(pkg) && "saved:$host" !in caps(pkg))
             prefs.edit().putLong("p|$pkg|http:$host", System.currentTimeMillis()).apply()
+    }
+
+    /** The keys the app's settings page puts in the address of every request to `host` (wire `withQuery`), name to
+     *  value; the values are never shown, logged or sent to the watch. */
+    fun queries(pkg: String, host: String): List<Pair<String, String>> = pairs("s|$pkg|$host")
+
+    /** An empty value removes the key. The host waits for an answer as with [setHeader]. */
+    fun setQuery(pkg: String, host: String, key: Pair<String, String>) {
+        val others = queries(pkg, host).filter { it.first != key.first }
+        setPairs("s|$pkg|$host", if (key.second.isEmpty()) others else others + key)
+        if (key.second.isNotEmpty()) waiting(pkg, host)
     }
 
     /** The requests the app's settings page saved (wire/SavedRequests.kt): they can hold keys and ids. */
