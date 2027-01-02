@@ -1,0 +1,804 @@
+{
+ "cases": [
+  {
+   "model": 1,
+   "stub": 1,
+   "slots": 8
+  },
+  {
+   "model": 1,
+   "stub": 2,
+   "slots": 8
+  },
+  {
+   "model": 1,
+   "stub": 3,
+   "slots": 8
+  },
+  {
+   "model": 1,
+   "stub": 4,
+   "slots": 8
+  },
+  {
+   "model": 1,
+   "stub": 5,
+   "slots": 8
+  },
+  {
+   "model": 1,
+   "stub": 6,
+   "slots": 8
+  },
+  {
+   "model": 1,
+   "stub": 7,
+   "slots": 8
+  },
+  {
+   "model": 1,
+   "stub": 8,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 9,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 10,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 11,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 12,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 13,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 14,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 15,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 16,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 17,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 18,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 19,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 20,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 21,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 22,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 23,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 24,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 25,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 26,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 27,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 28,
+   "slots": 16
+  },
+  {
+   "model": 1,
+   "stub": 29,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 30,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 31,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 32,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 33,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 34,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 35,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 36,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 37,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 38,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 39,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 40,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 41,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 42,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 43,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 44,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 45,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 46,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 47,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 48,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 49,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 50,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 51,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 52,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 53,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 54,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 55,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 56,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 57,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 58,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 59,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 60,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 61,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 62,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 63,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 64,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 65,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 66,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 67,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 68,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 69,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 70,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 71,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 72,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 73,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 74,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 75,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 76,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 77,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 78,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 79,
+   "slots": 24
+  },
+  {
+   "model": 1,
+   "stub": 80,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 1,
+   "slots": 8
+  },
+  {
+   "model": 2,
+   "stub": 2,
+   "slots": 8
+  },
+  {
+   "model": 2,
+   "stub": 3,
+   "slots": 8
+  },
+  {
+   "model": 2,
+   "stub": 4,
+   "slots": 8
+  },
+  {
+   "model": 2,
+   "stub": 5,
+   "slots": 8
+  },
+  {
+   "model": 2,
+   "stub": 6,
+   "slots": 8
+  },
+  {
+   "model": 2,
+   "stub": 7,
+   "slots": 8
+  },
+  {
+   "model": 2,
+   "stub": 8,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 9,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 10,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 11,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 12,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 13,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 14,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 15,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 16,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 17,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 18,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 19,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 20,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 21,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 22,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 23,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 24,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 25,
+   "slots": 16
+  },
+  {
+   "model": 2,
+   "stub": 26,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 27,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 28,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 29,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 30,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 31,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 32,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 33,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 34,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 35,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 36,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 37,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 38,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 39,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 40,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 41,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 42,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 43,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 44,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 45,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 46,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 47,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 48,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 49,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 50,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 51,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 52,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 53,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 54,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 55,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 56,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 57,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 58,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 59,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 60,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 61,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 62,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 63,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 64,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 65,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 66,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 67,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 68,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 69,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 70,
+   "slots": 24
+  },
+  {
+   "model": 2,
+   "stub": 71,
+   "slots": 128
+  },
+  {
+   "model": 2,
+   "stub": 72,
+   "slots": 128
+  },
+  {
+   "model": 2,
+   "stub": 73,
+   "slots": 128
+  },
+  {
+   "model": 2,
+   "stub": 74,
+   "slots": 128
+  },
+  {
+   "model": 2,
+   "stub": 75,
+   "slots": 128
+  },
+  {
+   "model": 2,
+   "stub": 76,
+   "slots": 128
+  },
+  {
+   "model": 2,
+   "stub": 77,
+   "slots": 128
+  },
+  {
+   "model": 2,
+   "stub": 78,
+   "slots": 128
+  },
+  {
+   "model": 2,
+   "stub": 79,
+   "slots": 128
+  },
+  {
+   "model": 2,
+   "stub": 80,
+   "slots": 128
+  }
+ ]
+}

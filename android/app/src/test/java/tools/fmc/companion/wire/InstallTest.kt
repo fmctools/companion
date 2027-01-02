@@ -110,6 +110,16 @@ class InstallTest {
         assertEquals(24, assertFailsWith<InstallError.NoFreeSlot> { install(f, pkgHex) {} }.slots)
     }
 
+    /** slots-vectors.json: tools/slots-vectors.py, from the SDK's own install.slots. */
+    @Test fun slotsMatchSdk() {
+        val cases = org.json.JSONObject(java.io.File(System.getProperty("vectors"), "slots-vectors.json").readText()).getJSONArray("cases")
+        assertTrue(cases.length() > 0)
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            assertEquals(c.getInt("slots"), appSlots(c.getLong("stub"), c.getInt("model")), "model ${c.getInt("model")} stub ${c.getLong("stub")}")
+        }
+    }
+
     /** order-vectors.json: tools/order-vectors.py, from the SDK's own package.set_order. */
     @Test fun orderMatchesSdk() {
         val o = org.json.JSONObject(java.io.File(System.getProperty("vectors"), "order-vectors.json").readText())

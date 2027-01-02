@@ -115,6 +115,19 @@ let header = hex(pkg.info_reply_hex).dropFirst()
     await #expect(throws: InstallError.noFreeSlot(slots: 24)) { try await install(f, package: hex(pkg.hex)) { _ in } }
 }
 
+/// slots-vectors.json: tools/slots-vectors.py, from the SDK's own install.slots.
+private struct SlotsVectors: Decodable {
+    struct Case: Decodable { let model: UInt8; let stub: UInt32; let slots: Int }
+    let cases: [Case]
+}
+
+@Test func slotsMatchSDK() throws {
+    let url = try #require(Bundle.module.url(forResource: "slots-vectors", withExtension: "json"))
+    let v = try JSONDecoder().decode(SlotsVectors.self, from: Data(contentsOf: url))
+    #expect(!v.cases.isEmpty)
+    for c in v.cases { #expect(appSlots(stub: c.stub, model: c.model) == c.slots, "model \(c.model) stub \(c.stub)") }
+}
+
 /// order-vectors.json: tools/order-vectors.py, from the SDK's own package.set_order.
 private struct OrderVectors: Decodable {
     struct Ok: Decodable { let loader: String; let names: [String]; let hex: String }
