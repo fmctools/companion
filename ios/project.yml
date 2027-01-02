@@ -30,11 +30,13 @@ targets:
       - package: WireKit
       - package: MarkdownUI
       - package: Aptabase
-    # WeatherKit for the miniapp weather service: the capability is also enabled for the App ID in Apple Developer
+    # WeatherKit for the miniapp weather service and HomeKit for Home: both capabilities are also enabled for the App ID
+    # in Apple Developer
     entitlements:
       path: App/FMCCompanion.entitlements
       properties:
         com.apple.developer.weatherkit: true
+        com.apple.developer.homekit: true
     info:
       path: App/Info.plist
       properties:
@@ -46,6 +48,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSBluetoothAlwaysUsageDescription: FMC Companion connects to your watch to install watch faces and to read which apps are on it.
         NSCalendarsFullAccessUsageDescription: Watch apps you allow show your upcoming events on the watch.
+        NSHomeKitUsageDescription: Watch apps you allow show your Home accessories and scenes on the watch and control them.
         NSRemindersFullAccessUsageDescription: Watch apps you allow show your reminders on the watch and mark them done.
         NSLocationWhenInUseUsageDescription: Watch apps you allow get the weather and your town, rounded to about 10 km.
         NSSpeechRecognitionUsageDescription: Watch apps you allow transcribe your voice recordings on this iPhone.
